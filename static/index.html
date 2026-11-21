@@ -1,0 +1,3051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Deckbuilder</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#10141b">
+<script>
+  // Theme before first paint: saved choice, else the system setting.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="i18n.js"></script>
+<script src="alive.js"></script>
+<link rel="stylesheet" href="footer.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* `hidden` must win over component display rules (e.g. .src-clear's flex) */
+[hidden] { display: none !important; }
+
+:root {
+  /* Graphite table, azure for interaction, holo-foil as the one flourish */
+  --bg: #10141b;
+  --bg-glow: rgba(91, 156, 255, 0.07);
+  --surface: #161c25;
+  --surface2: #1f2733;
+  --panel: rgba(22, 28, 37, 0.88);
+  --border: #2b3442;
+  --text: #e6ebf2;
+  --text-dim: #8a96a8;
+  --accent: #5b9cff;
+  --accent-2: #3fc1e8;
+  --accent-ink: #06121f;
+  --accent-glow: rgba(91, 156, 255, 0.28);
+  --foil: linear-gradient(90deg, #4cc9f0, #7aa2ff 50%, #f28fd0);
+  --green: #34d399;
+  --red: #f87171;
+  --gold: #fbbf24;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #eef1f5;
+  --bg-glow: rgba(31, 111, 224, 0.06);
+  --surface: #ffffff;
+  --surface2: #f3f5f8;
+  --panel: rgba(255, 255, 255, 0.9);
+  --border: #d6dce4;
+  --text: #18202b;
+  --text-dim: #5b6678;
+  --accent: #1f6fe0;
+  --accent-2: #0a7ea4;
+  --accent-ink: #ffffff;
+  --accent-glow: rgba(31, 111, 224, 0.2);
+  --green: #0a7f56;
+  --red: #c53030;
+  --gold: #9a6400;
+  --shadow: 0 8px 24px rgba(24, 32, 43, 0.1);
+  color-scheme: light;
+}
+/* ── Cards follow the theme ──
+   Art colours are registered properties so their gradients can cross-fade
+   with the rest of the theme (plain gradients can't be transitioned). */
+@property --art-a { syntax: '<color>'; inherits: true; initial-value: #1a1a3e; }
+@property --art-b { syntax: '<color>'; inherits: true; initial-value: #2d1b69; }
+:root {
+  --star-empty: #6b7586;
+  --card-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  --card-shadow-top: 0 18px 50px rgba(0, 0, 0, 0.6);
+  --imprint-blend: soft-light;
+  --imprint-filter: grayscale(1) brightness(1.5) contrast(0.85);
+  --dim-strength: 1;
+  /* Background card grid (drawn on a canvas; overall strength set by the dial) */
+  --bgc-light: rgba(230, 236, 245, 0.10);
+  --bgc-dark: rgba(0, 0, 0, 0.30);
+  --bgc-stroke: rgba(255, 255, 255, 0.07);
+  --bgc-edge: rgba(150, 190, 255, 0.9);
+}
+:root[data-theme="light"] {
+  --star-empty: #8792a2;
+  --card-shadow: 0 10px 28px rgba(24, 32, 43, 0.14);
+  --card-shadow-top: 0 18px 40px rgba(24, 32, 43, 0.2);
+  --imprint-blend: multiply;
+  --imprint-filter: grayscale(1) brightness(1.25) contrast(0.55);
+  --dim-strength: 0.3;
+  --bgc-light: rgba(255, 255, 255, 0.6);
+  --bgc-dark: rgba(24, 32, 43, 0.07);
+  --bgc-stroke: rgba(24, 32, 43, 0.09);
+  --bgc-edge: rgba(31, 111, 224, 0.5);
+}
+.model-card, .flow-card { color: var(--text); }
+/* Category art: dark theme */
+.cat-general   { --art-a: #1a1a3e; --art-b: #2d1b69; }
+.cat-coder     { --art-a: #0f2b1a; --art-b: #1b4332; }
+.cat-reasoning { --art-a: #2b1a0f; --art-b: #694a1b; }
+.cat-chat      { --art-a: #1a0f2b; --art-b: #4a1b69; }
+.cat-creative  { --art-a: #2b0f1a; --art-b: #691b4a; }
+.card-art.bg-kept    { --art-a: #064e3b; --art-b: #047857; }
+.card-art.bg-dropped { --art-a: #7f1d1d; --art-b: #b91c1c; }
+/* Category art: light theme (same hues, lighter) */
+:root[data-theme="light"] .cat-general   { --art-a: #dde4ff; --art-b: #b7c4fb; }
+:root[data-theme="light"] .cat-coder     { --art-a: #d3f5e1; --art-b: #93e2b4; }
+:root[data-theme="light"] .cat-reasoning { --art-a: #fdf0cf; --art-b: #f5cf74; }
+:root[data-theme="light"] .cat-chat      { --art-a: #ece0ff; --art-b: #c9b3f7; }
+:root[data-theme="light"] .cat-creative  { --art-a: #fde0ef; --art-b: #f4a9cf; }
+:root[data-theme="light"] .card-art.bg-kept    { --art-a: #c6f3dd; --art-b: #6fd6a6; }
+:root[data-theme="light"] .card-art.bg-dropped { --art-a: #fdd5d5; --art-b: #f08f8f; }
+
+/* Smooth theme change: only while toggling, so other animations are untouched */
+html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after {
+  transition: background-color 0.45s ease, color 0.45s ease, border-color 0.45s ease,
+              box-shadow 0.45s ease, fill 0.45s ease, filter 0.45s ease,
+              --art-a 0.45s ease, --art-b 0.45s ease !important;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  background: radial-gradient(1100px 520px at 50% -180px, var(--bg-glow), transparent 70%) no-repeat, var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Buttons ── */
+.btn {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.6rem 1.4rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn:hover { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+.btn.primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border: 1px solid transparent;
+  color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.btn.primary:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 18px var(--accent-glow); }
+
+/* ── Card Stack ── */
+.deck-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  min-height: 480px;
+  position: relative;
+}
+.card-stack {
+  position: relative;
+  width: min(380px, 85vw);
+  height: 460px;
+  margin: 1rem 0 2.5rem;
+}
+.model-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.1s ease-out, box-shadow 0.3s;
+  will-change: transform;
+}
+.model-card:active { cursor: grabbing; }
+.model-card.dragging { transition: none; }
+
+/* Fanned deck: cards behind the top one pivot from below the card */
+.card-stack { --fan: 1; }
+.model-card.stack-bg {
+  cursor: pointer;
+  transform-origin: 50% 120%;
+  transform:
+    translateY(var(--lift, 0px))
+    translateX(calc(var(--tx) * var(--fan)))
+    rotate(calc(var(--rot) * var(--fan)))
+    scale(var(--s));
+  filter: brightness(calc(1 - (1 - var(--dim)) * var(--dim-strength)));
+  box-shadow: var(--card-shadow);
+  transition: transform 0.35s cubic-bezier(.2,.8,.3,1.2), filter 0.35s;
+}
+.model-card.top-card { box-shadow: var(--card-shadow-top), 0 0 30px var(--accent-glow); border-radius: 20px; }
+
+/* ── Pick a card: fanned cards are clickable and come to the top ── */
+@media (hover: hover) {
+  .card-stack:not(.gathering):not(.shuffle-in) .stack-bg:hover { --lift: -14px; filter: brightness(calc(var(--dim) + 0.2)); }
+}
+.card-stack .stack-bg.promoting {
+  z-index: 50 !important;
+  transform: translateY(-28px) scale(1.03) !important;
+  filter: none !important;
+  transition: transform 0.26s cubic-bezier(.2,.8,.3,1.1), filter 0.26s;
+}
+.card-stack .top-card.demoting {
+  transform: translateY(12px) scale(0.94);
+  filter: brightness(0.7);
+  transition: transform 0.26s ease-in, filter 0.26s;
+}
+@keyframes settleTop { from { transform: translateY(-28px) scale(1.03); } to { transform: none; } }
+@keyframes settleBg {
+  from { transform: translateX(0) rotate(0deg) scale(var(--s)); }
+  to   { transform: translateX(calc(var(--tx) * var(--fan))) rotate(calc(var(--rot) * var(--fan))) scale(var(--s)); }
+}
+.card-stack.promoted .top-card { animation: settleTop 0.28s cubic-bezier(.2,.8,.3,1.1); }
+.card-stack.promoted .stack-bg { animation: settleBg 0.32s cubic-bezier(.2,.8,.3,1.15); }
+@media (prefers-reduced-motion: reduce) {
+  .card-stack.promoted .model-card { animation: none !important; }
+  .card-stack .stack-bg.promoting, .card-stack .top-card.demoting { transition: none !important; }
+}
+@media (hover: hover) {
+  .card-stack:hover { --fan: 1.4; }
+}
+
+/* ── Shuffle: gather → deal ── */
+.card-stack { perspective: 1400px; }
+.card-stack.gathering { --fan: 0; }
+.card-stack.gathering .model-card { transition: transform 0.18s ease-in, filter 0.18s, opacity 0.18s; }
+.card-stack.gathering .top-card { transform: scale(0.94) rotateY(90deg); }
+
+@keyframes dealFan {
+  0%   { transform: translateX(0) rotate(0deg) scale(var(--s)) rotateY(90deg); filter: brightness(0.3); }
+  50%  { transform: translateX(0) rotate(0deg) scale(var(--s)) rotateY(0deg); filter: brightness(var(--dim)); }
+  100% { transform: translateX(calc(var(--tx) * var(--fan))) rotate(calc(var(--rot) * var(--fan))) scale(var(--s)) rotateY(0deg); filter: brightness(var(--dim)); }
+}
+@keyframes dealTop {
+  0%   { transform: translateY(-18px) scale(1.06) rotateY(-90deg); }
+  65%  { transform: translateY(0) scale(1.02) rotateY(8deg); }
+  100% { transform: translateY(0) scale(1) rotateY(0deg); }
+}
+.card-stack.shuffle-in .stack-bg { animation: dealFan 0.55s cubic-bezier(.2,.8,.3,1.15) var(--delay) backwards; }
+.card-stack.shuffle-in .top-card { animation: dealTop 0.5s cubic-bezier(.2,.8,.3,1.1) var(--delay) backwards; }
+
+@keyframes gridFlip {
+  from { transform: perspective(900px) rotateY(90deg) translateY(12px); opacity: 0; }
+  to   { transform: perspective(900px) rotateY(0deg) translateY(0); opacity: 1; }
+}
+.deck-grid.shuffle-in .model-card { animation: gridFlip 0.45s cubic-bezier(.2,.8,.3,1.1) var(--delay) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-stack.shuffle-in .model-card, .deck-grid.shuffle-in .model-card { animation: none !important; }
+  .card-stack.gathering .model-card { transition: none !important; }
+}
+@media (max-width: 500px) {
+  .card-stack { --fan: 0.55; }
+}
+
+.card-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* Card art top section */
+.card-art {
+  height: 180px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--art-a), var(--art-b));
+}
+.card-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.15;
+}
+/* Approval-based gradients */
+.card-art .art-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.08) 1px, transparent 1px),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 30px 30px, 45px 45px;
+}
+.card-art .model-icon {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 4rem;
+  opacity: 0.3;
+}
+.card-art .model-emoji {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 5rem;
+  line-height: 1;
+}
+
+/* Swipe overlays */
+.swipe-overlay {
+  position: absolute;
+  top: 20px;
+  padding: 0.5rem 1.5rem;
+  border-radius: 8px;
+  font-family: 'Orbitron', monospace;
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 3px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 10;
+  pointer-events: none;
+}
+.swipe-overlay.nope {
+  right: 20px;
+  border: 3px solid var(--red);
+  color: var(--red);
+  transform: rotate(15deg);
+}
+.swipe-overlay.like {
+  left: 20px;
+  border: 3px solid var(--green);
+  color: var(--green);
+  transform: rotate(-15deg);
+}
+
+.card-body {
+  padding: 1.2rem;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+.model-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.model-meta {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+.meta-badge {
+  font-size: 0.65rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--surface2);
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.model-provider {
+  font-size: 0.8rem;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+/* Stars */
+.stars {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.75rem;
+}
+.star {
+  font-size: 1.3rem;
+  color: var(--star-empty);
+}
+.star.filled { color: var(--gold); }
+.star.half { 
+  background: linear-gradient(90deg, var(--gold) 50%, var(--star-empty) 50%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Rating bar */
+.rating-bar-container {
+  height: 4px;
+  background: var(--surface2);
+  border-radius: 2px;
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+}
+.rating-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+.model-notes {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+  font-style: italic;
+  min-height: 2em;
+}
+
+/* Card footer */
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.2rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+/* ── Action Buttons ── */
+.action-row {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1.5rem;
+}
+.action-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-lg);
+  border: 2px solid var(--border);
+  background: var(--surface);
+  font-size: 1.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.action-btn:hover { transform: scale(1.15); }
+.action-btn.nope:hover { border-color: var(--red); box-shadow: 0 0 25px rgba(248,113,113,0.3); }
+.action-btn.like:hover { border-color: var(--green); box-shadow: 0 0 25px rgba(52,211,153,0.3); }
+
+/* ── Empty State ── */
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+.empty-state .icon { font-size: 4rem; margin-bottom: 1rem; }
+.empty-state h2 {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+.empty-state p { color: var(--text-dim); font-size: 0.9rem; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  padding: 1rem;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 2rem;
+  width: min(440px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal h2 {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.2rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+.sources-modal { width: min(640px, 95vw); }
+.src-intro { color: var(--text-dim); font-size: 0.85rem; text-align: center; margin: -0.75rem 0 1.25rem; line-height: 1.5; }
+.src-section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin: 1rem 0 0.5rem; }
+.src-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.src-empty { color: var(--text-dim); font-size: 0.85rem; font-style: italic; padding: 0.5rem 0; }
+.src-row {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: center;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.6rem 0.8rem;
+}
+.src-row.off { opacity: 0.55; }
+.src-row .src-name { font-weight: 600; font-size: 0.9rem; }
+.src-row .src-meta { font-size: 0.75rem; color: var(--text-dim); word-break: break-all; }
+.src-row .src-status { font-size: 0.75rem; margin-top: 0.15rem; }
+.src-row .src-actions { display: flex; gap: 0.35rem; }
+.src-row .src-actions button { font-size: 0.75rem; padding: 0.3rem 0.65rem; }
+.src-badge { display: inline-block; font-size: 0.65rem; padding: 0.1rem 0.45rem; border-radius: var(--r-sm); background: var(--surface2); color: var(--text-dim); margin-left: 0.35rem; vertical-align: middle; }
+.ok { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--gold); }
+.src-toggle { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; cursor: pointer; }
+.src-form { margin-top: 0.5rem; border-top: 1px solid var(--border); padding-top: 0.25rem; }
+.src-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
+.src-clear { font-size: 0.8rem; color: var(--text-dim); display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.5rem; }
+.src-result { font-size: 0.85rem; min-height: 1.3em; }
+.src-scan { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.src-scan-note { font-size: 0.78rem; color: var(--text-dim); flex: 1; min-width: 200px; line-height: 1.4; }
+#scanResults { margin-top: 0.6rem; }
+.src-row.scan { grid-template-columns: 1fr auto; }
+.src-builtin { margin-top: 1.25rem; font-size: 0.8rem; color: var(--text-dim); }
+.src-builtin summary { cursor: pointer; }
+.src-builtin ul { margin: 0.5rem 0 0 1.2rem; line-height: 1.7; }
+.src-builtin code { color: var(--text); font-size: 0.75rem; word-break: break-all; }
+@media (max-width: 560px) {
+  .src-grid { grid-template-columns: 1fr; }
+  .src-row { grid-template-columns: auto 1fr; }
+  .src-row .src-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+.form-group {
+  margin-bottom: 1rem;
+}
+.form-group label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-bottom: 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.star-picker {
+  display: flex;
+  gap: 4px;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+.star-picker .star { color: var(--star-empty); transition: color 0.15s; }
+.star-picker .star.active { color: var(--gold); }
+
+.modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.modal-actions .btn { flex: 1; text-align: center; padding: 0.7rem; }
+.btn.danger { color: var(--red); border-color: rgba(248,113,113,0.4); }
+.btn.danger:hover { border-color: var(--red); box-shadow: 0 0 15px rgba(248,113,113,0.3); }
+.btn.danger.armed { background: var(--red); color: #fff; border-color: var(--red); }
+.action-btn.edit { width: 48px; height: 48px; font-size: 1.3rem; align-self: center; color: var(--text-dim); }
+.action-btn.edit:hover { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); color: var(--text); }
+
+/* ── Deck View (all cards) ── */
+.deck-grid {
+  display: grid;
+  /* --card-zoom comes from the size slider (tablet and up) */
+  grid-template-columns: repeat(auto-fill, minmax(calc(280px * var(--card-zoom)), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.deck-grid .model-card {
+  position: relative;
+  height: auto;
+  min-height: 280px;
+  cursor: default;
+}
+.deck-grid .card-inner { pointer-events: none; }
+/* Cards scale as a whole (miniatures), so content never squashes */
+.deck-grid .model-card { zoom: var(--card-zoom); }
+.card-stack { zoom: var(--card-zoom); }
+
+/* ── Card size slider ── */
+:root { --card-zoom: 1; }
+/* ── Flow view: browse the whole deck, centered card faces you ── */
+.flow {
+  position: relative;
+  height: 560px;
+  perspective: 1100px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
+}
+.flow-track { position: absolute; inset: 0; zoom: var(--card-zoom); transform-style: preserve-3d; }
+.flow-card {
+  position: absolute;
+  left: 50%; top: 30px;
+  width: 300px; height: 400px;
+  margin-left: -150px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: transform 0.45s cubic-bezier(.2,.8,.3,1), opacity 0.35s, filter 0.45s;
+  -webkit-box-reflect: below 6px linear-gradient(transparent 72%, rgba(255,255,255,0.16));
+  will-change: transform;
+}
+.flow-card .card-inner { pointer-events: none; }
+.flow-card { filter: brightness(calc(1 - (1 - var(--fdim, 1)) * var(--dim-strength))); }
+.flow-card.center { box-shadow: var(--card-shadow-top), 0 0 30px var(--accent-glow); }
+.flow-card.far { opacity: 0; pointer-events: none; }
+.flow.dragging .flow-card { transition-duration: 0.18s; }
+/* Filter/search change: cards start edge-on, then flip into place */
+.flow.entering .flow-card { transform: translateX(var(--enter-x, 0)) rotateY(90deg) !important; opacity: 0; transition: none; }
+.flow-controls { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 0 16px 1rem; }
+.flow-scrub { display: flex; align-items: center; gap: 0.75rem; width: min(560px, 100%); }
+.flow-scrub input { flex: 1; accent-color: var(--accent); cursor: pointer; }
+.flow-pos { font-size: 0.8rem; color: var(--text-dim); font-family: 'Orbitron', monospace; min-width: 4.5rem; text-align: right; }
+.flow-name { font-family: 'Orbitron', monospace; font-size: 0.95rem; min-height: 1.3em; text-align: center; }
+.flow-controls .action-row { padding: 0.5rem 0 0; }
+.flow-hint { font-size: 0.72rem; color: var(--text-dim); opacity: 0.8; letter-spacing: 0.5px; }
+@media (hover: none) { .flow-hint { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .flow-card { transition: none !important; }
+}
+
+/* ── Phones: fixed layouts, no slider ── */
+/* Portrait: one full-width card */
+@media (max-width: 767px) and (orientation: portrait) {
+  .size-control { display: none; }
+  .card-stack { zoom: 1; width: calc(100vw - 32px); }
+  .flow { height: 480px; }
+  .flow-track { zoom: 0.8; }
+  .deck-grid { grid-template-columns: 1fr; padding: 1rem 16px; }
+  .deck-grid .model-card { zoom: 1; }
+}
+/* Landscape (short screens): at most 2 per row; smaller deck to fit the height */
+@media (orientation: landscape) and (max-height: 500px) {
+  .size-control { display: none; }
+  .card-stack { zoom: 0.72; }
+  .flow { height: 400px; }
+  .flow-track { zoom: 0.62; }
+  .deck-grid { grid-template-columns: repeat(2, 1fr); padding: 1rem 16px; }
+  .deck-grid .model-card { zoom: 1; }
+}
+
+/* ── Category Colors ── */
+
+/* ── Animations ── */
+@keyframes cardIn {
+  from { opacity: 0; transform: scale(0.8) translateY(30px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.model-card.entering { animation: cardIn 0.35s ease-out forwards; }
+
+@keyframes flyAway {
+  to { opacity: 0; transform: translateX(200px) rotate(30deg) scale(0.5); }
+}
+.fly-right { animation: flyAway 0.4s ease-in forwards; }
+
+@keyframes flyLeft {
+  to { opacity: 0; transform: translateX(-200px) rotate(-30deg) scale(0.5); }
+}
+.fly-left { animation: flyLeft 0.4s ease-in forwards; }
+
+/* ── Responsive ── */
+@media (max-width: 500px) {
+  .card-stack { height: 420px; }
+  .card-art { height: 150px; }
+  .action-btn { width: 56px; height: 56px; font-size: 1.5rem; }
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--r-md);
+  font-size: 0.85rem;
+  z-index: 200;
+  transition: transform 0.3s ease;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.multi { white-space: pre-line; border-radius: var(--r-md); text-align: left; line-height: 1.6; max-width: 92vw; }
+.toast { transform: translateX(-50%) translateY(calc(100% + 3rem)); }
+
+
+/* ════════ Header: title row, then one row of scoreboard (20%) + toolbar (80%) ════════ */
+.hud { max-width: 1200px; margin: 0 auto; padding: 16px 16px 6px; }
+.hud-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; position: relative; z-index: 60; }
+
+/* Brand */
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; min-width: 0; }
+.brand-mark { width: 54px; height: 54px; flex: none; filter: drop-shadow(0 5px 12px rgba(0,0,0,0.3)); }
+.brand-name {
+  display: block;
+  font-family: 'Orbitron', monospace; font-weight: 900;
+  font-size: 1.3rem; letter-spacing: 0.5px; line-height: 1.1;
+  color: var(--text);
+  white-space: nowrap;
+}
+.brand-tag { display: block; font-size: 0.78rem; color: var(--text-dim); margin-top: 2px; white-space: nowrap; }
+
+/* Actions */
+.hud-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.hud-actions .btn { display: inline-flex; align-items: center; gap: 0.38rem; padding: 0.47rem 0.85rem; font-size: 0.74rem; white-space: nowrap; }
+.hud-actions .ico { font-size: 0.86rem; line-height: 1; }
+/* Small tablets and narrow windows: icon-only actions (names stay available to assistive tech) */
+@media (max-width: 1023px) {
+  .hud-actions .btn .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hud-actions .btn { padding: 0; width: 32px; height: 32px; justify-content: center; }
+}
+
+/* The stats + tools row; pinned while scrolling on larger screens */
+.hud-row {
+  position: sticky; top: 8px; z-index: 50;
+  margin-top: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); gap: 10px;
+  align-items: stretch;
+}
+.panel {
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid var(--border); border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+
+/* ── Compact scoreboard: kept · to review · dropped on split-flap tiles ── */
+.scoreboard {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-evenly; gap: 4px;
+  padding: 6px 8px 10px;
+  min-width: 0;
+}
+.sb-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.sb-digits { display: flex; gap: 2px; perspective: 200px; }
+.flap {
+  position: relative;
+  width: 1.05rem; height: 1.45rem;
+  display: grid; place-items: center;
+  font-family: 'Orbitron', monospace; font-weight: 700; font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #23233a 0 49%, #1a1a2c 51% 100%);
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.4);
+}
+.flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,0.75); }
+.flap.flipping { animation: flap 0.3s cubic-bezier(.4,0,.2,1); }
+@keyframes flap {
+  0%   { transform: rotateX(0deg); }
+  50%  { transform: rotateX(-90deg); filter: brightness(0.6); }
+  100% { transform: rotateX(0deg); }
+}
+.flap { --green: #34d399; --red: #f87171; --gold: #fbbf24; }
+.sb-kept .flap { color: var(--green); text-shadow: 0 0 8px rgba(52,211,153,0.45); }
+.sb-left .flap { color: var(--gold); text-shadow: 0 0 8px rgba(251,191,36,0.4); }
+.sb-dropped .flap { color: var(--red); text-shadow: 0 0 8px rgba(248,113,113,0.45); }
+.sb-label { font-size: 0.66rem; color: var(--text-dim); white-space: nowrap; }
+/* Reviewed so far, along the bottom edge: kept | dropped | (rest unseen) */
+.sb-bar { position: absolute; left: 12px; right: 12px; bottom: 4px; display: flex; height: 3px; border-radius: 1px; overflow: hidden; background: var(--border); }
+.sb-bar span { height: 100%; transition: width 0.4s ease; }
+.sb-bar .k { background: var(--green); }
+.sb-bar .d { background: var(--red); }
+
+/* ── Toolbar: filter · search · view · size ── */
+.hud-bar { display: flex; align-items: center; gap: 8px; padding: 7px; min-width: 0; }
+.seg { display: flex; flex: none; padding: 3px; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); }
+.seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.38rem;
+  position: relative;
+  padding: 0.42rem 0.7rem; border: none; border-radius: var(--r-sm);
+  background: transparent; color: var(--text-dim);
+  font: 600 0.8rem 'Inter', sans-serif; cursor: pointer; white-space: nowrap;
+  transition: background 0.18s, color 0.18s;
+}
+.seg button:hover { color: var(--text); background: var(--surface2); }
+.seg button.active { background: var(--surface2); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+.seg button.active::after {
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; border-radius: 1px;
+  background: var(--foil);
+}
+.seg .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.dot.kept { background: var(--green); } .dot.dropped { background: var(--red); } .dot.unseen { background: var(--gold); }
+.seg button.active .dot { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 3px currentColor; }
+.view-toggle .ico { font-size: 0.95rem; line-height: 1; }
+.view-toggle .ico-logo { width: 1.05em; height: 1.05em; display: block; border-radius: 3px; }
+
+.search-box {
+  flex: 1 1 150px; min-width: 0;
+  position: relative; display: flex; align-items: center;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.search-icon { padding-left: 0.7rem; font-size: 0.8rem; opacity: 0.6; }
+.search-box input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  color: var(--text); font: inherit; font-size: 0.86rem; padding: 0.52rem 0.5rem;
+}
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-count { font-size: 0.74rem; color: var(--text-dim); white-space: nowrap; padding-right: 0.45rem; }
+.search-count:empty { display: none; }
+#searchClear { border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-size: 0.8rem; padding: 0.4rem 0.65rem 0.4rem 0.2rem; }
+#searchClear:hover { color: var(--text); }
+kbd.search-key {
+  font: 600 0.7rem 'Inter', sans-serif; color: var(--text-dim);
+  border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 3px;
+  padding: 0.05rem 0.4rem; margin-right: 0.5rem;
+}
+.search-box:focus-within kbd.search-key { display: none; }
+
+:root { --card-zoom: 1; }
+.size-control { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0 0.3rem; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; }
+.size-control .big { font-size: 1.1rem; }
+.size-control input { width: 78px; accent-color: var(--accent); cursor: pointer; }
+
+.hud :focus-visible, footer :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search-box input:focus-visible { outline: none; }
+
+/* Below wide desktop the view switch goes icon-only (each has a tooltip) so search keeps room */
+@media (max-width: 1365px) {
+  .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .view-toggle button { padding: 0.42rem 0.62rem; }
+}
+
+/* ── Mid widths: toolbar wraps to two lines; scoreboard stacks its counts beside it ── */
+@media (max-width: 1179px) {
+  .hud-bar { flex-wrap: wrap; }
+  .search-box { order: -1; flex-basis: 100%; }
+  .hud-bar .filter-tabs { flex: 1 1 auto; }
+  .hud-bar .filter-tabs button { flex: 1; }
+  .scoreboard { flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; padding: 8px 12px 12px; }
+  .sb-cell { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 8px; }
+  .sb-label { font-size: 0.72rem; }
+}
+
+/* ── Phone, portrait: scoreboard, then search + views, then filters (3 lines) ── */
+@media (max-width: 767px) and (orientation: portrait) {
+  .hud { padding: 12px 12px 4px; }
+  .hud-top { gap: 6px; }
+  .brand { gap: 6px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand-name { font-size: 0.74rem; letter-spacing: 0; }
+  .brand-tag { display: none; }
+  .hud-actions { gap: 3px; }
+  .hud-actions .btn { padding: 0; width: 31px; height: 31px; justify-content: center; }
+  .hud-actions .dial { width: 31px; height: 31px; }
+  .hud-actions .btn .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hud-row { position: static; grid-template-columns: 1fr; gap: 8px; }
+  .scoreboard { flex-direction: row; justify-content: space-evenly; padding: 6px 8px 10px; }
+  .sb-cell { flex-direction: row; gap: 7px; }
+  .hud-bar { padding: 6px; gap: 6px; }
+  .hud-bar .size-control { display: none; } /* phones use fixed card layouts */
+  .search-box { order: 0; flex: 1 1 0; }
+  .view-toggle { order: 1; }
+  .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hud-bar .filter-tabs { order: 2; flex: 1 1 100%; }
+  .seg button { padding: 0.48rem 0.45rem; font-size: 0.78rem; }
+  kbd.search-key { display: none; }
+}
+
+/* ── Phone, landscape (short screens): title row + one compact row ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud { padding: 8px 16px 2px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand-name { font-size: 0.95rem; }
+  .brand-tag { display: none; }
+  .hud-actions .btn { padding: 0; width: 34px; height: 34px; justify-content: center; }
+  .hud-actions .btn .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hud-row { position: static; margin-top: 8px; gap: 8px; }
+  .scoreboard { flex-direction: row; justify-content: space-evenly; align-items: center; padding: 4px 6px 8px; gap: 2px; }
+  .sb-cell { flex-direction: column; gap: 1px; }
+  .flap { width: 0.85rem; height: 1.2rem; font-size: 0.78rem; }
+  .sb-label { font-size: 0.58rem; }
+  .hud-bar { flex-wrap: nowrap; padding: 5px; gap: 5px; }
+  .search-box { order: 0; flex: 1 1 100px; }
+  .hud-bar .filter-tabs { flex: none; }
+  .hud-bar .filter-tabs button { flex: none; }
+  .seg button { padding: 0.36rem 0.5rem; font-size: 0.74rem; }
+  .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hud-bar .size-control { display: none; }
+  kbd.search-key { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flap.flipping { animation: none; }
+  .sb-bar span { transition: none; }
+}
+
+/* Language button + menu */
+.lang-wrap { position: relative; flex: none; }
+.lang-btn { width: auto !important; min-width: 32px; padding: 0 0.5rem !important; gap: 0.25rem; }
+.lang-globe { font-size: 0.85rem; line-height: 1; }
+.lang-code { font: 700 0.66rem 'Inter', sans-serif; letter-spacing: 0.04em; }
+.lang-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 120; min-width: 190px;
+  display: flex; flex-direction: column; padding: 5px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
+}
+.lang-menu button {
+  text-align: left; padding: 0.5rem 0.7rem; border: none; border-radius: var(--r-sm);
+  background: transparent; color: var(--text); font: 500 0.84rem 'Inter', system-ui, sans-serif; cursor: pointer;
+}
+.lang-menu button:hover, .lang-menu button:focus-visible { background: var(--surface2); outline: none; }
+.lang-menu button[aria-checked="true"] { color: var(--accent); font-weight: 700; }
+.lang-menu button[aria-checked="true"]::after { content: ' ✓'; }
+
+/* Theme toggle: sun and moon trade places */
+.icon-btn { position: relative; width: 32px; height: 32px; padding: 0 !important; justify-content: center; }
+.icon-btn svg {
+  position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  width: 16px; height: 16px;
+  transition: transform 0.45s cubic-bezier(.2,.8,.3,1), opacity 0.3s;
+}
+.icon-btn .ico-sun circle { fill: currentColor; stroke: none; }
+.icon-btn .ico-moon path { fill: currentColor; stroke: none; }
+/* Dark theme shows the sun (what you'd switch to), light shows the moon */
+:root[data-theme="dark"] .icon-btn .ico-moon, :root:not([data-theme]) .icon-btn .ico-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+:root[data-theme="light"] .icon-btn .ico-sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+@media (prefers-reduced-motion: reduce) { .icon-btn svg { transition: none; } }
+
+/* The deck's fanned cards may reach past the screen edge on phones: clip that
+   sideways (no scroll area is created, so the fan's vertical spread still shows) */
+html, body { overflow-x: hidden; overflow-x: clip; }
+.deck-container, .flow { overflow-x: clip; }
+
+/* Visible keyboard focus on everything interactive */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.model-card[role="button"]:focus-visible { outline-offset: 4px; border-radius: 20px; }
+
+/* Accessible tooltip: shows on hover and keyboard focus, stays while hovered, Esc dismisses */
+.tip {
+  position: fixed; z-index: 400; max-width: 260px;
+  padding: 6px 9px; border-radius: var(--r-sm);
+  background: var(--text); color: var(--bg);
+  font: 500 0.74rem/1.4 'Inter', sans-serif;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+  pointer-events: auto;
+}
+.tip::before { content: ''; position: absolute; top: -4px; left: var(--arrow, 50%); width: 8px; height: 8px; margin-left: -4px; background: inherit; transform: rotate(45deg); }
+.tip.above::before { top: auto; bottom: -4px; }
+
+/* Round complete: point at the instructions button */
+.round-tip {
+  position: fixed; z-index: 300; top: 70px; right: max(16px, calc((100vw - 1200px) / 2 + 16px));
+  width: min(330px, calc(100vw - 32px));
+  padding: 14px 16px; border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--accent); box-shadow: var(--shadow), 0 0 0 4px var(--accent-glow);
+}
+.round-tip h3 { font: 700 0.95rem 'Orbitron', monospace; margin-bottom: 6px; }
+.round-tip p { font-size: 0.84rem; line-height: 1.45; color: var(--text); }
+.round-tip-off { display: flex; gap: 0.45rem; align-items: center; margin: 10px 0 12px; font-size: 0.78rem; color: var(--text-dim); cursor: pointer; }
+.round-tip-off input { accent-color: var(--accent); }
+.round-tip-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.round-tip-actions .btn { padding: 0.45rem 0.85rem; font-size: 0.78rem; }
+
+/* Instructions button glows after a round until it's opened */
+@keyframes instrGlow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow), 0 0 0 1px var(--accent); }
+  50%      { box-shadow: 0 0 0 7px transparent, 0 0 18px 2px var(--accent-glow), 0 0 0 1px var(--accent); }
+}
+#instrBtn.glow { border-color: var(--accent); color: var(--accent); animation: instrGlow 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #instrBtn.glow { animation: none; box-shadow: 0 0 0 3px var(--accent-glow), 0 0 0 1px var(--accent); }
+}
+
+/* ── Leaderboard ── */
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1200px; margin: 18px auto 0; padding: 0 16px; }
+.board-col { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 14px 12px; box-shadow: var(--shadow); min-width: 0; }
+.board-col h2 { display: flex; align-items: center; gap: 0.55rem; font: 700 1rem 'Orbitron', monospace; margin: 2px 4px 12px; }
+.lb-mark { font-size: 0.8rem; }
+.winners .lb-mark { color: var(--green); }
+.losers .lb-mark { color: var(--red); }
+.lb-count { margin-left: auto; font: 500 0.72rem 'Inter', sans-serif; color: var(--text-dim); }
+.lb-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lb-row {
+  width: 100%; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.lb-row:hover { border-color: var(--accent); transform: translateX(2px); }
+.lb-emoji { font-size: 1.45rem; line-height: 1; }
+.lb-name { display: block; font-weight: 600; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-meta { display: block; font-size: 0.72rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-stars { color: var(--gold); font-size: 0.82rem; letter-spacing: 1px; white-space: nowrap; }
+.lb-stars .off { color: var(--star-empty); }
+.lb-place .flap { width: 1.25rem; height: 1.75rem; font-size: 1.1rem; }
+.lb-score .flap { width: 0.95rem; height: 1.35rem; font-size: 0.82rem; color: #e6ebf2; }
+.winners .lb-place .flap { color: #34d399; text-shadow: 0 0 8px rgba(52,211,153,0.45); }
+.winners .place-1 .lb-place .flap { color: #fbbf24; text-shadow: 0 0 10px rgba(251,191,36,0.55); }
+.winners .place-2 .lb-place .flap { color: #d6dde8; text-shadow: 0 0 8px rgba(214,221,232,0.4); }
+.winners .place-3 .lb-place .flap { color: #e09a5b; text-shadow: 0 0 8px rgba(224,154,91,0.45); }
+.losers .lb-place .flap { color: #f87171; text-shadow: 0 0 8px rgba(248,113,113,0.45); }
+.lb-empty { color: var(--text-dim); font-size: 0.85rem; padding: 14px 6px; }
+.board-note { max-width: 1200px; margin: 10px auto 0; padding: 0 20px; font-size: 0.75rem; color: var(--text-dim); }
+/* Entrance: tiles flip in, row by row */
+.lb-enter .flap { animation: flap 0.45s cubic-bezier(.4,0,.2,1) var(--d) both; }
+@media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .lb-row { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 9px; }
+  .lb-stars { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lb-enter .flap { animation: none; } }
+
+/* Undo / redo beside the review buttons */
+.action-btn.hist { width: 44px; height: 44px; font-size: 1.15rem; align-self: center; color: var(--text-dim); }
+.action-btn.hist:hover:not(:disabled) { border-color: var(--accent); color: var(--text); box-shadow: 0 0 18px var(--accent-glow); }
+.action-btn.hist:disabled { opacity: 0.4; cursor: default; transform: none; }
+.action-row { align-items: center; }
+
+/* Star picker as a radio group */
+.star-picker .star { border-radius: 3px; }
+.star-picker .star:focus-visible { outline-offset: 1px; }
+
+/* Cleanup instructions dialog */
+.instr-modal { width: min(820px, 95vw); }
+.instr-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.instr-options fieldset { border: 1px solid var(--border); border-radius: var(--r-md); padding: 8px 10px 10px; min-width: 0; }
+.instr-options legend { font-size: 0.72rem; color: var(--text-dim); padding: 0 4px; }
+.instr-options label { display: flex; gap: 0.45rem; align-items: flex-start; font-size: 0.8rem; line-height: 1.35; margin-top: 6px; cursor: pointer; }
+.instr-options input { accent-color: var(--accent); margin-top: 2px; flex: none; }
+.instr-text {
+  width: 100%; height: min(46vh, 420px); resize: vertical;
+  font: 0.78rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: 12px 14px; tab-size: 2;
+}
+.instr-text:focus { outline: none; border-color: var(--accent); }
+@media (max-width: 720px) { .instr-options { grid-template-columns: 1fr; } }
+
+/* Background card grid */
+#bgCards { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; transition: opacity 0.22s ease; }
+#bgCards.swap { opacity: 0 !important; }
+
+/* Opacity dial for the background: a round knob with a 270° arc */
+.dial {
+  --v: 50;
+  position: relative; flex: none;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: conic-gradient(from -135deg, var(--accent) calc(var(--v) * 2.7deg), var(--border) 0 270deg, transparent 0);
+  cursor: grab; touch-action: none; user-select: none;
+}
+.dial:active { cursor: grabbing; }
+.dial::before { /* knob face */
+  content: ''; position: absolute; inset: 4px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 3px rgba(0,0,0,0.25);
+}
+.dial-pointer { position: absolute; inset: 4px; transform: rotate(calc(-135deg + var(--v) * 2.7deg)); pointer-events: none; }
+.dial-pointer::before { content: ''; position: absolute; left: 50%; top: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
+.dial-cards { position: absolute; inset: 0; margin: auto; width: 10px; height: 8px; pointer-events: none;
+  background: linear-gradient(90deg, var(--text-dim) 0 3px, transparent 3px 4px, var(--text-dim) 4px 6px, transparent 6px 7px, var(--text-dim) 7px 10px);
+  opacity: 0.6; border-radius: 1px; }
+.dial:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dial.off .dial-cards { opacity: 0.25; }
+
+/* ── Embossed emoji imprints: two oversized, pressed-in copies of the card's emoji ── */
+.imprint {
+  position: absolute; pointer-events: none; user-select: none; line-height: 1;
+  filter: var(--imprint-filter)
+          drop-shadow(-1px -1px 0 rgba(255,255,255,0.45)) drop-shadow(1.5px 1.5px 0 rgba(0,0,0,0.55));
+}
+.imprint-art { font-size: 8rem; left: -1.6rem; top: -1.9rem; transform: rotate(-16deg); mix-blend-mode: var(--imprint-blend); opacity: 0.5; }
+:root[data-theme="light"] .imprint-art { opacity: 0.26; }
+:root[data-theme="light"] .imprint-art.imprint-art-br { opacity: 0.2; }
+.imprint-art-br { font-size: 7rem; left: auto; top: auto; right: -1.4rem; bottom: -2.2rem; transform: rotate(14deg); opacity: 0.4; }
+.card-art .model-emoji { z-index: 1; }
+.card-body, .card-footer { position: relative; z-index: 1; }
+
+</style>
+</head>
+<body>
+<canvas id="bgCards" aria-hidden="true"></canvas>
+
+<header class="hud">
+  <div class="hud-top">
+    <a class="brand" href="./" aria-label="LLM Deckbuilder home" data-i18n-attr="aria-label:brand.home">
+      <img class="brand-mark" src="logo.svg" alt="" width="52" height="52">
+      <span>
+        <span class="brand-name">LLM Deckbuilder</span>
+        <span class="brand-tag" data-i18n="brand.tagline">Rate your local models, one card at a time</span>
+      </span>
+    </a>
+
+    <div class="hud-actions">
+      <div class="dial" id="bgDial" role="slider" tabindex="0" aria-label="Background card grid" data-i18n-attr="aria-label:dial.label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-valuetext="40%" title="Background cards: 40% · drag, scroll or use arrow keys">
+        <span class="dial-pointer"></span><span class="dial-cards"></span>
+      </div>
+      <button class="btn icon-btn" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Switch to light theme" title="Switch to light theme">
+        <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>
+      </button>
+      <div class="lang-wrap">
+        <button class="btn icon-btn lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" title="Language" data-i18n-attr="title:lang.button;aria-label:lang.button" aria-label="Language"><span class="lang-globe" aria-hidden="true">🌐</span><span class="lang-code" id="langCode">EN</span></button>
+        <div class="lang-menu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
+      </div>
+      <button class="btn" id="instrBtn" onclick="openInstructions()" hidden title="Write a prompt that tells an LLM how to remove the models you dropped"><span class="ico" aria-hidden="true">✦</span><span class="lbl" data-i18n="act.instructions">Instructions</span></button>
+      <button class="btn" id="importBtn" onclick="importLocalModels(event)" title="Add models from Ollama, LM Studio, llama.cpp and your saved servers that aren't in the deck yet. Shift+click also restores cards you deleted." data-i18n-attr="title:act.importTip"><span class="ico" aria-hidden="true">⟳</span><span class="lbl" data-i18n="act.import">Import</span></button>
+      <button class="btn" onclick="openSources()" title="Model servers on other machines" data-i18n-attr="title:act.sourcesTip"><span class="ico" aria-hidden="true">⚙</span><span class="lbl" data-i18n="act.sources">Sources</span></button>
+      <button class="btn primary" onclick="openAddModal()" title="Add a model by hand" data-i18n-attr="title:act.addTip"><span class="ico" aria-hidden="true">＋</span><span class="lbl" data-i18n="act.add">Add model</span></button>
+    </div>
+  </div>
+
+  <div class="hud-row">
+  <div class="scoreboard panel" id="scoreboard" role="group" aria-label="Scoreboard">
+    <div class="sb-cell sb-kept"><div class="sb-digits" id="sbKept"></div><div class="sb-label" data-i18n="sb.kept">Kept</div></div>
+    <div class="sb-cell sb-left"><div class="sb-digits" id="sbLeft"></div><div class="sb-label" data-i18n="sb.left">To review</div></div>
+    <div class="sb-cell sb-dropped"><div class="sb-digits" id="sbDropped"></div><div class="sb-label" data-i18n="sb.dropped">Dropped</div></div>
+    <div class="sb-bar" id="sbBar" aria-hidden="true"><span class="k"></span><span class="d"></span></div>
+  </div>
+
+  <div class="hud-bar panel">
+    <div class="seg filter-tabs" id="filterTabs" role="group" aria-label="Show" data-i18n-attr="aria-label:filter.group">
+      <button class="filter-tab active" data-filter="all" data-i18n="filter.all">All</button>
+      <button class="filter-tab" data-filter="approved"><span class="dot kept"></span><span data-i18n="filter.kept">Kept</span></button>
+      <button class="filter-tab" data-filter="rejected"><span class="dot dropped"></span><span data-i18n="filter.dropped">Dropped</span></button>
+      <button class="filter-tab" data-filter="unreviewed"><span class="dot unseen"></span><span data-i18n="filter.unseen">Unseen</span></button>
+    </div>
+
+    <div class="search-box">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input id="search" type="search" placeholder="Search name, quant, notes…" autocomplete="off" spellcheck="false" aria-label="Search models" data-i18n-attr="placeholder:search.placeholder;aria-label:search.label">
+      <span id="searchCount" class="search-count"></span>
+      <button type="button" id="searchClear" title="Clear search (Esc)" aria-label="Clear search" data-i18n-attr="title:search.clearTip;aria-label:search.clear" hidden>✕</button>
+      <kbd class="search-key" title="Press / to search" data-i18n-attr="title:search.keyTip">/</kbd>
+    </div>
+
+    <div class="seg view-toggle" role="group" aria-label="View" data-i18n-attr="aria-label:view.group">
+      <button class="active" onclick="setView('deck', this)" title="Swipe the top card" data-i18n-attr="title:view.deckTip"><img class="ico ico-logo" src="favicon.svg" alt="" aria-hidden="true"><span class="lbl" data-i18n="view.deck">Deck</span></button>
+      <button onclick="setView('flow', this)" title="Browse the whole deck" data-i18n-attr="title:view.flowTip"><span class="ico" aria-hidden="true">🌀</span><span class="lbl" data-i18n="view.flow">Flow</span></button>
+      <button onclick="setView('grid', this)" title="See every card at once" data-i18n-attr="title:view.gridTip"><span class="ico" aria-hidden="true">📋</span><span class="lbl" data-i18n="view.grid">Grid</span></button>
+      <button onclick="setView('board', this)" title="Leaderboard: your best winners and biggest losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Leaderboard</span></button>
+    </div>
+
+    <label class="size-control" title="Card size — smaller shows more cards" data-i18n-attr="title:size.tip">
+      <span aria-hidden="true">🂠</span>
+      <input type="range" id="cardSize" min="60" max="130" step="5" value="100" aria-label="Card size" data-i18n-attr="aria-label:size.label">
+      <span aria-hidden="true" class="big">🂠</span>
+    </label>
+  </div>
+  </div>
+</header>
+
+<div id="app"></div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Add New Model</h2>
+    <form id="modelForm" onsubmit="return saveModel(event)">
+      <input type="hidden" id="editId">
+      <div class="form-group">
+        <label for="fName" data-i18n="edit.name">Model Name *</label>
+        <input id="fName" required placeholder="e.g. Qwen3 8B Turbo Coder" data-i18n-attr="placeholder:edit.namePh">
+      </div>
+      <div class="form-group">
+        <label for="fProvider" data-i18n="edit.provider">Provider</label>
+        <input id="fProvider" placeholder="e.g. local, vLLM, llama.cpp" data-i18n-attr="placeholder:edit.providerPh">
+      </div>
+      <div class="form-group">
+        <label for="fCategory" data-i18n="edit.category">Category</label>
+        <select id="fCategory" onchange="autoEmojiFromCategory()">
+          <option value="general" data-i18n="cat.general">General</option>
+          <option value="coder" data-i18n="cat.coder">Coder</option>
+          <option value="reasoning" data-i18n="cat.reasoning">Reasoning</option>
+          <option value="chat" data-i18n="cat.chat">Chat</option>
+          <option value="creative" data-i18n="cat.creative">Creative</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="fEmoji" data-i18n="edit.emoji">Card Emoji</label>
+        <input id="fEmoji" placeholder="🤖 or type one — auto-filled from category" data-i18n-attr="placeholder:edit.emojiPh">
+      </div>
+      <div class="form-group">
+        <label for="fQuant" data-i18n="edit.quant">Quantization</label>
+        <input id="fQuant" placeholder="e.g. Q4_K_M, BF16" data-i18n-attr="placeholder:edit.quantPh">
+      </div>
+      <div class="form-group">
+        <label for="fSize" data-i18n="edit.size">Size (GB)</label>
+        <input id="fSize" type="number" step="0.1" min="0" placeholder="e.g. 4.7" data-i18n-attr="placeholder:edit.sizePh">
+      </div>
+      <div class="form-group">
+        <label id="ratingLabel" data-i18n="edit.rating">Rating</label>
+        <div class="star-picker" id="starPicker" role="radiogroup" aria-labelledby="ratingLabel">
+          <span class="star" data-v="1" role="radio" aria-label="1 star">★</span>
+          <span class="star" data-v="2" role="radio" aria-label="2 stars">★</span>
+          <span class="star" data-v="3" role="radio" aria-label="3 stars">★</span>
+          <span class="star" data-v="4" role="radio" aria-label="4 stars">★</span>
+          <span class="star" data-v="5" role="radio" aria-label="5 stars">★</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="fNotes" data-i18n="edit.notes">Notes</label>
+        <textarea id="fNotes" placeholder="What's good? What sucks?" data-i18n-attr="placeholder:edit.notesPh"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn danger" id="deleteBtn" onclick="deleteModel()" hidden>🗑 Delete</button>
+        <button type="button" class="btn" onclick="closeModal()" data-i18n="common.cancel">Cancel</button>
+        <button type="submit" class="btn primary" data-i18n="edit.save">Save model</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-text">
+    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <abbr title="All rights reserved" data-i18n-attr="title:footer.arr">ARR</abbr></span></span>
+    <span class="footer-links"><a href="about.html" data-i18n="footer.about">About</a><a href="privacy.html" data-i18n="footer.privacy">Privacy &amp; terms</a><a href="https://github.com/gabrlknght/llm-deckbuilder" target="_blank" rel="noopener">GitHub</a><span class="footer-version" id="footerVersion"></span><select class="lang-select" id="langSelect" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
+  </div>
+  <a class="made-by" href="https://harbinger-industries.net" target="_blank" rel="noopener" title="Harbinger Industries">
+    <img src="badges/made-by-harbinger-black.svg" alt="Made by Harbinger" width="115" height="32">
+  </a>
+</footer>
+
+<!-- Cleanup instructions -->
+<div class="modal-overlay" id="instrModal">
+  <div class="modal instr-modal" role="dialog" aria-modal="true" aria-labelledby="instrTitle">
+    <h2 id="instrTitle" data-i18n="instr.title">Cleanup instructions</h2>
+    <p class="src-intro" id="instrIntro"></p>
+    <div class="instr-options">
+      <fieldset>
+        <legend data-i18n="instr.what">What to remove</legend>
+        <label><input type="radio" name="instrFiles" value="delete" checked> <span data-i18n="instr.optDelete">Delete the model files and their config entries</span></label>
+        <label><input type="radio" name="instrFiles" value="unregister"> <span data-i18n="instr.optUnregister">Only remove config entries (keep the files)</span></label>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="instr.who">Who runs it</legend>
+        <label><input type="radio" name="instrMode" value="agent" checked> <span data-i18n="instr.optAgent">An AI agent with shell access</span></label>
+        <label><input type="radio" name="instrMode" value="chat"> <span data-i18n="instr.optChat">A chat assistant: give me the steps to run</span></label>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="instr.safety">Safety</legend>
+        <label><input type="checkbox" id="instrConfirm" checked> <span data-i18n="instr.optConfirm">Show each change and wait for my OK</span></label>
+        <label><input type="checkbox" id="instrKeep" checked> <span data-i18n="instr.optKeep">List kept models as off-limits</span></label>
+        <label id="instrReplyWrap" hidden><input type="checkbox" id="instrReply"> <span id="instrReplyText"></span></label>
+      </fieldset>
+    </div>
+    <textarea id="instrText" class="instr-text" spellcheck="false" aria-label="Generated prompt" data-i18n-attr="aria-label:instr.textLabel"></textarea>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeInstructions()" data-i18n="common.done">Done</button>
+      <button type="button" class="btn" onclick="downloadInstructions()" data-i18n="instr.download">Download .md</button>
+      <button type="button" class="btn primary" id="instrCopy" onclick="copyInstructions()" data-i18n="instr.copy">Copy prompt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sources panel -->
+<div class="modal-overlay" id="sourcesModal">
+  <div class="modal sources-modal" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
+    <h2 id="sourcesTitle" data-i18n="src.title">Model sources</h2>
+    <p class="src-intro" data-i18n-html="src.intro">Servers on other machines (or other ports) that <b>Import</b> should check, e.g. a llama.cpp rig on your network.</p>
+
+    <div class="src-section-title" data-i18n="src.yours">Your servers</div>
+    <div id="srcList" class="src-list"></div>
+
+    <form id="srcForm" class="src-form" onsubmit="return saveSourceForm(event, false)">
+      <div class="src-section-title" id="srcFormTitle">Add a server</div>
+      <input type="hidden" id="srcId">
+      <div class="src-grid">
+        <div class="form-group"><label for="srcUrl" data-i18n="src.address">Address *</label><input id="srcUrl" required placeholder="192.168.1.20:8080" autocomplete="off" spellcheck="false"></div>
+        <div class="form-group"><label for="srcLabel" data-i18n="src.name">Name</label><input id="srcLabel" placeholder="e.g. rig" data-i18n-attr="placeholder:src.namePh" autocomplete="off"></div>
+        <div class="form-group"><label for="srcKind" data-i18n="src.type">Type</label>
+          <select id="srcKind">
+            <option value="auto" data-i18n="src.auto">Auto-detect</option>
+            <option value="llamacpp">llama.cpp</option>
+            <option value="ollama">Ollama</option>
+            <option value="lmstudio">LM Studio</option>
+            <option value="openai" data-i18n="src.openaiOpt">OpenAI-compatible (vLLM, LocalAI, Jan…)</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="srcKey" data-i18n="src.key">API key</label><input id="srcKey" type="password" autocomplete="new-password" placeholder="only if the server needs one"></div>
+      </div>
+      <label class="src-clear" id="srcClearWrap" hidden><input type="checkbox" id="srcClearKey"> <span data-i18n="src.clearKey">Remove the saved key</span></label>
+      <div class="src-result" id="srcResult"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="srcCancelEdit" onclick="resetSourceForm()" data-i18n="src.cancelEdit" hidden>Cancel edit</button>
+        <button type="button" class="btn" onclick="testSourceForm()" data-i18n="src.test">Test</button>
+        <button type="submit" class="btn" data-i18n="src.save">Save</button>
+        <button type="button" class="btn primary" onclick="saveSourceForm(null, true)" data-i18n="src.saveImport">Save &amp; import</button>
+      </div>
+    </form>
+
+    <div class="src-section-title" data-i18n="src.find">Find servers on your network</div>
+    <div class="src-scan">
+      <button type="button" class="btn" id="scanBtn" onclick="scanNetwork()" data-i18n="scan.button">📡 Scan my network</button>
+      <span class="src-scan-note" id="scanNote" data-i18n="scan.note">Looks for Ollama, LM Studio, llama.cpp and similar servers on your local network's usual ports. Takes a few seconds.</span>
+    </div>
+    <div id="scanResults" class="src-list"></div>
+
+    <details class="src-builtin">
+      <summary data-i18n="src.builtin">Always checked automatically</summary>
+      <ul id="srcBuiltin"></ul>
+    </details>
+    <div class="modal-actions"><button type="button" class="btn" onclick="closeSources()" data-i18n="common.done">Done</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Shown once a round of reviewing is done -->
+<div class="round-tip" id="roundTip" role="dialog" aria-labelledby="roundTipTitle" aria-describedby="roundTipText" hidden>
+  <h3 id="roundTipTitle" data-i18n="round.title">Round complete</h3>
+  <p id="roundTipText"></p>
+  <label class="round-tip-off"><input type="checkbox" id="roundTipOff"> <span data-i18n="round.off">Don't show this again</span></label>
+  <div class="round-tip-actions">
+    <button type="button" class="btn" onclick="closeRoundTip()" data-i18n="round.later">Not now</button>
+    <button type="button" class="btn primary" onclick="closeRoundTip(); openInstructions();" data-i18n="round.open">Open instructions</button>
+  </div>
+</div>
+
+<!-- One shared tooltip for every control with data-tip -->
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div id="tipDescs" hidden></div>
+
+<script src="bg-cards.js"></script>
+<script>
+const t = (key, vars) => window.i18n ? i18n.t(key, vars) : key;
+// ── State ──
+let models = [];
+let filteredModels = [];
+let currentFilter = 'all';
+let currentView = 'deck';
+let currentIndex = 0;
+let selectedRating = 0;
+let dragState = null;
+
+const API = '/api';
+
+// ── Init ──
+async function init() {
+  if (window.i18n) await i18n.ready; // translations first, so English never flashes
+  // labels set before the dictionary arrived
+  applyThemeButton();
+  document.dispatchEvent(new Event('langchange'));
+  await fetchModels();
+  render();
+}
+
+async function fetchModels() {
+  const r = await fetch(`${API}/models`);
+  const data = await r.json();
+  models = Array.isArray(data) ? data : [];
+  applyFilter();
+}
+
+let searchQuery = '';
+
+function matchesSearch(m) {
+  if (!searchQuery) return true;
+  const hay = [m.name, m.provider, m.quant, m.category, m.notes].join(' ').toLowerCase();
+  return searchQuery.split(/\s+/).every(t => hay.includes(t));
+}
+
+function applyFilter() {
+  let list;
+  switch(currentFilter) {
+    case 'approved': list = models.filter(m => m.approved === true); break;
+    case 'rejected': list = models.filter(m => m.approved === false); break;
+    case 'unreviewed': list = models.filter(m => m.approved === null); break;
+    default: list = [...models];
+  }
+  const inTab = list.length;
+  filteredModels = list.filter(matchesSearch);
+  const count = document.getElementById('searchCount');
+  if (count) count.textContent = searchQuery ? t('search.count', { shown: filteredModels.length, total: inTab }) : '';
+}
+
+// ── Render ──
+function render(opts = {}) {
+  renderStats();
+  requestAnimationFrame(updateHistoryButtons);
+  const app = document.getElementById('app');
+  if (currentView === 'deck') {
+    renderDeck(app, opts);
+  } else if (currentView === 'flow') {
+    renderFlow(app, opts);
+  } else if (currentView === 'board') {
+    renderLeaderboard(app, opts);
+  } else {
+    renderGrid(app, opts);
+  }
+}
+
+// ── Search box ──
+(() => {
+  const input = document.getElementById('search');
+  const clear = document.getElementById('searchClear');
+  let timer;
+  const run = () => {
+    const q = input.value.trim().toLowerCase();
+    clear.hidden = !input.value;
+    if (q === searchQuery) return;
+    searchQuery = q;
+    flowId = null; flowIndex = 0;
+    applyFilter();
+    shuffleRender();
+  };
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 220); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); input.value = ''; run(); input.blur(); }
+    if (e.key === 'Enter') { clearTimeout(timer); run(); input.blur(); }
+  });
+  clear.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+})();
+
+// ── Flow view: browse the whole deck ──
+let flowIndex = 0;   // centered card
+let flowId = null;   // keep the same card centered across re-renders
+const FLOW_WINDOW = 7; // cards rendered visibly on each side
+
+function flowTransform(d) {
+  if (d === 0) return 'translateX(0) translateZ(80px) rotateY(0deg)';
+  const side = Math.sign(d), a = Math.abs(d);
+  const x = side * (190 + (a - 1) * 70);
+  return `translateX(${x}px) translateZ(${-60 - a * 30}px) rotateY(${-side * 62}deg)`;
+}
+
+function renderFlow(container, opts = {}) {
+  if (filteredModels.length === 0) {
+    container.innerHTML = emptyStateHTML();
+    return;
+  }
+  if (flowId != null) {
+    const i = filteredModels.findIndex(m => m.id === flowId);
+    if (i >= 0) flowIndex = i;
+  }
+  flowIndex = Math.max(0, Math.min(flowIndex, filteredModels.length - 1));
+  const n = filteredModels.length;
+  container.innerHTML = `
+    <div class="flow ${opts.shuffle && !reducedMotion.matches ? 'entering' : ''}" id="flow" tabindex="0" aria-label="${esc(t('flow.label'))}">
+      <div class="flow-track">
+        ${filteredModels.map((m, i) => `<div class="flow-card cat-${safeCat(m.category)}" data-i="${i}" data-id="${m.id}">${buildCardHTML(m, false)}</div>`).join('')}
+      </div>
+    </div>
+    <div class="flow-controls">
+      <div class="flow-name" id="flowName"></div>
+      <div class="flow-scrub">
+        <input type="range" id="flowScrub" min="0" max="${n - 1}" value="${flowIndex}" aria-label="${esc(t('flow.scrub'))}" ${n < 2 ? 'disabled' : ''}>
+        <span class="flow-pos" id="flowPos"></span>
+      </div>
+      <div class="flow-hint">${esc(t('flow.hint'))}</div>
+      <div class="action-row">
+        <button class="action-btn hist undo-btn" onclick="undo()" aria-label="${esc(t('act.undo'))}" title="${esc(t('hist.noUndo'))}" disabled>↶</button>
+        <button class="action-btn nope" onclick="flowReview(false)" aria-label="${esc(t('act.drop'))}" title="${esc(t('flow.dropTip'))}">✕</button>
+        <button class="action-btn edit" onclick="flowOpen()" aria-label="${esc(t('act.details'))}" title="${esc(t('flow.detailsTip'))}">✎</button>
+        <button class="action-btn like" onclick="flowReview(true)" aria-label="${esc(t('act.keep'))}" title="${esc(t('flow.keepTip'))}">✓</button>
+        <button class="action-btn hist redo-btn" onclick="redo()" aria-label="${esc(t('act.redo'))}" title="${esc(t('hist.noRedo'))}" disabled>↷</button>
+      </div>
+    </div>`;
+  layoutFlow();
+  bindFlow();
+  if (opts.shuffle && !reducedMotion.matches) {
+    // Next frame: drop the edge-on start state; cards flip in, nearest first.
+    const flow = document.getElementById('flow');
+    flow.querySelectorAll('.flow-card').forEach(el => {
+      const d = +el.dataset.i - flowIndex;
+      el.style.setProperty('--enter-x', `${Math.sign(d) * 120}px`);
+      el.style.transitionDelay = `${Math.min(Math.abs(d), FLOW_WINDOW) * 45}ms`;
+    });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      flow.classList.remove('entering');
+      setTimeout(() => flow.querySelectorAll('.flow-card').forEach(el => el.style.transitionDelay = ''), 900);
+    }));
+  }
+}
+
+function layoutFlow() {
+  const cards = document.querySelectorAll('#flow .flow-card');
+  cards.forEach(el => {
+    const d = +el.dataset.i - flowIndex;
+    el.style.transform = flowTransform(d);
+    el.style.zIndex = 100 - Math.abs(d);
+    el.style.setProperty('--fdim', d === 0 ? 1 : Math.max(0.35, 0.85 - Math.abs(d) * 0.08));
+    el.classList.toggle('center', d === 0);
+    el.classList.toggle('far', Math.abs(d) > FLOW_WINDOW);
+  });
+  const m = filteredModels[flowIndex];
+  flowId = m ? m.id : null;
+  const scrub = document.getElementById('flowScrub');
+  if (scrub) scrub.value = flowIndex;
+  const pos = document.getElementById('flowPos');
+  if (pos) pos.textContent = `${flowIndex + 1} / ${filteredModels.length}`;
+  const name = document.getElementById('flowName');
+  if (name) name.textContent = m ? m.name : '';
+}
+
+function flowGo(i) {
+  const next = Math.max(0, Math.min(i, filteredModels.length - 1));
+  if (next === flowIndex) return;
+  flowIndex = next;
+  layoutFlow();
+}
+
+function flowOpen() {
+  const m = filteredModels[flowIndex];
+  if (m) openEditModal(m.id);
+}
+
+// Keep/drop the centered card, then move on. In Flow the card stays in view
+// (its badge updates); it leaves the list next time the filter is applied.
+function flowReview(like) {
+  const m = filteredModels[flowIndex];
+  if (!m) return;
+  record({ kind: 'review', id: m.id, name: m.name, before: snapshot(m), after: { ...snapshot(m), approved: like } });
+  m.approved = like;
+  updateModel(m.id, m);
+  const el = document.querySelector(`#flow .flow-card[data-i="${flowIndex}"]`);
+  if (el) el.innerHTML = buildCardHTML(m, false);
+  renderStats();
+  showToast(t(like ? 'toast.kept' : 'toast.dropped', { name: m.name }));
+  if (flowIndex < filteredModels.length - 1) flowGo(flowIndex + 1);
+  checkRoundComplete();
+}
+
+function bindFlow() {
+  const flow = document.getElementById('flow');
+  const scrub = document.getElementById('flowScrub');
+  scrub.addEventListener('input', () => flowGo(+scrub.value));
+  scrub.addEventListener('change', () => scrub.blur());
+
+  // Wheel / trackpad: horizontal swipes always flip; a vertical wheel flips
+  // only with Shift or Alt held, so plain scrolling still scrolls the page.
+  // (Browsers often turn Shift+wheel into deltaX, which is covered too.)
+  let acc = 0, lastWheel = 0;
+  flow.addEventListener('wheel', e => {
+    const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (!horizontal && !e.shiftKey && !e.altKey) return;
+    const delta = horizontal ? e.deltaX : e.deltaY;
+    if (!delta) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastWheel > 250) acc = 0;
+    lastWheel = now;
+    acc += e.deltaMode === 1 ? delta * 40 : delta;
+    const steps = Math.trunc(acc / 90); // ~one card per wheel notch
+    if (steps) { acc -= steps * 90; flowGo(flowIndex + steps); }
+  }, { passive: false });
+
+  // Drag / swipe: one card per ~90px; a tap selects
+  let drag = null;
+  flow.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, start: flowIndex, moved: false, id: e.pointerId };
+  });
+  flow.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 8) { drag.moved = true; flow.classList.add('dragging'); flow.setPointerCapture(e.pointerId); }
+    if (drag.moved) flowGo(drag.start - Math.round(dx / (90 * cardZoom)));
+  });
+  const end = e => {
+    if (!drag) return;
+    const wasDrag = drag.moved;
+    drag = null;
+    flow.classList.remove('dragging');
+    if (wasDrag || e.type === 'pointercancel') return;
+    // A tap: side card → center it; center card → details
+    const card = e.target.closest && e.target.closest('.flow-card');
+    if (!card) return;
+    const i = +card.dataset.i;
+    if (i === flowIndex) flowOpen(); else flowGo(i);
+  };
+  flow.addEventListener('pointerup', end);
+  flow.addEventListener('pointercancel', end);
+}
+
+// ── Leaderboard: best winners and biggest losers ──
+// Score: 50 for a keep + 10 per star, so kept models score 50–100 and
+// dropped ones 0–50. Winners: kept, highest first. Losers: dropped, lowest
+// first. Ties alphabetical; unreviewed models aren't ranked.
+const LB_MAX = 10;
+const scoreOf = m => (m.approved ? 50 : 0) + (m.rating || 0) * 10;
+const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+
+function flapTiles(text, delayMs) {
+  return [...text].map((d, i) => `<span class="flap" style="--d:${delayMs + i * 60}ms">${d}</span>`).join('');
+}
+
+function boardColumn(kind, list, enter) {
+  const winners = kind === 'winners';
+  const title = t(winners ? 'lb.winners' : 'lb.losers');
+  const empty = t(winners ? 'lb.emptyWinners' : 'lb.emptyLosers');
+  const rows = list.map((m, i) => {
+    const place = i + 1, score = scoreOf(m), stars = m.rating || 0;
+    const meta = [m.provider, m.quant].filter(Boolean).map(esc).join(' · ');
+    const starHTML = '★'.repeat(stars) + `<span class="off">${'★'.repeat(5 - stars)}</span>`;
+    const label = t('lb.row', { place, name: m.name, stars: t('stars', { n: stars }), score });
+    return `<li>
+      <button class="lb-row place-${place}" onclick="openEditModal(${m.id})" aria-label="${esc(label)}">
+        <span class="lb-place sb-digits" aria-hidden="true">${flapTiles(String(place).padStart(2, '0'), enter ? i * 70 : -1)}</span>
+        <span class="lb-emoji" aria-hidden="true">${esc(m.emoji || categoryIcon(m.category))}</span>
+        <span class="lb-main"><span class="lb-name">${esc(m.name)}</span>${meta ? `<span class="lb-meta">${meta}</span>` : ''}</span>
+        <span class="lb-stars" aria-hidden="true">${starHTML}</span>
+        <span class="lb-score sb-digits" aria-hidden="true">${flapTiles(String(score).padStart(3, '0'), enter ? i * 70 + 120 : -1)}</span>
+      </button>
+    </li>`;
+  }).join('');
+  return `<section class="board-col ${kind}" aria-labelledby="lb-${kind}">
+    <h2 id="lb-${kind}"><span class="lb-mark" aria-hidden="true">${winners ? '▲' : '▼'}</span>${esc(title)}<span class="lb-count">${list.length ? esc(t('lb.top', { n: list.length })) : ''}</span></h2>
+    ${list.length ? `<ol class="lb-list">${rows}</ol>` : `<p class="lb-empty">${esc(empty)}</p>`}
+  </section>`;
+}
+
+function renderLeaderboard(container, opts = {}) {
+  const pool = models.filter(matchesSearch);
+  const winners = pool.filter(m => m.approved === true)
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name)).slice(0, LB_MAX);
+  const losers = pool.filter(m => m.approved === false)
+    .sort((a, b) => scoreOf(a) - scoreOf(b) || a.name.localeCompare(b.name)).slice(0, LB_MAX);
+  const enter = opts.shuffle && !reducedMotion.matches;
+  container.innerHTML = `
+    <div class="board ${enter ? 'lb-enter' : ''}">
+      ${boardColumn('winners', winners, enter)}
+      ${boardColumn('losers', losers, enter)}
+    </div>
+    <p class="board-note">${esc(t('lb.note'))}${searchQuery ? ' ' + esc(t('lb.filtered')) : ''}</p>`;
+}
+
+function emptyStateHTML() {
+  return `<div class="empty-state">
+      <div class="icon">🃏</div>
+      <h2>${esc(t(searchQuery ? 'empty.noMatches' : 'empty.none'))}</h2>
+      <p>${searchQuery ? esc(t('empty.tryAgain')) : t('empty.import')}</p>
+    </div>`;
+}
+
+// ── Card size slider (tablet and up; phones use fixed layouts) ──
+const phoneLayout = window.matchMedia('(max-width: 767px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px)');
+let cardZoom = 1;
+
+// Smaller cards → deal a wider fan.
+function fanCount() {
+  return !phoneLayout.matches && cardZoom <= 0.8 ? 7 : 5;
+}
+
+function setCardZoom(pct, rerender) {
+  const before = fanCount();
+  cardZoom = pct / 100;
+  document.documentElement.style.setProperty('--card-zoom', cardZoom);
+  try { localStorage.setItem('cardSize', String(pct)); } catch (e) {}
+  if (rerender && currentView === 'deck' && fanCount() !== before && !shuffling) render();
+}
+
+(() => {
+  const slider = document.getElementById('cardSize');
+  let saved = 100;
+  try { saved = parseInt(localStorage.getItem('cardSize')) || 100; } catch (e) {}
+  saved = Math.min(130, Math.max(60, saved));
+  slider.value = saved;
+  setCardZoom(saved, false);
+  slider.addEventListener('input', () => setCardZoom(+slider.value, true));
+  slider.addEventListener('change', () => slider.blur());
+  phoneLayout.addEventListener('change', () => { if (currentView === 'deck' && !shuffling) render(); });
+})();
+
+// ── Shuffle animation (filter / view changes) ──
+// Phase 1 "gather": current fan collapses into a pile, top card turns edge-on.
+// Phase 2 "deal": new cards flip face-up back-to-front and fan out.
+let shuffling = false;
+let shuffleTimers = [];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const DEAL_STAGGER = 70, DEAL_DURATION = 550;
+
+function shuffleRender() {
+  shuffleTimers.forEach(clearTimeout);
+  shuffleTimers = [];
+  if (reducedMotion.matches) { shuffling = false; render(); return; }
+  const stack = document.getElementById('cardStack');
+  if (currentView === 'deck' && stack && !stack.classList.contains('gathering')) {
+    shuffling = true;
+    stack.classList.remove('shuffle-in');
+    stack.classList.add('gathering');
+    shuffleTimers.push(setTimeout(() => dealRender(), 200));
+  } else {
+    dealRender();
+  }
+}
+
+function dealRender() {
+  shuffling = currentView === 'deck';
+  render({ shuffle: true });
+  const n = Math.min(filteredModels.length, fanCount());
+  shuffleTimers.push(setTimeout(() => {
+    shuffling = false;
+    document.querySelectorAll('.shuffle-in').forEach(el => el.classList.remove('shuffle-in'));
+  }, (n - 1) * DEAL_STAGGER + DEAL_DURATION + 50));
+}
+
+function renderStats() {
+  const total = models.length;
+  const kept = models.filter(m => m.approved === true).length;
+  const dropped = models.filter(m => m.approved === false).length;
+  const unseen = total - kept - dropped;
+  if (typeof updateInstrButton === 'function') updateInstrButton();
+  setScore('sbKept', kept);
+  setScore('sbLeft', unseen);
+  setScore('sbDropped', dropped);
+  const pct = n => total ? (n / total * 100).toFixed(1) + '%' : '0%';
+  const bar = document.getElementById('sbBar');
+  bar.children[0].style.width = pct(kept);
+  bar.children[1].style.width = pct(dropped);
+  const board = document.getElementById('scoreboard');
+  const summary = t('sb.summary', { kept, left: unseen, dropped, total });
+  board.setAttribute('aria-label', t('sb.label', { summary }));
+  setTip(board, summary);
+}
+
+// Split-flap digits: pad to two, flip only the digits that changed.
+function setScore(id, value) {
+  const el = document.getElementById(id);
+  const digits = String(value).padStart(2, '0').split('');
+  if (el.children.length !== digits.length) {
+    el.innerHTML = digits.map(d => `<span class="flap">${d}</span>`).join('');
+    return;
+  }
+  digits.forEach((d, i) => {
+    const flap = el.children[i];
+    if (flap.textContent === d) return;
+    if (reducedMotion.matches) { flap.textContent = d; return; }
+    flap.classList.remove('flipping');
+    void flap.offsetWidth; // restart the animation
+    flap.classList.add('flipping');
+    setTimeout(() => { flap.textContent = d; }, 150); // swap while edge-on
+    setTimeout(() => flap.classList.remove('flipping'), 320);
+  });
+}
+
+function renderDeck(container, opts = {}) {
+  if (filteredModels.length === 0) {
+    container.innerHTML = `<div class="deck-container">${emptyStateHTML()}</div>`;
+    return;
+  }
+
+  // Fanned hand: top card centered, up to 4 behind it alternating left/right,
+  // each further back tilted and offset more. Geometry lives in CSS vars so
+  // hover/mobile can scale the whole fan via --fan.
+  const FAN = [ // [translateX px, rotate deg] per depth
+    null, [-38, -9], [38, 9], [-72, -18], [72, 18], [-104, -27], [104, 27],
+  ];
+  const maxVisible = Math.min(filteredModels.length, fanCount());
+  let cardsHTML = '';
+  for (let depth = maxVisible - 1; depth >= 0; depth--) {
+    const m = filteredModels[depth];
+    const isTop = depth === 0;
+    // Deal order: back card first, top card last.
+    let style = `z-index:${maxVisible - depth}; --delay:${(maxVisible - 1 - depth) * DEAL_STAGGER}ms;`;
+    if (!isTop) {
+      const [tx, rot] = FAN[depth];
+      style += `--tx:${tx}px; --rot:${rot}deg; --s:${(1 - depth * 0.035).toFixed(3)}; --dim:${(1 - depth * 0.12).toFixed(2)};`;
+    }
+    cardsHTML += `<div class="model-card cat-${safeCat(m.category)} ${isTop ? 'top-card' : 'stack-bg'}"
+      data-id="${m.id}" style="${style}"
+      ${isTop ? `title="${esc(t('deck.topTip'))}" tabindex="0" role="button" aria-label="${esc(t('deck.topLabel', { name: m.name }))}" onkeydown="cardKey(event, ${m.id})"` : `title="${esc(t('deck.bringTop', { name: m.name }))}" onclick="promoteCard(${m.id})" aria-hidden="true"`}>
+      ${buildCardHTML(m, isTop)}
+    </div>`;
+  }
+
+  container.innerHTML = `
+    <div class="deck-container">
+      <div class="card-stack ${opts.shuffle && !reducedMotion.matches ? 'shuffle-in' : ''} ${opts.promoted ? 'promoted' : ''}" id="cardStack">
+        ${cardsHTML}
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="action-btn hist undo-btn" onclick="undo()" aria-label="${esc(t('act.undo'))}" title="${esc(t('hist.noUndo'))}" disabled>↶</button>
+      <button class="action-btn nope" onclick="swipeAction(false)" aria-label="${esc(t('act.drop'))}" title="${esc(t('deck.dropTip'))}">✕</button>
+      <button class="action-btn edit" onclick="editTopCard()" aria-label="${esc(t('act.edit'))}" title="${esc(t('deck.editTip'))}">✎</button>
+      <button class="action-btn like" onclick="swipeAction(true)" aria-label="${esc(t('act.keep'))}" title="${esc(t('deck.keepTip'))}">✓</button>
+      <button class="action-btn hist redo-btn" onclick="redo()" aria-label="${esc(t('act.redo'))}" title="${esc(t('hist.noRedo'))}" disabled>↷</button>
+    </div>
+  `;
+
+  // Init drag on top card only
+  setTimeout(() => initDrag(), 50);
+}
+
+function renderGrid(container, opts = {}) {
+  if (filteredModels.length === 0) {
+    container.innerHTML = emptyStateHTML();
+    return;
+  }
+  container.innerHTML = `<div class="deck-grid ${opts.shuffle && !reducedMotion.matches ? 'shuffle-in' : ''}">${filteredModels.map((m, i) =>
+    `<div class="model-card cat-${safeCat(m.category)}" data-id="${m.id}" style="--delay:${Math.min(i, 12) * 40}ms" onclick="openEditModal(${m.id})" onkeydown="cardKey(event, ${m.id})" tabindex="0" role="button" aria-label="${esc(t('card.gridLabel', { name: m.name, status: t(m.approved === true ? 'status.kept' : m.approved === false ? 'status.dropped' : 'status.unseen') }))}">${buildCardHTML(m, false)}</div>`
+  ).join('')}</div>`;
+}
+
+function buildCardHTML(m, interactive) {
+  const stars = Array.from({length:5}, (_,i) => {
+    if (m.rating > i) return '<span class="star filled">★</span>';
+    return '<span class="star">★</span>';
+  }).join('');
+
+  const ratingPct = m.rating ? (m.rating / 5 * 100) : 0;
+  const barColor = m.rating <= 2 ? 'var(--red)' : m.rating <= 3 ? 'var(--gold)' : 'var(--green)';
+  const emoji = m.emoji || categoryIcon(m.category);
+  
+  let bgClass = '';
+  if (m.approved === true) bgClass = 'bg-kept';
+  else if (m.approved === false) bgClass = 'bg-dropped';
+
+  return `<div class="card-inner">
+      <div class="swipe-overlay like">LIKE</div>
+      <div class="swipe-overlay nope">NOPE</div>
+      <div class="card-art ${bgClass}">
+        <div class="art-pattern"></div>
+        <div class="imprint imprint-art" aria-hidden="true">${esc(emoji)}</div>
+        <div class="imprint imprint-art imprint-art-br" aria-hidden="true">${esc(emoji)}</div>
+        <div class="model-emoji">${esc(emoji)}</div>
+      </div>
+      <div class="card-body">
+        <div class="card-header">
+          <div class="model-name">${esc(m.name)}</div>
+          <div class="model-meta">
+            ${m.quant ? `<span class="meta-badge">${esc(m.quant)}</span>` : ''}
+            ${m.size_gb ? `<span class="meta-badge">${m.size_gb.toFixed(1)}G</span>` : ''}
+          </div>
+        </div>
+        <div class="model-provider">${esc(m.provider || t('card.local'))}</div>
+        ${m.rating > 0 ? `
+          <div class="stars">${stars}</div>
+          <div class="rating-bar-container">
+            <div class="rating-bar" style="width:${ratingPct}%;background:${barColor}"></div>
+          </div>
+        ` : ''}
+        ${m.notes ? `<div class="model-notes">"${esc(m.notes)}"</div>` : `<div class="model-notes" style="opacity:0.3">${esc(t('card.noNotes'))}</div>`}
+      </div>
+      <div class="card-footer">
+        <span>${esc(t('cat.' + safeCat(m.category)))}</span>
+        <span>${approvedBadge(m)}</span>
+        <span>${formatDate(m.created_at)}</span>
+      </div>
+    </div>`;
+}
+
+// Category ends up in class names; only the known set is ever used.
+const CATEGORIES = ['general', 'coder', 'reasoning', 'chat', 'creative'];
+function safeCat(c) { return CATEGORIES.includes(c) ? c : 'general'; }
+
+function categoryIcon(cat) {
+  const icons = {coder:'💻', reasoning:'🧠', chat:'💬', creative:'🎨'};
+  return icons[cat] || '🤖';
+}
+
+function autoEmojiFromCategory() {
+  const cat = document.getElementById('fCategory').value;
+  const emojiInput = document.getElementById('fEmoji');
+  // Only auto-fill if user hasn't customized it yet (empty or still default)
+  if (!emojiInput.value || emojiInput.dataset.autoFilled === 'true') {
+    emojiInput.value = categoryIcon(cat);
+    emojiInput.dataset.autoFilled = 'true';
+  }
+}
+
+// Mark emoji as manually edited when user types in it
+document.addEventListener('DOMContentLoaded', () => {
+  const emojiInput = document.getElementById('fEmoji');
+  if (emojiInput) {
+    emojiInput.addEventListener('input', () => { emojiInput.dataset.autoFilled = 'false'; });
+  }
+});
+
+function approvedBadge(m) {
+  if (m.approved === true) return `<span style="color:var(--green)">${esc(t('badge.kept'))}</span>`;
+  if (m.approved === false) return `<span style="color:var(--red)">${esc(t('badge.dropped'))}</span>`;
+  return `<span style="color:var(--text-dim)">${esc(t('badge.new'))}</span>`;
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return dt.toLocaleDateString(window.i18n ? i18n.lang() : 'en', {month:'short', day:'numeric'});
+}
+
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── Drag / Swipe ──
+let dragCard = null;
+let swiping = false;
+
+function initDrag() {
+  const card = document.querySelector('#cardStack .top-card');
+  if (!card) return;
+  card.addEventListener('mousedown', e => { e.preventDefault(); dragStart(card, e.clientX, e.clientY); });
+  card.addEventListener('touchstart', e => { const t = e.touches[0]; dragStart(card, t.clientX, t.clientY); }, {passive: true});
+}
+
+function dragStart(card, x, y) {
+  if (swiping || shuffling) return;
+  dragCard = card;
+  card.classList.add('dragging');
+  // The stack is zoomed by the size slider; divide so the card tracks the pointer.
+  const zoom = parseFloat(getComputedStyle(document.getElementById('cardStack')).zoom) || 1;
+  dragState = { startX: x, startY: y, dx: 0, moved: false, zoom };
+}
+
+function dragMove(x, y) {
+  if (!dragState || !dragCard) return;
+  const dx = (x - dragState.startX) / dragState.zoom;
+  const dy = (y - dragState.startY) / dragState.zoom;
+  if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragState.moved = true;
+  dragState.dx = dx;
+  dragCard.style.transform = `translateX(${dx}px) translateY(${dy * 0.2}px) rotate(${dx * 0.1}deg)`;
+  const like = dragCard.querySelector('.swipe-overlay.like');
+  const nope = dragCard.querySelector('.swipe-overlay.nope');
+  if (like) like.style.opacity = Math.max(0, Math.min(dx / 80, 1));
+  if (nope) nope.style.opacity = Math.max(0, Math.min(-dx / 80, 1));
+}
+
+function dragEnd(e) {
+  if (!dragState || !dragCard) return;
+  const card = dragCard, { dx, moved } = dragState;
+  dragState = null;
+  dragCard = null;
+  card.classList.remove('dragging');
+  if (moved && dx > 60) return swipeAction(true, card);
+  if (moved && dx < -60) return swipeAction(false, card);
+  card.style.transform = '';
+  card.querySelectorAll('.swipe-overlay').forEach(o => o.style.opacity = 0);
+  if (!moved) { // a click/tap, not a drag
+    // Stop the browser's follow-up click from landing on the dialog that just opened.
+    if (e && e.type === 'touchend' && e.cancelable) e.preventDefault();
+    openEditModal(parseInt(card.dataset.id));
+  }
+}
+
+// ── Pick a card from the fan and bring it to the top ──
+function promoteCard(id) {
+  if (swiping || shuffling) return;
+  const idx = filteredModels.findIndex(m => m.id === id);
+  if (idx <= 0) return;
+  const move = () => {
+    const [m] = filteredModels.splice(idx, 1);
+    filteredModels.unshift(m);
+    shuffling = false;
+    render({ promoted: !reducedMotion.matches });
+  };
+  if (reducedMotion.matches) return move();
+  shuffling = true;
+  document.querySelector(`#cardStack .model-card[data-id="${id}"]`)?.classList.add('promoting');
+  document.querySelector('#cardStack .top-card')?.classList.add('demoting');
+  setTimeout(move, 260);
+}
+
+document.addEventListener('mousemove', e => dragMove(e.clientX, e.clientY));
+document.addEventListener('mouseup', e => dragEnd(e));
+document.addEventListener('touchmove', e => { if (dragState) { const t = e.touches[0]; dragMove(t.clientX, t.clientY); } }, {passive: true});
+document.addEventListener('touchend', e => dragEnd(e), { passive: false });
+
+function swipeAction(like, cardEl) {
+  // In deck mode, grab the top card if not provided (button/keyboard)
+  if (!cardEl) {
+    if (currentView !== 'deck' || swiping || shuffling) return;
+    cardEl = document.querySelector('#cardStack .top-card');
+    if (!cardEl) return;
+  }
+  const id = parseInt(cardEl.dataset.id);
+  const model = models.find(m => m.id === id);
+  if (!model) return;
+
+  swiping = true;
+  // Animate out
+  cardEl.classList.add(like ? 'fly-right' : 'fly-left');
+
+  // Update data
+  record({ kind: 'review', id, name: model.name, before: snapshot(model), after: { ...snapshot(model), approved: like } });
+  model.approved = like;
+  updateModel(id, model);
+
+  setTimeout(() => {
+    filteredModels = filteredModels.filter(m => m.id !== id);
+    swiping = false;
+    render();
+    checkRoundComplete();
+    showToast(t(like ? 'toast.kept' : 'toast.dropped', { name: model.name }));
+  }, 400);
+}
+
+// ── API ──
+async function updateModel(id, data) {
+  try {
+    const res = await fetch(`${API}/models/${id}`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    console.log(`PUT /api/models/${id}:`, data, '→', res.status);
+  } catch(e) { console.error('updateModel failed:', e); }
+}
+
+// ── Modal ──
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = t('edit.addTitle');
+  document.getElementById('editId').value = '';
+  document.getElementById('modelForm').reset();
+  selectedRating = 0;
+  updateStars();
+  // Auto-fill emoji from default category
+  document.getElementById('fEmoji').value = categoryIcon('general');
+  document.getElementById('fEmoji').dataset.autoFilled = 'true';
+  disarmDelete();
+  document.getElementById('deleteBtn').hidden = true;
+  document.getElementById('modal').classList.add('open');
+}
+
+function openEditModal(id) {
+  const m = models.find(x => x.id === id);
+  if (!m) return;
+  document.getElementById('modalTitle').textContent = t('edit.editTitle');
+  document.getElementById('editId').value = id;
+  document.getElementById('fName').value = m.name;
+  document.getElementById('fProvider').value = m.provider || '';
+  document.getElementById('fCategory').value = m.category || 'general';
+  document.getElementById('fEmoji').value = m.emoji || categoryIcon(m.category);
+  document.getElementById('fEmoji').dataset.autoFilled = m.emoji ? 'false' : 'true';
+  document.getElementById('fQuant').value = m.quant || '';
+  document.getElementById('fSize').value = m.size_gb || '';
+  selectedRating = m.rating || 0;
+  updateStars();
+  document.getElementById('fNotes').value = m.notes || '';
+  disarmDelete();
+  document.getElementById('deleteBtn').hidden = false;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  disarmDelete();
+  document.getElementById('modal').classList.remove('open');
+}
+
+function editTopCard() {
+  if (swiping || shuffling) return;
+  const top = document.querySelector('#cardStack .top-card');
+  if (top) openEditModal(parseInt(top.dataset.id));
+}
+
+// ── Delete (two taps: arm, then confirm within 4s) ──
+let deleteArmTimer;
+function disarmDelete() {
+  clearTimeout(deleteArmTimer);
+  const btn = document.getElementById('deleteBtn');
+  btn.classList.remove('armed');
+  btn.textContent = t('edit.delete');
+}
+
+async function deleteModel() {
+  const btn = document.getElementById('deleteBtn');
+  if (!btn.classList.contains('armed')) {
+    btn.classList.add('armed');
+    btn.textContent = t('edit.deleteConfirm');
+    deleteArmTimer = setTimeout(disarmDelete, 4000);
+    return;
+  }
+  disarmDelete();
+  const id = parseInt(document.getElementById('editId').value);
+  const m = models.find(x => x.id === id);
+  const snap = m ? fullCopy(m) : null;
+  try {
+    const res = await fetch(`${API}/models/${id}`, { method: 'DELETE' });
+    if (!res.ok && res.status !== 404) {
+      const err = await res.json().catch(() => ({}));
+      showToast(t('toast.deleteFailed', { error: err.error || res.status }));
+      return;
+    }
+  } catch (e) {
+    showToast(t('toast.deleteFailed', { error: e.message }));
+    return;
+  }
+  if (snap) record({ kind: 'delete', id, name: snap.name, snap });
+  closeModal();
+  await fetchModels();
+  render();
+  showToast(t('toast.deleted', { name: m ? m.name : t('card.fallbackName') }));
+}
+
+async function saveModel(e) {
+  e.preventDefault();
+  const id = document.getElementById('editId').value;
+  const data = {
+    name: document.getElementById('fName').value,
+    provider: document.getElementById('fProvider').value,
+    category: document.getElementById('fCategory').value,
+    emoji: document.getElementById('fEmoji').value || categoryIcon(document.getElementById('fCategory').value),
+    quant: document.getElementById('fQuant').value,
+    size_gb: parseFloat(document.getElementById('fSize').value) || 0,
+    rating: selectedRating,
+    notes: document.getElementById('fNotes').value,
+  };
+  let before = null;
+  if (id) {
+    const existing = models.find(x => x.id === parseInt(id));
+    data.approved = existing ? existing.approved : null;
+    if (existing) before = snapshot(existing);
+  }
+
+  const url = id ? `${API}/models/${id}` : `${API}/models`;
+  const method = id ? 'PUT' : 'POST';
+
+  const res = await fetch(url, {
+    method,
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    showToast(t('toast.saveFailed', { error: err.error || res.status }));
+    return false;
+  }
+  if (id && before) record({ kind: 'edit', id: parseInt(id), name: data.name, before, after: snapshot({ ...before, ...data }) });
+  if (!id) { const created = await res.json().catch(() => null); if (created && created.id) record({ kind: 'create', id: created.id, name: created.name, snap: fullCopy(created) }); }
+
+  closeModal();
+  await fetchModels();
+  render();
+  showToast(t(id ? 'toast.updated' : 'toast.added'));
+  return false;
+}
+
+// ── Sources panel ──
+let savedSources = [];
+const srcStatus = {}; // id → last test result
+
+async function openSources() {
+  document.getElementById('sourcesModal').classList.add('open');
+  resetSourceForm();
+  await loadSourcesPanel();
+}
+function closeSources() { document.getElementById('sourcesModal').classList.remove('open'); }
+document.getElementById('sourcesModal').addEventListener('click', e => {
+  if (e.target.id === 'sourcesModal') closeSources();
+});
+
+async function loadSourcesPanel() {
+  const res = await fetch(`${API}/sources`);
+  const data = await res.json().catch(() => ({}));
+  savedSources = data.saved || [];
+  renderSourceList();
+  document.getElementById('srcBuiltin').innerHTML = (data.builtin || [])
+    .map(b => `<li>${esc(b.label)} — <code>${esc(b.detail)}</code></li>`).join('') || '<li>None</li>';
+}
+
+function probeText(p) {
+  if (!p) return '';
+  if (p.ok) return `<span class="ok">${esc(t('probe.ok', { kind: p.kind_name || t('probe.server'), n: p.models }))}</span>`;
+  if (p.needs_key) return `<span class="warn">${esc(t('probe.needsKey'))}</span>`;
+  return `<span class="bad">✗ ${esc(p.error || t('probe.unreachable'))}</span>`;
+}
+
+const KIND_NAMES = { llamacpp: 'llama.cpp', ollama: 'Ollama', lmstudio: 'LM Studio', get openai() { return t('kind.openai'); } };
+
+function renderSourceList() {
+  const el = document.getElementById('srcList');
+  if (!savedSources.length) {
+    el.innerHTML = `<div class="src-empty">${esc(t('src.empty'))}</div>`;
+    return;
+  }
+  el.innerHTML = savedSources.map(s => `
+    <div class="src-row ${s.enabled ? '' : 'off'}">
+      <input type="checkbox" class="src-toggle" ${s.enabled ? 'checked' : ''} title="${esc(t('src.includeTip'))}" onchange="toggleSource(${s.id}, this.checked)">
+      <div>
+        <div class="src-name">${esc(s.label)}<span class="src-badge">${esc(KIND_NAMES[s.kind] || s.kind)}</span>${s.has_key ? `<span class="src-badge" title="${esc(t('src.keyBadge'))}">🔑</span>` : ''}${s.remote ? '' : `<span class="src-badge">${esc(t('src.thisMachine'))}</span>`}</div>
+        <div class="src-meta">${esc(s.url)}</div>
+        <div class="src-status" id="srcStatus${s.id}">${probeText(srcStatus[s.id])}</div>
+      </div>
+      <div class="src-actions">
+        <button class="btn" onclick="testSaved(${s.id})">${esc(t('src.test'))}</button>
+        <button class="btn" onclick="editSource(${s.id})">${esc(t('act.edit'))}</button>
+        <button class="btn danger" id="srcDel${s.id}" onclick="removeSource(${s.id})">${esc(t('src.remove'))}</button>
+      </div>
+    </div>`).join('');
+}
+
+async function testSaved(id) {
+  const s = savedSources.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById(`srcStatus${id}`).innerHTML = `<span class="warn">${esc(t('common.testing'))}</span>`;
+  srcStatus[id] = await postJSON(`${API}/sources/test`, { id, url: s.url, kind: s.kind });
+  document.getElementById(`srcStatus${id}`).innerHTML = probeText(srcStatus[id]);
+}
+
+async function toggleSource(id, enabled) {
+  const s = savedSources.find(x => x.id === id);
+  if (!s) return;
+  await fetch(`${API}/sources/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ label: s.label, url: s.url, kind: s.kind, enabled }) });
+  await loadSourcesPanel();
+}
+
+const srcDelTimers = {};
+async function removeSource(id) {
+  const btn = document.getElementById(`srcDel${id}`);
+  if (!btn.classList.contains('armed')) {
+    btn.classList.add('armed'); btn.textContent = t('src.sure');
+    srcDelTimers[id] = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = t('src.remove'); }, 4000);
+    return;
+  }
+  clearTimeout(srcDelTimers[id]);
+  await fetch(`${API}/sources/${id}`, { method: 'DELETE' });
+  delete srcStatus[id];
+  if (+document.getElementById('srcId').value === id) resetSourceForm();
+  await loadSourcesPanel();
+  showToast(t('toast.srcRemoved'));
+}
+
+function editSource(id) {
+  const s = savedSources.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('srcFormTitle').textContent = t('src.editTitle', { name: s.label });
+  document.getElementById('srcId').value = id;
+  document.getElementById('srcUrl').value = s.url;
+  document.getElementById('srcLabel').value = s.label;
+  document.getElementById('srcKind').value = s.kind;
+  const key = document.getElementById('srcKey');
+  key.value = '';
+  key.placeholder = t(s.has_key ? 'src.keySaved' : 'src.keyPh');
+  document.getElementById('srcClearWrap').hidden = !s.has_key;
+  document.getElementById('srcClearKey').checked = false;
+  document.getElementById('srcCancelEdit').hidden = false;
+  document.getElementById('srcResult').innerHTML = probeText(srcStatus[id]);
+  document.getElementById('srcUrl').focus();
+}
+
+function resetSourceForm() {
+  document.getElementById('srcForm').reset();
+  document.getElementById('srcId').value = '';
+  document.getElementById('srcFormTitle').textContent = t('src.add');
+  document.getElementById('srcKey').placeholder = t('src.keyPh');
+  document.getElementById('srcClearWrap').hidden = true;
+  document.getElementById('srcCancelEdit').hidden = true;
+  document.getElementById('srcResult').innerHTML = '';
+}
+
+function sourceFormData() {
+  return {
+    id: +document.getElementById('srcId').value || 0,
+    url: document.getElementById('srcUrl').value.trim(),
+    label: document.getElementById('srcLabel').value.trim(),
+    kind: document.getElementById('srcKind').value,
+    api_key: document.getElementById('srcKey').value,
+    clear_key: document.getElementById('srcClearKey').checked,
+  };
+}
+
+async function postJSON(url, body, method = 'POST') {
+  try {
+    const res = await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    return res.ok ? data : { error: data.error || `HTTP ${res.status}` };
+  } catch (e) { return { error: e.message }; }
+}
+
+async function testSourceForm() {
+  const d = sourceFormData();
+  const out = document.getElementById('srcResult');
+  if (!d.url) { out.innerHTML = `<span class="bad">${esc(t('src.needAddress'))}</span>`; return; }
+  out.innerHTML = `<span class="warn">${esc(t('common.testing'))}</span>`;
+  out.innerHTML = probeText(await postJSON(`${API}/sources/test`, d));
+}
+
+async function saveSourceForm(e, andImport) {
+  if (e) e.preventDefault();
+  const form = document.getElementById('srcForm');
+  if (!form.reportValidity()) return false;
+  const d = sourceFormData();
+  const out = document.getElementById('srcResult');
+  out.innerHTML = `<span class="warn">${esc(t('common.saving'))}</span>`;
+  const r = await postJSON(d.id ? `${API}/sources/${d.id}` : `${API}/sources`, d, d.id ? 'PUT' : 'POST');
+  if (r.error) { out.innerHTML = `<span class="bad">✗ ${esc(r.error)}</span>`; return false; }
+  srcStatus[r.source.id] = r.probe;
+  resetSourceForm();
+  await loadSourcesPanel();
+  showToast(t('toast.saved', { name: r.source.label }));
+  if (andImport) { closeSources(); importLocalModels(); }
+  return false;
+}
+
+// ── Network scan ──
+let scanHits = [];
+
+async function scanNetwork() {
+  const btn = document.getElementById('scanBtn');
+  const note = document.getElementById('scanNote');
+  const list = document.getElementById('scanResults');
+  btn.disabled = true;
+  btn.textContent = t('scan.scanning');
+  note.textContent = t('scan.checking');
+  list.innerHTML = '';
+  const r = await postJSON(`${API}/sources/scan`, {});
+  btn.disabled = false;
+  btn.textContent = t('scan.again');
+  if (r.error) { note.innerHTML = `<span class="bad">✗ ${esc(r.error)}</span>`; return; }
+  scanHits = r.found || [];
+  note.textContent = t('scan.result', { hosts: r.hosts, subnets: r.subnets.join(', '), secs: (r.took_ms / 1000).toFixed(1), n: scanHits.length });
+  renderScanHits();
+}
+
+function renderScanHits() {
+  const list = document.getElementById('scanResults');
+  if (!scanHits.length) {
+    list.innerHTML = `<div class="src-empty">${esc(t('scan.none'))}</div>`;
+    return;
+  }
+  list.innerHTML = scanHits.map((h, i) => {
+    const name = h.hostname || h.host;
+    const status = h.needs_key
+      ? `<span class="warn">${esc(t('scan.needsKey'))}</span>`
+      : `<span class="ok">${esc(t('probe.ok', { kind: h.kind_name || t('probe.server'), n: h.models }))}</span>`;
+    const action = h.saved ? `<span class="src-badge">${esc(t('scan.saved'))}</span>`
+      : h.builtin ? `<span class="src-badge" title="${esc(t('scan.builtinTip'))}">${esc(t('scan.builtin'))}</span>`
+      : `<button class="btn primary" onclick="addScanHit(${i})">${esc(t('scan.add'))}</button>`;
+    return `<div class="src-row scan">
+      <div>
+        <div class="src-name">${esc(name)}${h.this_machine ? `<span class="src-badge">${esc(t('src.thisMachine'))}</span>` : ''}</div>
+        <div class="src-meta">${esc(h.url)}</div>
+        <div class="src-status">${status}</div>
+      </div>
+      <div class="src-actions">${action}</div>
+    </div>`;
+  }).join('');
+}
+
+async function addScanHit(i) {
+  const h = scanHits[i];
+  if (!h) return;
+  const label = (h.hostname || h.host).split('.')[0];
+  if (h.needs_key) {
+    // Pre-fill the form; the key is the one thing we can't know.
+    resetSourceForm();
+    document.getElementById('srcUrl').value = h.url;
+    document.getElementById('srcLabel').value = label;
+    document.getElementById('srcKind').value = h.kind || 'auto';
+    document.getElementById('srcResult').innerHTML = `<span class="warn">${esc(t('scan.enterKey'))}</span>`;
+    const key = document.getElementById('srcKey');
+    key.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    key.focus();
+    return;
+  }
+  const r = await postJSON(`${API}/sources`, { url: h.url, label, kind: h.kind || 'auto' });
+  if (r.error) { showToast(t('toast.addFailed', { error: r.error })); return; }
+  srcStatus[r.source.id] = r.probe;
+  h.saved = true;
+  renderScanHits();
+  await loadSourcesPanel();
+  showToast(t('toast.srcAdded', { name: r.source.label }));
+}
+
+// ── Import from models.ini ──
+async function importLocalModels(ev) {
+  const btn = document.getElementById('importBtn');
+  btn.disabled = true;
+  try {
+    const restore = !!(ev && ev.shiftKey);
+    const res = await fetch(`${API}/seed${restore ? '?restore=1' : ''}`, { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showToast(data.error || t('import.failed', { status: res.status })); return; }
+    const n = (data.added || []).length;
+    const lines = (data.sources || []).map(s => s.status === 'ok'
+      ? t('import.srcOk', { label: s.label, found: s.found, added: s.added })
+      : t('import.srcBad', { label: s.label, error: s.error || s.status }));
+    let head = n ? t('import.done', { n }) : t('import.none');
+    if (data.hidden) head += ' · ' + t('import.hidden', { n: data.hidden });
+    showToast([head, ...lines].join('\n'), lines.length ? 6000 : 2500);
+    if (n) { await fetchModels(); render(); }
+  } catch (e) {
+    showToast(t('import.error', { error: e.message }));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── Star Picker ──
+document.getElementById('starPicker').addEventListener('click', e => {
+  if (e.target.classList.contains('star')) {
+    selectedRating = parseInt(e.target.dataset.v);
+    updateStars();
+  }
+});
+
+function updateStars() {
+  document.querySelectorAll('#starPicker .star').forEach(s => {
+    const v = parseInt(s.dataset.v);
+    s.classList.toggle('active', v <= selectedRating);
+    s.setAttribute('aria-checked', v === selectedRating ? 'true' : 'false');
+    s.setAttribute('aria-label', t('stars', { n: v }));
+    // roving tabindex: the chosen star (or the first) is the one Tab lands on
+    s.tabIndex = v === (selectedRating || 1) ? 0 : -1;
+  });
+}
+document.getElementById('starPicker').addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (step) {
+    e.preventDefault(); e.stopPropagation();
+    selectedRating = Math.max(1, Math.min(5, (selectedRating || 0) + step));
+  } else if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    selectedRating = parseInt(e.target.dataset.v) || selectedRating;
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault(); selectedRating = e.key === 'Home' ? 1 : 5;
+  } else return;
+  updateStars();
+  document.querySelector(`#starPicker .star[data-v="${selectedRating}"]`).focus();
+});
+
+// ── Filters & View ──
+document.getElementById('filterTabs').addEventListener('click', e => {
+  const tab = e.target.closest('.filter-tab');
+  if (!tab) return;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  if (currentFilter === tab.dataset.filter) return;
+  currentFilter = tab.dataset.filter;
+  flowId = null; flowIndex = 0;
+  applyFilter();
+  shuffleRender();
+});
+
+function setView(view, btn) {
+  if (currentView === view) return;
+  currentView = view;
+  document.querySelectorAll('.view-toggle button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  shuffleTimers.forEach(clearTimeout);
+  dealRender();
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg, ms = 2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('multi', msg.includes('\n'));
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ── Close modal on overlay click ──
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+// ── Keyboard shortcuts ──
+document.addEventListener('keydown', e => {
+  const modalOpen = document.getElementById('modal').classList.contains('open')
+    || document.getElementById('sourcesModal').classList.contains('open')
+    || document.getElementById('instrModal').classList.contains('open');
+  if (e.key === 'Escape') {
+    if (!tipEl.hidden) { hideTip(true); return; }
+    if (!document.getElementById('roundTip').hidden) return closeRoundTip();
+    if (document.getElementById('modal').classList.contains('open')) return closeModal();
+    if (document.getElementById('sourcesModal').classList.contains('open')) return closeSources();
+    if (document.getElementById('instrModal').classList.contains('open')) return closeInstructions();
+    const search = document.getElementById('search');
+    if (search.value) { search.value = ''; search.dispatchEvent(new Event('input')); }
+    return;
+  }
+  if (modalOpen) return;
+  // Never hijack keys while typing or using a form control
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+    if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); return; }
+  }
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    document.getElementById('search').focus();
+    return;
+  }
+  if (currentView === 'deck') {
+    if (e.key === 'ArrowRight') swipeAction(true);
+    if (e.key === 'ArrowLeft') swipeAction(false);
+  } else if (currentView === 'flow') {
+    const keys = { ArrowRight: 1, ArrowLeft: -1, PageDown: 5, PageUp: -5 };
+    if (e.key in keys) { e.preventDefault(); flowGo(flowIndex + keys[e.key]); }
+    else if (e.key === 'Home') { e.preventDefault(); flowGo(0); }
+    else if (e.key === 'End') { e.preventDefault(); flowGo(filteredModels.length - 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); flowOpen(); }
+  }
+});
+
+// ── Cleanup instructions: a prompt for an LLM to remove dropped models ──
+let instrContext = { iniPath: '' };
+
+function updateInstrButton() {
+  const reviewed = models.some(m => m.approved !== null);
+  const dropped = models.filter(m => m.approved === false).length;
+  const btn = document.getElementById('instrBtn');
+  btn.hidden = !reviewed;
+  setTip(btn, dropped ? t('instr.tip', { n: dropped }) : t('instr.tipNone'));
+}
+
+function syncReplyOption() {
+  const show = window.i18n && i18n.lang() !== 'en';
+  document.getElementById('instrReplyWrap').hidden = !show;
+  if (show) document.getElementById('instrReplyText').textContent = t('instr.optReply', { language: i18n.LANGS[i18n.lang()] });
+}
+
+async function openInstructions() {
+  syncReplyOption();
+  document.getElementById('instrBtn').classList.remove('glow');
+  try {
+    const r = await fetch(`${API}/sources`);
+    const d = await r.json();
+    const ini = (d.builtin || []).find(b => b.label === 'llama.cpp models.ini');
+    instrContext.iniPath = ini ? ini.detail : '';
+  } catch (e) {}
+  document.getElementById('instrModal').classList.add('open');
+  renderInstructions();
+}
+function closeInstructions() { document.getElementById('instrModal').classList.remove('open'); }
+document.getElementById('instrModal').addEventListener('click', e => { if (e.target.id === 'instrModal') closeInstructions(); });
+document.querySelectorAll('#instrModal input').forEach(i => i.addEventListener('change', renderInstructions));
+
+// "remote:192.168.1.5:8080:model" / "192.168.1.5:8080:/path" → host and the rest
+function splitHost(s) {
+  const m = /^([^:/\s]+):(\d+):(.*)$/.exec(s || '');
+  return m ? { host: m[1], port: m[2], rest: m[3] } : null;
+}
+
+// Where a card came from, and how that kind of model is removed.
+function describeSource(m, opts) {
+  const key = m.seed_key || '', path = m.model_path || '';
+  const out = { where: [], steps: [] };
+  const del = opts.files === 'delete';
+  const shard = /-(\d{5})-of-(\d{5})\.gguf$/i.exec(path);
+  const fileLine = p => shard
+    ? `Files: \`${p}\` (split into ${parseInt(shard[2], 10)} parts: \`…-00001-of-${shard[2]}.gguf\` to \`…-${shard[2]}-of-${shard[2]}.gguf\`)`
+    : `File: \`${p}\``;
+  const deleteFiles = 'Delete the model file' + (shard ? 's (every part)' : '') + '. Also delete a vision projector (`mmproj*.gguf`) in the same folder only if no kept model uses it, and the folder itself if it ends up empty.';
+
+  if (key.startsWith('llamacpp:')) {
+    const section = key.slice('llamacpp:'.length);
+    out.where.push(`Source: llama.cpp router preset${instrContext.iniPath ? ` \`${instrContext.iniPath}\`` : ' (models.ini)'}, section \`[${section}]\``);
+    if (path) out.where.push(fileLine(path));
+    out.steps.push(`Remove the \`[${section}]\` section from the preset, plus any comment block directly above it that only describes this model.`);
+    out.steps.push('Remove the same model from any other place that registers it (other model lists, client configs such as models.json or an editor/assistant config).');
+    if (del && path) out.steps.push(deleteFiles);
+    out.steps.push('Restart or reload llama-server so the change takes effect.');
+  } else if (key.startsWith('ollama:')) {
+    const name = key.slice('ollama:'.length);
+    out.where.push(`Source: Ollama, model \`${name}\``);
+    out.steps.push(del ? `Run \`ollama rm ${name}\`.` : `Leave Ollama's files alone; just stop using \`${name}\` in any client configs that reference it.`);
+  } else if (key.startsWith('lmstudio:')) {
+    const id = key.slice('lmstudio:'.length);
+    out.where.push(`Source: LM Studio, model \`${id}\``);
+    out.steps.push(del ? `Delete \`${id}\` in LM Studio (My Models → ⋯ → Delete), or remove its folder under \`~/.lmstudio/models\` while LM Studio is closed.` : `Unload \`${id}\` and remove it from any client configs that reference it; keep its files.`);
+  } else if (key.startsWith('remote:') || key.startsWith('openai:')) {
+    const r = key.startsWith('remote:') ? splitHost(key.slice('remote:'.length)) : null;
+    const host = r ? `${r.host} (port ${r.port})` : key.split(':')[1];
+    out.where.push(`Source: ${m.provider || 'a model server'} on ${host}`);
+    const p = splitHost(path);
+    if (p && p.rest.startsWith('hf:')) out.where.push(`Loaded from Hugging Face repo \`${p.rest.slice(3)}\``);
+    else if (p) out.where.push(fileLine(p.rest) + ' (on that machine)');
+    out.steps.push(`This model lives on ${r ? r.host : 'another machine'}. ${opts.mode === 'agent' ? "Don't try to reach it yourself; give me the exact commands and edits to make there." : 'Give me the exact commands and edits to make on that machine.'}`);
+    out.steps.push('There, remove it from the server\'s model list or preset' + (del ? ' and delete its files' : '') + ', then restart the server.');
+  } else if (key.startsWith('gguf:')) {
+    const hf = /\/huggingface\/hub\/models--([^/]+?)--([^/]+)\//.exec(path);
+    if (hf) {
+      out.where.push(`Source: Hugging Face cache, repo \`${hf[1]}/${hf[2]}\``);
+      out.steps.push(del ? `Remove the repo from the Hugging Face cache (\`hf cache delete\` / \`huggingface-cli delete-cache\`, or delete its \`models--${hf[1]}--${hf[2]}\` folder). Check first that no kept model is loaded from the same repo.` : 'Keep the cached files; remove the repo from any config or preset that loads it.');
+    } else {
+      out.where.push('Source: a .gguf file found on disk');
+      if (path) out.where.push(fileLine(path));
+      out.steps.push('Check whether any app or config (llama.cpp preset, LM Studio, Jan, an editor/assistant config) points at this file and remove those entries.');
+      if (del && path) out.steps.push(deleteFiles);
+    }
+  } else {
+    out.where.push('Source: added by hand in LLM Deckbuilder, so its location is unknown');
+    out.steps.push('Find where this model is installed or registered on my system and show me what you found before removing anything.');
+  }
+  return out;
+}
+
+function buildInstructions() {
+  const opts = {
+    files: document.querySelector('input[name="instrFiles"]:checked').value,
+    mode: document.querySelector('input[name="instrMode"]:checked').value,
+    confirm: document.getElementById('instrConfirm').checked,
+    keep: document.getElementById('instrKeep').checked,
+    reply: document.getElementById('instrReply').checked && window.i18n && i18n.lang() !== 'en',
+  };
+  const dropped = models.filter(m => m.approved === false);
+  const kept = models.filter(m => m.approved === true);
+  const unseen = models.length - dropped.length - kept.length;
+  const del = opts.files === 'delete';
+  const agent = opts.mode === 'agent';
+  const now = new Date(), pad = n => String(n).padStart(2, '0');
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const freed = dropped.reduce((a, m) => a + (m.size_gb || 0), 0);
+  const L = [];
+
+  L.push('# Remove the models I rejected from my local LLM setup', '');
+  L.push(`I reviewed my local models in LLM Deckbuilder and rejected the ${dropped.length} below. ` +
+    (agent ? 'Please remove them from my system.' : 'Tell me exactly how to remove them; I\'ll run the steps myself.'), '');
+  L.push('## Ground rules');
+  if (agent) {
+    L.push('- Start with a check, changing nothing: for each model, confirm what actually exists (files, sizes, config entries, running servers) and tell me anything you can\'t find.');
+    if (opts.confirm) L.push('- Then go one model at a time. Show me the exact commands and file edits first, and wait for my OK before running them.');
+  } else {
+    L.push('- Give me commands I can paste, one model at a time, with a quick way to check each one first (for example `ls -lh` on the files).');
+    if (opts.confirm) L.push('- Point out anything risky before I run it.');
+  }
+  L.push('- Only touch the models listed under "Remove".' + (opts.keep && kept.length ? ' Never modify anything listed under "Keep".' : '') + (unseen ? ' Leave every other model alone too.' : ''));
+  if (opts.keep && kept.length) L.push('- The same model can appear twice under different names (for example once from a server and once from a config file). If something under "Remove" points to the same file or config entry as something under "Keep", don\'t delete it; ask me.');
+  L.push(del
+    ? '- Remove each model\'s config entries and delete its files.'
+    : '- Don\'t delete any model files. Only remove their config entries so they stop being listed or loaded.');
+  L.push('- Back up every config file before editing it, change only the lines for these models, and update every place that registers the same model so they stay consistent.');
+  L.push('- Don\'t use sudo, and don\'t touch shell startup files or shared server flags. If something needs that, tell me instead.');
+  L.push('- Finish with a summary: what was removed, ' + (del ? 'how much space was freed, ' : '') + 'and anything you skipped and why.');
+  if (opts.reply) L.push(`- Reply to me in ${i18n.englishName()}.`);
+  L.push('');
+
+  L.push(`## Remove (${dropped.length})`);
+  if (!dropped.length) L.push('Nothing yet: no models have been dropped.');
+  dropped.forEach((m, i) => {
+    const facts = [m.provider, m.quant, m.size_gb ? `${m.size_gb.toFixed(1)} GB` : ''].filter(Boolean).join(' · ');
+    L.push(`${i + 1}. **${m.name}**${facts ? ` (${facts})` : ''}`);
+    const d = describeSource(m, opts);
+    d.where.forEach(w => L.push(`   - ${w}`));
+    if (m.notes && m.notes.trim()) L.push(`   - Notes: ${m.notes.trim().replace(/\s+/g, ' ')}`);
+    L.push('   - To do:');
+    d.steps.forEach(st => L.push(`     - ${st}`));
+  });
+  L.push('');
+
+  if (opts.keep && kept.length) {
+    L.push(`## Keep (${kept.length}): do not modify`);
+    kept.forEach(m => {
+      const where = m.model_path ? ` \`${m.model_path}\`` : '';
+      L.push(`- ${m.name}${m.provider ? ` (${m.provider})` : ''}${where}`);
+    });
+    L.push('');
+  }
+
+  L.push('## Context');
+  L.push(`- Generated by LLM Deckbuilder on ${date} from a deck of ${models.length} models: ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed yet.`);
+  if (del && freed) L.push(`- Removing these should free roughly ${freed.toFixed(1)} GB.`);
+  L.push('- File sizes and paths come from my last import and may be out of date; check before acting.');
+  return { text: L.join('\n'), dropped: dropped.length };
+}
+
+function renderInstructions() {
+  const { text, dropped } = buildInstructions();
+  const kept = models.filter(m => m.approved === true).length;
+  document.getElementById('instrIntro').textContent = dropped
+    ? t('instr.intro', { n: dropped, keptPart: kept ? t('instr.keptPart', { n: kept }) : '' })
+    : t('instr.introNone');
+  document.getElementById('instrText').value = text;
+  document.getElementById('instrCopy').disabled = !dropped;
+}
+
+async function copyInstructions() {
+  const ta = document.getElementById('instrText');
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+  if (!ok) { // clipboard API needs https or localhost; fall back for LAN addresses
+    ta.focus(); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.setSelectionRange(0, 0);
+  }
+  showToast(t(ok ? 'toast.copied' : 'toast.copyFailed'));
+}
+
+function downloadInstructions() {
+  const blob = new Blob([document.getElementById('instrText').value], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const n = new Date(), pad = x => String(x).padStart(2, '0');
+  a.download = `llm-cleanup-${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}.md`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ── Undo / redo ──
+// Every change made in this session (keep/drop, edits, deletes, cards added
+// by hand) can be stepped back and forth. Imports aren't recorded.
+const hist = { past: [], future: [], busy: false };
+const EDITABLE = ['name', 'provider', 'category', 'emoji', 'quant', 'size_gb', 'rating', 'notes', 'approved'];
+const snapshot = m => Object.fromEntries(EDITABLE.map(k => [k, m[k]]));
+const fullCopy = m => JSON.parse(JSON.stringify(m));
+
+function record(entry) {
+  hist.past.push(entry);
+  if (hist.past.length > 200) hist.past.shift();
+  hist.future = [];
+  updateHistoryButtons();
+}
+function verbFor(e) {
+  const k = { review: e.after && e.after.approved ? 'keep' : 'drop', edit: 'edit', delete: 'delete', create: 'add' }[e.kind];
+  return t('hist.' + k, { name: e.name });
+}
+function updateHistoryButtons() {
+  const u = hist.past[hist.past.length - 1], r = hist.future[hist.future.length - 1];
+  document.querySelectorAll('.undo-btn').forEach(b => { b.disabled = !u || hist.busy; setTip(b, u ? t('hist.undoTip', { what: verbFor(u) }) : t('hist.noUndo')); });
+  document.querySelectorAll('.redo-btn').forEach(b => { b.disabled = !r || hist.busy; setTip(b, r ? t('hist.redoTip', { what: verbFor(r) }) : t('hist.noRedo')); });
+}
+// A deleted card comes back with a new id; point every history entry at it.
+function remapId(from, to) {
+  [...hist.past, ...hist.future].forEach(e => {
+    if (e.id === from) e.id = to;
+    if (e.snap && e.snap.id === from) e.snap.id = to;
+  });
+}
+async function putCard(id, data) {
+  const res = await fetch(`${API}/models/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+}
+async function restoreCard(snap) {
+  const res = await fetch(`${API}/models/restore`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(snap) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+  const m = await res.json();
+  remapId(snap.id, m.id);
+  return m.id;
+}
+async function deleteCard(id) {
+  const res = await fetch(`${API}/models/${id}`, { method: 'DELETE' });
+  if (!res.ok && res.status !== 404) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+}
+async function stepHistory(dir) {
+  if (hist.busy || swiping || shuffling) return;
+  const from = dir === 'undo' ? hist.past : hist.future;
+  const to = dir === 'undo' ? hist.future : hist.past;
+  const e = from[from.length - 1];
+  if (!e) return;
+  hist.busy = true; updateHistoryButtons();
+  let focusId = null;
+  try {
+    if (e.kind === 'review' || e.kind === 'edit') {
+      await putCard(e.id, dir === 'undo' ? e.before : e.after);
+      focusId = e.id;
+    } else if ((e.kind === 'delete' && dir === 'undo') || (e.kind === 'create' && dir === 'redo')) {
+      focusId = await restoreCard(e.snap);
+    } else {
+      await deleteCard(e.id);
+    }
+    from.pop(); to.push(e);
+    await fetchModels();
+    // Bring the affected card back into view: top of the deck, centre of Flow
+    if (focusId != null) {
+      const i = filteredModels.findIndex(m => m.id === focusId);
+      if (i > 0 && currentView === 'deck') filteredModels.unshift(...filteredModels.splice(i, 1));
+      if (currentView === 'flow') flowId = focusId;
+    }
+    render();
+    showToast(t(dir === 'undo' ? 'hist.undid' : 'hist.redid', { what: verbFor(e) }));
+  } catch (err) {
+    showToast(t(dir === 'undo' ? 'hist.undoFailed' : 'hist.redoFailed', { error: err.message }));
+  } finally {
+    hist.busy = false; updateHistoryButtons();
+  }
+}
+const undo = () => stepHistory('undo');
+const redo = () => stepHistory('redo');
+
+// ── Accessible tooltips ──
+// Controls carry their note in data-tip (converted from title, so the
+// browser's own tooltip doesn't double up). The note is also linked as the
+// control's description for screen readers.
+const tipEl = document.getElementById('tip');
+const tipDescs = document.getElementById('tipDescs');
+let tipFor = null, tipShowTimer = 0, tipHideTimer = 0, tipSeq = 0;
+
+function setTip(el, text) {
+  if (!el) return;
+  el.dataset.tip = text;
+  el.removeAttribute('title');
+  let id = el.dataset.tipId;
+  if (!id) {
+    id = 'tipd-' + (++tipSeq);
+    el.dataset.tipId = id;
+    const span = document.createElement('span');
+    span.id = id;
+    tipDescs.appendChild(span);
+    const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+    el.setAttribute('aria-describedby', [...ids, id].join(' '));
+  }
+  document.getElementById(id).textContent = text;
+  if (tipFor === el && !tipEl.hidden) tipEl.textContent = text;
+}
+function adoptTitles(root) {
+  (root.querySelectorAll ? root : document).querySelectorAll('[title]').forEach(el => {
+    if (el.closest('svg') || el.tagName === 'TITLE') return;
+    setTip(el, el.getAttribute('title'));
+  });
+}
+function placeTip(el) {
+  const r = el.getBoundingClientRect();
+  tipEl.classList.remove('above');
+  const tw = tipEl.offsetWidth, th = tipEl.offsetHeight, m = 8;
+  let left = Math.min(Math.max(m, r.left + r.width / 2 - tw / 2), innerWidth - tw - m);
+  let top = r.bottom + 9;
+  if (top + th > innerHeight - m) { top = r.top - th - 9; tipEl.classList.add('above'); }
+  tipEl.style.left = left + 'px';
+  tipEl.style.top = top + 'px';
+  tipEl.style.setProperty('--arrow', Math.min(Math.max(10, r.left + r.width / 2 - left), tw - 10) + 'px');
+}
+function showTip(el, delay) {
+  clearTimeout(tipHideTimer); clearTimeout(tipShowTimer);
+  tipShowTimer = setTimeout(() => {
+    if (!el.isConnected || !el.dataset.tip) return;
+    tipFor = el;
+    tipEl.textContent = el.dataset.tip;
+    tipEl.hidden = false;
+    placeTip(el);
+  }, delay);
+}
+function hideTip(now) {
+  clearTimeout(tipShowTimer);
+  clearTimeout(tipHideTimer);
+  const go = () => { tipEl.hidden = true; tipFor = null; };
+  now ? go() : (tipHideTimer = setTimeout(go, 120));
+}
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return;
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (el) showTip(el, tipFor ? 0 : 350);
+  else if (e.target !== tipEl) hideTip();
+});
+tipEl.addEventListener('pointerenter', () => clearTimeout(tipHideTimer)); // hoverable
+tipEl.addEventListener('pointerleave', () => hideTip());
+document.addEventListener('focusin', e => {
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (el && el.matches(':focus-visible')) showTip(el, 0); else hideTip(true);
+});
+document.addEventListener('focusout', () => hideTip());
+document.addEventListener('pointerdown', () => hideTip(true));
+addEventListener('scroll', () => hideTip(true), { passive: true });
+// Convert titles on anything rendered later (cards, rows, dialogs)
+new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.hasAttribute('title') ? setTip(n, n.getAttribute('title')) : adoptTitles(n)))))
+  .observe(document.body, { childList: true, subtree: true });
+adoptTitles(document);
+
+// ── Dialog focus: move in, keep Tab inside, return on close ──
+const dialogReturn = new Map();
+function focusables(box) {
+  return [...box.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter(el => el.offsetParent !== null || el === document.activeElement);
+}
+function dialogOpened(overlay) {
+  dialogReturn.set(overlay, document.activeElement);
+  hideTip(true);
+  const f = focusables(overlay)[0];
+  if (f) f.focus();
+}
+function dialogClosed(overlay) {
+  const back = dialogReturn.get(overlay);
+  dialogReturn.delete(overlay);
+  if (back && back.isConnected && typeof back.focus === 'function') back.focus();
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const open = [...document.querySelectorAll('.modal-overlay.open')].pop();
+  if (!open) return;
+  const f = focusables(open);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  else if (!open.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+});
+// Watch the overlays' open state so every open/close path is covered
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  new MutationObserver(() => {
+    const isOpen = ov.classList.contains('open');
+    if (isOpen && !dialogReturn.has(ov)) dialogOpened(ov);
+    else if (!isOpen && dialogReturn.has(ov)) dialogClosed(ov);
+  }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+});
+
+// Enter/Space on a focused card opens its details
+function cardKey(e, id) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEditModal(id); }
+}
+
+// ── Round complete: glow the instructions button, point to it once per round ──
+let lastRoundKey = '';
+function checkRoundComplete() {
+  const kept = models.filter(m => m.approved === true).length;
+  const dropped = models.filter(m => m.approved === false).length;
+  const unseen = models.length - kept - dropped;
+  const deckEmpty = currentView === 'deck' && filteredModels.length === 0;
+  if (!dropped || !(unseen === 0 || deckEmpty)) return;
+  const key = `${kept}/${dropped}`;
+  if (key === lastRoundKey) return;
+  lastRoundKey = key;
+  const btn = document.getElementById('instrBtn');
+  btn.hidden = false;
+  btn.classList.add('glow');
+  let off = false;
+  try { off = localStorage.getItem('roundTipOff') === '1'; } catch (e) {}
+  if (off || document.querySelector('.modal-overlay.open')) return;
+  document.getElementById('roundTipText').textContent = t('round.text', { n: kept + dropped, kept, dropped });
+  const tip = document.getElementById('roundTip');
+  tip.dataset.return = '';
+  tip.hidden = false;
+  tip.querySelector('.btn.primary').focus();
+}
+function closeRoundTip() {
+  const tip = document.getElementById('roundTip');
+  if (tip.hidden) return;
+  if (document.getElementById('roundTipOff').checked) { try { localStorage.setItem('roundTipOff', '1'); } catch (e) {} }
+  tip.hidden = true;
+  const btn = document.getElementById('instrBtn');
+  if (!btn.hidden) btn.focus();
+}
+
+// ── Language menu (header) and re-render on change ──
+(() => {
+  const btn = document.getElementById('langBtn'), menu = document.getElementById('langMenu'), code = document.getElementById('langCode');
+  if (!window.i18n || !btn) return;
+  function fill() {
+    menu.innerHTML = Object.entries(i18n.LANGS).map(([c, n]) =>
+      `<button type="button" role="menuitemradio" aria-checked="${c === i18n.lang()}" lang="${c}" data-lang="${c}" tabindex="-1">${n}</button>`).join('');
+    code.textContent = i18n.lang().split('-')[0].toUpperCase();
+  }
+  function open() {
+    fill(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); hideTip(true);
+    (menu.querySelector('[aria-checked="true"]') || menu.firstElementChild).focus();
+  }
+  function close(focusBtn) {
+    if (menu.hidden) return;
+    menu.hidden = true; btn.setAttribute('aria-expanded', 'false');
+    if (focusBtn) btn.focus();
+  }
+  btn.addEventListener('click', () => (menu.hidden ? open() : close(true)));
+  btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); open(); } });
+  menu.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) { close(true); i18n.setLang(b.dataset.lang); } });
+  menu.addEventListener('keydown', e => {
+    e.stopPropagation(); // keys here never reach the deck
+    const items = [...menu.querySelectorAll('[data-lang]')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    else if (e.key === 'Tab') close(false);
+  });
+  document.addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('.lang-wrap')) close(false); });
+  i18n.ready.then(fill);
+  i18n.onChange(() => {
+    fill();
+    applyFilter();
+    render();
+    applyThemeButton();
+    updateInstrButton();
+    document.dispatchEvent(new Event('langchange'));
+    if (document.getElementById('sourcesModal').classList.contains('open')) { loadSourcesPanel(); resetSourceForm(); }
+    if (document.getElementById('instrModal').classList.contains('open')) { syncReplyOption(); renderInstructions(); }
+    const mt = document.getElementById('modalTitle');
+    if (document.getElementById('modal').classList.contains('open')) mt.textContent = t(document.getElementById('editId').value ? 'edit.editTitle' : 'edit.addTitle');
+  });
+})();
+
+// ── Theme ──
+function applyThemeButton() {
+  const light = document.documentElement.getAttribute('data-theme') === 'light';
+  const btn = document.getElementById('themeBtn');
+  const label = t(light ? 'theme.toDark' : 'theme.toLight');
+  btn.setAttribute('aria-label', label);
+  setTip(btn, label);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#eef1f5' : '#10141b');
+}
+let themeFadeTimer;
+function toggleTheme() {
+  const root = document.documentElement;
+  const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  if (!reducedMotion.matches) {
+    root.classList.add('theme-fade');
+    clearTimeout(themeFadeTimer);
+    themeFadeTimer = setTimeout(() => root.classList.remove('theme-fade'), 500);
+  }
+  root.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  applyThemeButton();
+  if (window.cardBackdrop) cardBackdrop.refresh();
+}
+applyThemeButton();
+
+// ── Background dial ──
+(() => {
+  const dial = document.getElementById('bgDial');
+  const DEFAULT = 40;
+  let value = DEFAULT;
+  try { const v = parseInt(localStorage.getItem('bgCards'), 10); if (!isNaN(v)) value = v; } catch (e) {}
+  function set(v, save = true) {
+    value = Math.round(Math.max(0, Math.min(100, v)));
+    dial.style.setProperty('--v', value);
+    dial.setAttribute('aria-valuenow', value);
+    dial.setAttribute('aria-valuetext', value ? `${value}%` : t('dial.off'));
+    setTip(dial, t('dial.tip', { value: value ? value + '%' : t('dial.off') }));
+    dial.classList.toggle('off', value === 0);
+    if (window.cardBackdrop) cardBackdrop.setOpacity(value / 100);
+    if (save) { try { localStorage.setItem('bgCards', String(value)); } catch (e) {} }
+  }
+  // Drag around the knob: angle from its centre maps onto the 270° arc.
+  function fromPointer(e) {
+    const r = dial.getBoundingClientRect();
+    let a = Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI;
+    a = Math.max(-135, Math.min(135, a));
+    set((a + 135) / 270 * 100);
+  }
+  dial.addEventListener('pointerdown', e => { dial.setPointerCapture(e.pointerId); fromPointer(e); });
+  dial.addEventListener('pointermove', e => { if (dial.hasPointerCapture(e.pointerId)) fromPointer(e); });
+  dial.addEventListener('wheel', e => { e.preventDefault(); set(value + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
+  dial.addEventListener('keydown', e => {
+    const step = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 20, PageDown: -20 }[e.key];
+    if (step) { e.preventDefault(); e.stopPropagation(); set(value + step); }
+    else if (e.key === 'Home') { e.preventDefault(); set(0); }
+    else if (e.key === 'End') { e.preventDefault(); set(100); }
+  });
+  dial.addEventListener('dblclick', () => set(DEFAULT));
+  set(value, false);
+  document.addEventListener('langchange', () => set(value, false));
+})();
+
+fetch(`${API}/version`).then(r => r.json()).then(v => {
+  document.getElementById('footerVersion').textContent = v.version && v.version !== 'dev' ? `v${v.version.replace(/^v/, '')}` : '';
+}).catch(() => {});
+
+// ── Go! ──
+init();
+</script>
+</body>
+</html>

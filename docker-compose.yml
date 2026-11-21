@@ -1,0 +1,29 @@
+services:
+  llm-reviewer:
+    build: .
+    image: llm-reviewer
+    container_name: llm-reviewer
+    ports:
+      # Local-only. To expose on your LAN: REVIEWER_BIND=0.0.0.0 (the API has no auth)
+      - "${REVIEWER_BIND:-127.0.0.1}:${REVIEWER_PORT:-9876}:8080"
+    volumes:
+      - model-data:/data
+    # Lets the container reach Ollama / LM Studio / llama-server on the host (Linux)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - PUBLIC_PORT=${REVIEWER_PORT:-9876}
+      # Model sources — see .env.example. Empty = auto (default port on the host).
+      - OLLAMA_URL=${OLLAMA_URL:-}
+      - LMSTUDIO_URL=${LMSTUDIO_URL:-}
+      - OPENAI_ENDPOINTS=${OPENAI_ENDPOINTS:-}
+      - GGUF_SCAN=${GGUF_SCAN:-}
+      - SCAN_SUBNETS=${SCAN_SUBNETS:-}
+    # Machine-specific mounts (models.ini, model folders) go in
+    # docker-compose.override.yml — see docker-compose.override.example.yml
+
+volumes:
+  model-data:
+    # Pinned to the existing volume so data survives project/folder renames.
+    # DO NOT change — see DATA-SAFETY.md.
+    name: llm-reviewer_model-data

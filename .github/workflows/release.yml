@@ -1,0 +1,189 @@
+# Build, check and release.
+#
+#   git tag v1.0.0 && git push origin v1.0.0     → full checks, then a GitHub Release
+#   pull requests / "Run workflow" without a tag → the same checks, no release
+#
+# Every build is checked before anything is published:
+#   - go vet, unit tests, govulncheck (known vulnerabilities in dependencies)
+#   - all six binaries: right OS/CPU in each archive, executable bit kept,
+#     macOS arm64 signed (ad-hoc, required to run on Apple Silicon)
+#   - app icons: the Mac archives are built on macOS so LLM Deckbuilder.app
+#     can be signed as a whole; the Windows .exe has its icon and version
+#     details built in (checked by reading them back on Windows)
+#   - scripts/smoke.sh runs the real archive on: Linux x86-64, Linux ARM64
+#     (emulated), macOS Apple Silicon, macOS Intel (Rosetta 2), Windows x86-64
+# Tags with a hyphen (v1.1.0-rc1) are published as pre-releases.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build and publish, e.g. v1.0.0. Leave empty to only run the checks."
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and check (Linux)
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then v="${{ github.event.inputs.tag }}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/}"
+          else v="dev-${GITHUB_SHA::7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Building $v"
+
+      - name: Vet and test
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Known vulnerabilities (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+      - name: Build Linux and Windows
+        run: make release VERSION="${{ steps.version.outputs.version }}" PLATFORMS="linux/amd64 linux/arm64 windows/amd64 windows/arm64"
+
+      - name: Check every archive (OS, CPU, executable bit, Windows icon)
+        run: python3 scripts/check-arch.py dist
+
+      - name: Smoke test — Linux x86-64
+        run: scripts/smoke.sh "dist/llm-deckbuilder-${{ steps.version.outputs.version }}-linux-amd64.tar.gz" "${{ steps.version.outputs.version }}"
+
+      - name: Smoke test — Linux ARM64 (emulated)
+        run: |
+          # Newer Ubuntu folds qemu-user-static into qemu-user; take whichever exists
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user-static || sudo apt-get install -y -qq qemu-user
+          qemu=$(command -v qemu-aarch64-static || command -v qemu-aarch64)
+          echo "Emulator: $qemu"
+          SMOKE_PORT=19877 scripts/smoke.sh "dist/llm-deckbuilder-${{ steps.version.outputs.version }}-linux-arm64.tar.gz" "${{ steps.version.outputs.version }}" "$qemu"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-windows
+          path: dist/
+          retention-days: 7
+
+  macos:
+    name: Build and smoke test (macOS)
+    needs: build
+    runs-on: macos-latest
+    env:
+      V: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build macOS (LLM Deckbuilder.app, ad-hoc signed)
+        run: make release VERSION="$V" PLATFORMS="darwin/amd64 darwin/arm64"
+
+      - name: Check archives (CPU, .app contents, signature)
+        run: python3 scripts/check-arch.py dist
+
+      - name: The .app is signed as a whole
+        run: |
+          for a in arm64 amd64; do
+            mkdir -p "sig-$a" && tar -C "sig-$a" -xzf "dist/llm-deckbuilder-$V-darwin-$a.tar.gz"
+            codesign --verify --deep --strict --verbose=2 "sig-$a"/*/"LLM Deckbuilder.app"
+            codesign -dv "sig-$a"/*/"LLM Deckbuilder.app" 2>&1 | grep -E 'Signature=|Identifier='
+          done
+
+      - name: Smoke test — macOS Apple Silicon
+        run: scripts/smoke.sh "dist/llm-deckbuilder-$V-darwin-arm64.tar.gz" "$V"
+
+      - name: Smoke test — macOS Intel (Rosetta 2)
+        run: |
+          softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
+          SMOKE_PORT=19877 scripts/smoke.sh "dist/llm-deckbuilder-$V-darwin-amd64.tar.gz" "$V" "arch -x86_64"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/
+          retention-days: 7
+
+  windows:
+    name: Smoke test (Windows)
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      V: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-linux-windows
+          path: dist
+      - name: Icon and version details readable by Windows
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath "dist/llm-deckbuilder-$env:V-windows-amd64.zip" -DestinationPath winres
+          $exe = Get-ChildItem winres -Recurse -Filter llm-deckbuilder.exe | Select-Object -First 1
+          $info = $exe.VersionInfo
+          $info | Format-List ProductName, FileDescription, ProductVersion, FileVersion, CompanyName, LegalCopyright
+          if ($info.ProductName -ne 'LLM Deckbuilder' -or $info.ProductVersion -ne $env:V) { throw "version details missing" }
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe.FullName)
+          "icon: $($icon.Width)x$($icon.Height)"
+      - name: Smoke test — Windows x86-64
+        run: scripts/smoke.sh "dist/llm-deckbuilder-$V-windows-amd64.zip" "$V"
+
+  release:
+    name: Publish GitHub Release
+    needs: [build, macos, windows]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload assets
+    env:
+      TAG: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Publish
+        run: |
+          (cd dist && rm -f SHA256SUMS && sha256sum llm-deckbuilder-* > SHA256SUMS && cat SHA256SUMS)
+          flags=(--repo "$GITHUB_REPOSITORY" --title "LLM Deckbuilder $TAG" --generate-notes --verify-tag)
+          [[ "$TAG" == *-* ]] && flags+=(--prerelease)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "${flags[@]}" dist/*
+          fi

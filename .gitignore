@@ -1,0 +1,23 @@
+# Build output
+/llm-reviewer
+*.exe
+
+# Local data — never commit databases
+*.db
+*.db-wal
+*.db-shm
+*.migrated
+/test-data/
+/tmp/
+
+# Secrets
+.env
+
+# Release builds
+/dist/
+
+# Machine-specific compose mounts (see docker-compose.override.example.yml)
+docker-compose.override.yml
+
+# Windows resources, generated per build by scripts/winres.py
+/rsrc_windows_*.syso

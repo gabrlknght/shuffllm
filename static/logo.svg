@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-47.2 -27.5 147.9 147.9" role="img" aria-label="LLM Deckbuilder">
+  <title>LLM Deckbuilder</title>
+  <defs>
+    <linearGradient id="lg-back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2a8c"/><stop offset="1" stop-color="#211857"/></linearGradient>
+    <linearGradient id="lg-mid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a24bd8"/><stop offset="1" stop-color="#6731b3"/></linearGradient>
+    <linearGradient id="lg-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#8f63ff"/></linearGradient>
+  </defs>
+  <!-- Tilted 45° counter-clockwise so the hand rises from the lower left.
+       Three cards swept out left to right on a gentle isometric table: each is
+       shifted right and turned a little further around a point below the
+       stack, so they arc like a fanned hand. The card above leaves the left
+       and bottom of the one below uncovered, where its letter shows. -->
+  <g transform="rotate(-45.0 36.7 39.2)">
+    <g transform="translate(0 0) matrix(0.86 0.3 -0.38 0.66 0 0) translate(0 0) rotate(-14 24 140)">
+      <rect y="4" width="60" height="84" rx="7" fill="#120c2e"/>
+      <rect width="60" height="84" rx="7" fill="url(#lg-back)" stroke="#0a0a12" stroke-width="1.6"/>
+      <rect x="3.5" y="3.5" width="53" height="77" rx="4" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+      <path d="M12.5 34 V71.5 H40" fill="none" stroke="#e9e2ff" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+    <g transform="translate(0 -7) matrix(0.86 0.3 -0.38 0.66 0 0) translate(16 -6) rotate(5 24 140)">
+      <rect y="4" width="60" height="84" rx="7" fill="#2a1450"/>
+      <rect width="60" height="84" rx="7" fill="url(#lg-mid)" stroke="#0a0a12" stroke-width="1.6"/>
+      <rect x="3.5" y="3.5" width="53" height="77" rx="4" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+      <path d="M12.5 34 V71.5 H40" fill="none" stroke="#fdf4ff" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+    <g transform="translate(0 -14) matrix(0.86 0.3 -0.38 0.66 0 0) translate(32 -12) rotate(24 24 140)">
+      <rect y="4" width="60" height="84" rx="7" fill="#4a1d5e"/>
+      <rect width="60" height="84" rx="7" fill="url(#lg-top)" stroke="#0a0a12" stroke-width="1.6"/>
+      <rect x="3.5" y="3.5" width="53" height="77" rx="4" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+      <path d="M12.5 71.5 V36 L26 52 L39.5 36 V71.5" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+  </g>
+</svg>

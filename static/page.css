@@ -1,0 +1,32 @@
+/* Shared styles for the text pages (About, Privacy & terms). */
+:root {
+  --bg: #10141b; --surface: #161c25; --border: #2b3442;
+  --text: #e6ebf2; --text-dim: #8a96a8; --accent: #5b9cff;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #eef1f5; --surface: #ffffff; --border: #d6dce4;
+  --text: #18202b; --text-dim: #5b6678; --accent: #1f6fe0;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.65 'Inter', system-ui, sans-serif; }
+main { max-width: 68ch; margin: 0 auto; padding: 32px 20px 48px; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+.top img { width: 44px; height: 44px; }
+.top a { color: var(--text); text-decoration: none; font: 900 1.05rem 'Orbitron', monospace; }
+h1 { font: 700 1.6rem/1.25 'Orbitron', monospace; margin: 0 0 6px; }
+.effective { color: var(--text-dim); font-size: 0.9rem; margin: 0 0 28px; }
+.lede { font-size: 1.08rem; margin: 0 0 8px; }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 32px 0 8px; }
+ul { padding-left: 1.2rem; }
+li { margin: 4px 0; }
+code { font-size: 0.85em; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0.05em 0.35em; }
+.summary { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 18px; margin: 24px 0; }
+.summary p { margin: 0; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.lang-note { font-size: 0.85rem; color: var(--text-dim); border-left: 3px solid var(--accent); padding: 6px 12px; margin: 0 0 18px; }
+.lang-note:empty { display: none; }
+body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif; }

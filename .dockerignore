@@ -1,0 +1,9 @@
+.git
+.env
+*.md
+.pi
+llm-reviewer
+dist
+test-data
+tmp
+docker-compose*.yml
