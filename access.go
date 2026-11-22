@@ -1,0 +1,293 @@
+package main
+
+// Access key for network use. When the app listens beyond this machine
+// (--serve, HOST=0.0.0.0, Docker), browsers on other devices sign in once
+// with the access key and get a cookie for a year. Requests from this
+// machine itself never need it. Without the key, other devices see only the
+// sign-in page.
+//
+// The key is made on first use and saved as <data dir>/access-key (owner
+// only). ACCESS_KEY sets your own (8+ characters), and ACCESS_KEY=off turns
+// sign-in off, for a network where everyone may edit the deck.
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+const accessCookie = "deck_access"
+
+var (
+	accessKey string // "" = sign-in off
+	accessTag string // the cookie value that proves the key: sha256 of it
+)
+
+// isLoopbackHost: does this listen address keep the app on this machine?
+func isLoopbackHost(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
+}
+
+// setupAccess turns sign-in on when the app listens beyond this machine.
+// setupAccess makes (or loads) the access key. It exists even when the
+// app listens only on this machine, because a reverse proxy on the same
+// host forwards other people's requests from 127.0.0.1; those must sign in
+// too (see localRequest). Desktop use never sees the sign-in page.
+func setupAccess(host, dataDir string) {
+	env := strings.TrimSpace(os.Getenv("ACCESS_KEY"))
+	if strings.EqualFold(env, "off") {
+		if !isLoopbackHost(host) {
+			log.Println("⚠  ACCESS_KEY=off: anyone on your network can view and edit this deck")
+		}
+		return
+	}
+	key := env
+	if key != "" && len(key) < 8 {
+		log.Fatalf("ACCESS_KEY must be at least 8 characters (or \"off\")")
+	}
+	if key == "" {
+		key = loadOrMakeKey(filepath.Join(dataDir, "access-key"))
+	}
+	accessKey = key
+	sum := sha256.Sum256([]byte("llm-deckbuilder access:" + key))
+	accessTag = hex.EncodeToString(sum[:])
+}
+
+func loadOrMakeKey(path string) string {
+	if b, err := os.ReadFile(path); err == nil {
+		if k := strings.TrimSpace(string(b)); len(k) >= 8 {
+			return k
+		}
+	}
+	key := newAccessKey()
+	if err := os.WriteFile(path, []byte(key+"\n"), 0600); err != nil {
+		log.Printf("couldn't save the access key to %s (%v); it changes on each start", path, err)
+	}
+	return key
+}
+
+// newAccessKey: 12 characters from an alphabet without look-alikes
+// (about 60 bits), grouped for reading aloud: "k7m2-q9xp-4tfa".
+func newAccessKey() string {
+	const alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+	b := make([]byte, 12)
+	if _, err := rand.Read(b); err != nil {
+		log.Fatal(err)
+	}
+	out := make([]byte, 0, 14)
+	for i, c := range b {
+		if i == 4 || i == 8 {
+			out = append(out, '-')
+		}
+		out = append(out, alphabet[int(c)%len(alphabet)])
+	}
+	return string(out)
+}
+
+// Files the sign-in page needs before you're signed in.
+var publicPaths = []string{"/login.html", "/api/login", "/page.css", "/footer.css", "/i18n.js", "/logo.svg",
+	"/favicon.svg", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest", "/fonts/", "/i18n/", "/badges/"}
+
+func isPublicPath(p string) bool {
+	for _, pub := range publicPaths {
+		if p == pub || (strings.HasSuffix(pub, "/") && strings.HasPrefix(p, pub)) {
+			return true
+		}
+	}
+	return false
+}
+
+// signedIn: sign-in is off, the request comes from this machine, or it
+// carries the cookie.
+func signedIn(r *http.Request) bool {
+	if accessKey == "" || localRequest(r) {
+		return true
+	}
+	c, err := r.Cookie(accessCookie)
+	return err == nil && subtle.ConstantTimeCompare([]byte(c.Value), []byte(accessTag)) == 1
+}
+
+// requireAccess answers for requests that aren't signed in. It reports
+// whether it did.
+func requireAccess(w http.ResponseWriter, r *http.Request) bool {
+	if signedIn(r) || isPublicPath(r.URL.Path) {
+		return false
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "sign in with the access key"})
+		return true
+	}
+	next := r.URL.Path
+	if next == "" || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
+		next = "/"
+	}
+	http.Redirect(w, r, "/login.html?next="+url.QueryEscape(next), http.StatusSeeOther)
+	return true
+}
+
+// Failed sign-ins: 10 a minute per address, so one device can't lock the
+// others out, and 60 a minute in all, which keeps guessing a ~59-bit key
+// hopeless even from many addresses.
+const (
+	failsPerClient = 10
+	failsTotal     = 60
+)
+
+var (
+	loginMu    sync.Mutex
+	loginFails = map[string][]time.Time{}
+)
+
+// clientAddr: who is signing in. Behind a reverse proxy on this machine,
+// the proxy appends the real client as the last X-Forwarded-For entry.
+func clientAddr(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if fromLoopback(r) {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			return strings.TrimSpace(parts[len(parts)-1])
+		}
+	}
+	return host
+}
+
+func tooManyFailures(client string) bool {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	cut := time.Now().Add(-time.Minute)
+	total := 0
+	for c, times := range loginFails {
+		kept := times[:0]
+		for _, t := range times {
+			if t.After(cut) {
+				kept = append(kept, t)
+			}
+		}
+		if len(kept) == 0 {
+			delete(loginFails, c)
+			continue
+		}
+		loginFails[c] = kept
+		total += len(kept)
+	}
+	return len(loginFails[client]) >= failsPerClient || total >= failsTotal
+}
+
+func noteFailure(client string) {
+	loginMu.Lock()
+	loginFails[client] = append(loginFails[client], time.Now())
+	loginMu.Unlock()
+}
+
+func handleLogin(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
+		return
+	}
+	if accessKey == "" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	client := clientAddr(r)
+	if tooManyFailures(client) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many attempts, wait a minute"})
+		return
+	}
+	var req struct{ Key string }
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+		return
+	}
+	given := strings.ToLower(strings.TrimSpace(req.Key))
+	want := strings.ToLower(accessKey)
+	if subtle.ConstantTimeCompare([]byte(given), []byte(want)) != 1 {
+		noteFailure(client)
+		time.Sleep(400 * time.Millisecond)
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "wrong access key"})
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name: accessCookie, Value: accessTag, Path: "/", MaxAge: 365 * 24 * 3600,
+		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil,
+	})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleNetwork tells the page how the app is reachable, for the tour. The
+// key itself is only shown on this machine.
+func handleNetwork(w http.ResponseWriter, r *http.Request) {
+	resp := map[string]interface{}{"network": networkURLs != nil, "urls": networkURLs, "signin": accessKey != "", "mode": runMode}
+	if localRequest(r) {
+		resp["key"] = accessKey
+		resp["data_dir"] = defaultDataDir()
+	}
+	writeJSON(w, 200, resp)
+}
+
+var networkURLs []string // set when the app listens beyond this machine
+
+// How it was started, for the "Server active" badge: "service" (installed
+// with --install-service), "serve" (--serve in a terminal), "docker", or ""
+// (any other way, e.g. HOST=0.0.0.0).
+var runMode string
+
+// lanURLs lists addresses other devices can use: this machine's name and
+// its private IPv4 addresses.
+func lanURLs(port string) []string {
+	var urls []string
+	if h, err := os.Hostname(); err == nil && h != "" && !strings.Contains(h, ".") {
+		urls = append(urls, "http://"+strings.ToLower(h)+":"+port)
+	}
+	ifaces, _ := net.Interfaces()
+	for _, ifc := range ifaces {
+		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		name := strings.ToLower(ifc.Name)
+		if strings.HasPrefix(name, "docker") || strings.HasPrefix(name, "br-") || strings.HasPrefix(name, "veth") || strings.HasPrefix(name, "virbr") {
+			continue
+		}
+		addrs, _ := ifc.Addrs()
+		for _, a := range addrs {
+			if ipn, ok := a.(*net.IPNet); ok {
+				if ip := ipn.IP.To4(); ip != nil && ip.IsPrivate() {
+					urls = append(urls, "http://"+ip.String()+":"+port)
+				}
+			}
+		}
+	}
+	return urls
+}
+
+// localRequest: made on this machine, not passed on by a reverse proxy.
+// A proxy on the same host connects from 127.0.0.1 too, but it adds a
+// forwarding header, which the remote client can't remove.
+func localRequest(r *http.Request) bool {
+	if !fromLoopback(r) {
+		return false
+	}
+	for _, h := range []string{"X-Forwarded-For", "Forwarded", "X-Real-Ip", "X-Forwarded-Host"} {
+		if r.Header.Get(h) != "" {
+			return false
+		}
+	}
+	return true
+}

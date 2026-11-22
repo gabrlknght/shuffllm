@@ -1,0 +1,249 @@
+{
+ "about": "Where coding tools keep their local-model settings, for the cleanup prompt. English only: the prompt is written in English. Each entry lists the official sources it was checked against and the date. scripts/check-agent-docs.py flags entries whose sources have changed. Each tool's icon is a one-colour logo in static/tool-icons, with its source in icon_source. The logos are their owners' trademarks, shown only to identify each tool.",
+ "tools": [
+  {
+   "id": "continue",
+   "name": "Continue",
+   "mono": "Co",
+   "hue": 205,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://docs.continue.dev/customize/deep-dives/configuration",
+    "https://docs.continue.dev/reference"
+   ],
+   "steps": [
+    "Global config: `~/.continue/config.yaml` (Windows: `%USERPROFILE%\\.continue\\config.yaml`; `CONTINUE_GLOBAL_DIR` moves the folder). Remove each `models:` entry whose `model` is a model to remove.",
+    "Older setups use `config.json` in the same folder. Check its `models`, `tabAutocompleteModel` and `embeddingsProvider`.",
+    "Also check YAML files in `~/.continue/models/` and, in each project, `.continue/models/`, `.continue/agents/`, `.continue/assistants/` and `.continue/configs/`."
+   ],
+   "icon": "tool-icons/continue.svg",
+   "icon_source": "https://github.com/continuedev/continue/blob/main/docs/logo/light.svg"
+  },
+  {
+   "id": "cline",
+   "name": "Cline",
+   "mono": "Cl",
+   "hue": 265,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://github.com/cline/cline/blob/main/docs/getting-started/config.mdx",
+    "https://github.com/cline/cline/blob/main/docs/running-models-locally/overview.mdx"
+   ],
+   "steps": [
+    "Cline 4: `~/.cline/data/settings/providers.json` and `models.json` beside it (`CLINE_DIR` moves `~/.cline`). Clear a provider's `model` if it names a model to remove, and remove the model from `models.json`.",
+    "Older versions: `~/.cline/data/globalState.json`, keys such as `actModeOllamaModelId`, `planModeOllamaModelId`, `actModeLmStudioModelId` and `actModeOpenAiModelId`.",
+    "The oldest versions kept settings in VS Code's internal storage, which can't be edited by hand. If the model still shows up, change it in Cline Settings → API Provider."
+   ],
+   "icon": "tool-icons/cline.svg",
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=cline"
+  },
+  {
+   "id": "roo",
+   "name": "Roo Code",
+   "mono": "Ro",
+   "hue": 25,
+   "verified": "2026-11-20",
+   "note": "discontinued",
+   "docs": [
+    "https://roocodeinc.github.io/Roo-Code/features/settings-management",
+    "https://roocodeinc.github.io/Roo-Code/providers/ollama"
+   ],
+   "steps": [
+    "Roo Code was discontinued in May 2026 but may still be installed. Its profiles live in VS Code's internal secret storage, which can't be edited by hand. Remove the model, or the whole profile, in Roo Code Settings → API configuration profiles.",
+    "Check the VS Code setting `roo-cline.autoImportSettingsPath`. The file it points to is imported on every start, so remove the model there too or it comes back.",
+    "Exported `roo-code-settings.json` files, often in `~/Documents`, may also list the model, with API keys in plain text."
+   ],
+   "icon": "tool-icons/roo.svg",
+   "icon_source": "https://github.com/RooCodeInc/Roo-Code/blob/main/src/assets/images/roo-logo.svg"
+  },
+  {
+   "id": "kilo",
+   "name": "Kilo Code",
+   "mono": "Ki",
+   "hue": 50,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-docs/pages/getting-started/settings/index.md",
+    "https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-docs/pages/ai-providers/ollama.md"
+   ],
+   "steps": [
+    "Kilo Code 7: `~/.config/kilo/kilo.jsonc` (`$XDG_CONFIG_HOME/kilo` if set; Windows: `C:\\Users\\<you>\\.config\\kilo\\kilo.jsonc`), plus `kilo.json`, `opencode.json(c)` and `config.json` in that folder, and each project's `kilo.jsonc` or `.kilo/kilo.jsonc`.",
+    "Remove `provider.<id>.models.<model>` entries for the models to remove, and clear the top-level `model` or an `agent.*.model` that names one. A base URL may sit at `provider.<id>.baseURL` or `provider.<id>.options.baseURL`.",
+    "Versions before 7 kept settings in VS Code's internal storage. Remove those in the extension's settings."
+   ],
+   "icon": "tool-icons/kilo.svg",
+   "icon_source": "https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-console/public/kilo-logo.svg (letters only, without the black tile)"
+  },
+  {
+   "id": "aider",
+   "name": "Aider",
+   "mono": "Ai",
+   "hue": 145,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://aider.chat/docs/config/aider_conf.html",
+    "https://aider.chat/docs/config/adv-model-settings.html",
+    "https://aider.chat/docs/llms/ollama.html"
+   ],
+   "steps": [
+    "Aider reads `.aider.conf.yml`, `.env`, `.aider.model.settings.yml` and `.aider.model.metadata.json` from the home folder, the git repo root and the current folder.",
+    "Remove `model:` values, `AIDER_MODEL` lines and model entries that name a model to remove, written like `ollama_chat/<model>`, `lm_studio/<model>` or `openai/<model>`.",
+    "Server addresses may also be set as environment variables (`OLLAMA_API_BASE`, `LM_STUDIO_API_BASE`, `OPENAI_API_BASE`) in a shell profile or the Windows user environment. Report these rather than editing them."
+   ],
+   "icon": "tool-icons/aider.svg",
+   "icon_source": "Traced from https://github.com/Aider-AI/aider/blob/main/aider/website/assets/icons/android-chrome-192x192.png (6x5 pixel art, scanline gaps kept)"
+  },
+  {
+   "id": "opencode",
+   "name": "OpenCode",
+   "mono": "Oc",
+   "hue": 0,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://opencode.ai/docs/config/",
+    "https://opencode.ai/docs/providers/",
+    "https://opencode.ai/docs/migrate-v1/"
+   ],
+   "steps": [
+    "Global `~/.config/opencode/opencode.json` or `.jsonc`. In projects, `opencode.json(c)` or `.opencode/opencode.json(c)` in the project folder and its parents.",
+    "There are two formats: V2 lists models under `providers.<id>.models.<key>` (with `modelID`), V1 under `provider.<id>.models.<id>`. Remove the entries for models to remove, and clear the top-level `model` if it names one.",
+    "OpenCode 2 also discovers Ollama, LM Studio and vLLM models by itself. Those disappear once the model is gone from the server."
+   ],
+   "icon": "tool-icons/opencode.svg",
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=opencode"
+  },
+  {
+   "id": "zed",
+   "name": "Zed",
+   "mono": "Ze",
+   "hue": 220,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://zed.dev/docs/ai/use-a-local-model",
+    "https://zed.dev/docs/ai/use-api-access",
+    "https://zed.dev/docs/ai/agent-settings"
+   ],
+   "steps": [
+    "`~/.config/zed/settings.json` on Linux and macOS, `%APPDATA%\\Zed\\settings.json` on Windows, and `.zed/settings.json` in projects.",
+    "Remove matching items from `language_models.ollama`, `.lmstudio`, `.llama.cpp` and `.openai_compatible.<id>` `available_models`, and clear `agent.default_model` or any other `agent.*_model` that names a removed model.",
+    "With auto-discovery on, the default, there may be no entry at all. The model leaves Zed once it's gone from the server."
+   ],
+   "icon": "tool-icons/zed.svg",
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=zed"
+  },
+  {
+   "id": "codex",
+   "name": "Codex CLI",
+   "mono": "Cx",
+   "hue": 180,
+   "verified": "2026-11-21",
+   "docs": [
+    "https://learn.chatgpt.com/docs/config-file/config-advanced",
+    "https://learn.chatgpt.com/docs/config-file/config-reference"
+   ],
+   "steps": [
+    "`~/.codex/config.toml` (or `$CODEX_HOME/config.toml`), profile files `~/.codex/<name>.config.toml`, a trusted project's `.codex/config.toml`, and any system-wide config your install uses. If `model` names a removed model, clear or change it. Remove a `[model_providers.<id>]` table only if nothing else uses it.",
+    "Also check the other keys that name a model: `review_model`, `agents.default_subagent_model`, `memories.consolidation_model` and `memories.extract_model`. Entries under `tui.model_availability_nux` are keyed by model name and can be removed with it.",
+    "Older files may still contain `[profiles.<name>]` tables, which Codex 0.134 and later ignore.",
+    "Models run with `codex --oss` (the `oss_provider` setting or `--local-provider`) belong to Ollama or LM Studio, so remove them there."
+   ],
+   "icon": "tool-icons/codex.svg",
+   "icon_source": "LobeHub icons (MIT): https://github.com/lobehub/lobe-icons (Codex)"
+  },
+  {
+   "id": "goose",
+   "name": "Goose",
+   "mono": "Go",
+   "hue": 95,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://github.com/aaif-goose/goose/blob/main/documentation/docs/guides/config-files.md",
+    "https://github.com/aaif-goose/goose/blob/main/documentation/docs/getting-started/providers.md"
+   ],
+   "steps": [
+    "`~/.config/goose/config.yaml` (Windows: `%APPDATA%\\Block\\goose\\config\\config.yaml`). Check `providers.<id>.model`, `active_provider`, and the older `GOOSE_MODEL` and `GOOSE_PROVIDER` keys.",
+    "Custom providers are JSON files in `custom_providers/` next to it. Remove the model from a file's `models` list, or delete the file if it only served removed models.",
+    "Goose's built-in Local provider downloads GGUF files into the shared Hugging Face cache (`~/.cache/huggingface/hub` by default). Delete one only if it's a model to remove and no kept model uses it."
+   ],
+   "icon": "tool-icons/goose.svg",
+   "icon_source": "https://github.com/aaif-goose/goose/blob/main/documentation/static/img/goose.svg"
+  },
+  {
+   "id": "openwebui",
+   "name": "Open WebUI",
+   "mono": "Ow",
+   "hue": 240,
+   "verified": "2026-11-21",
+   "docs": [
+    "https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-ollama",
+    "https://docs.openwebui.com/reference/env-configuration"
+   ],
+   "steps": [
+    "Connections and most settings are stored in Open WebUI's database, not a file. Environment variables marked ConfigVar only seed the first start, so removing one later changes nothing, unless the server runs with `ENABLE_PERSISTENT_CONFIG=False`. Change them in the Admin Panel instead.",
+    "Admin Panel → Settings → Connections: remove Model IDs (`model_ids`) or whole connections that point at removed models.",
+    "Clear removed models wherever a setting names one: Settings → Models (default and pinned models, from `DEFAULT_MODELS` and `DEFAULT_PINNED_MODELS`), the model order (`MODEL_ORDER_LIST`), Settings → Interface (task, context-compaction and tool-search models), Settings → Evaluations (arena models), and Settings → Documents (embedding and reranking models).",
+    "Models pulled through Open WebUI live on the Ollama server. Remove them there (`ollama rm`), or in the connection's Manage dialog → Delete a model."
+   ],
+   "icon": "tool-icons/openwebui.svg",
+   "icon_source": "Rebuilt from the favicon in https://github.com/open-webui/open-webui/blob/main/static/static/favicon.svg (ring and bar measured from it)"
+  },
+  {
+   "id": "cursor",
+   "name": "Cursor",
+   "mono": "Cu",
+   "hue": 0,
+   "sat": 0,
+   "verified": "2026-11-21",
+   "docs": [
+    "https://cursor.com/docs/settings/api-keys",
+    "https://forum.cursor.com/t/connecting-local-ai-server-to-cursor-does-not-work/152940"
+   ],
+   "steps": [
+    "Cursor sends model requests through its own servers, so it can't use a local server directly. Local models only work through a public tunnel (ngrok, Cloudflare Tunnel) set as Override OpenAI Base URL in Cursor Settings → Models, per a February 2026 answer on Cursor's forum.",
+    "In Cursor Settings → Models, remove custom model names for removed models. Cursor may show a name without `-` and `:` (`gpt-oss:20b` as `gptoss20b`), so match loosely. Turn off the base URL override if it only served those models, and shut down any tunnel that existed only for them."
+   ],
+   "icon": "tool-icons/cursor.svg",
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=cursor"
+  },
+  {
+   "id": "pi",
+   "name": "Pi",
+   "mono": "Pi",
+   "hue": 300,
+   "verified": "2026-11-20",
+   "docs": [
+    "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md",
+    "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md"
+   ],
+   "steps": [
+    "`~/.pi/agent/models.json` (`PI_CODING_AGENT_DIR` moves it). Remove entries from `providers.<id>.models` whose `id` is a model to remove.",
+    "In `~/.pi/agent/settings.json` and each project's `.pi/settings.json`, clear `defaultModel` if it names a removed model, and take removed models out of `enabledModels`.",
+    "Models downloaded through Pi's `/llama` menu are stored by the llama.cpp server, in its models folder or cache, so remove them there."
+   ],
+   "icon": "tool-icons/pi.svg",
+   "icon_source": "https://pi.dev/logo-auto.svg (linked from https://github.com/earendil-works/pi)"
+  },
+  {
+   "id": "claude-code",
+   "name": "Claude Code",
+   "mono": "CC",
+   "hue": 18,
+   "verified": "2026-11-21",
+   "docs": [
+    "https://code.claude.com/docs/en/settings.md",
+    "https://code.claude.com/docs/en/env-vars.md",
+    "https://code.claude.com/docs/en/model-config.md",
+    "https://code.claude.com/docs/en/sub-agents.md",
+    "https://code.claude.com/docs/en/llm-gateway-connect.md"
+   ],
+   "steps": [
+    "Settings files: `~/.claude/settings.json` (`CLAUDE_CONFIG_DIR` moves `~/.claude`), and in each project `.claude/settings.json` and `.claude/settings.local.json`. Managed settings win over all of them: `/etc/claude-code/managed-settings.json` on Linux, `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `C:\\Program Files\\ClaudeCode\\managed-settings.json` on Windows. Managed settings may need an admin, so list any change there instead of making it. Clear `model` if it names a removed model, and check `fallbackModel`, `modelOverrides`, `modelSettings`, `modelPicker`, `advisorModel`, `availableModels` and `deniedModels` for it too.",
+    "The `env` block of each settings file, and shell profiles: `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_CUSTOM_MODEL_OPTION`, `CLAUDE_CODE_SUBAGENT_MODEL` and the deprecated `ANTHROPIC_SMALL_FAST_MODEL`. Remove `ANTHROPIC_BASE_URL`, and `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper`, only if they existed just for the local server or gateway.",
+    "Subagents (`~/.claude/agents/*.md`, `.claude/agents/*.md`) and skills or commands (`SKILL.md`, `commands/*.md`) can set `model:` in their frontmatter. Change a removed model to `inherit` or an alias such as `sonnet`.",
+    "A removed model isn't rejected at startup; the first request fails. `/status` shows which settings file sets the model. Anthropic doesn't support routing Claude Code to non-Claude models, so a local-model setup came through a gateway or an Anthropic-compatible server; the steps above undo it."
+   ],
+   "icon": "tool-icons/claude-code.svg",
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=claude"
+  }
+ ]
+}

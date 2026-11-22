@@ -12,10 +12,12 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	_ "modernc.org/sqlite" // pure Go: no C compiler needed, cross-compiles anywhere
@@ -70,10 +72,10 @@ func migrateDataDir(legacy, current string) string {
 		return current // nothing to migrate
 	}
 	if err := os.Rename(legacy, current); err != nil {
-		log.Printf("data dir: couldn't move %s → %s (%v); still using the old folder", legacy, current, err)
+		log.Printf("data dir: couldn't move %s to %s (%v), still using the old folder", legacy, current, err)
 		return legacy
 	}
-	log.Printf("data dir: moved %s → %s", legacy, current)
+	log.Printf("data dir: moved %s to %s", legacy, current)
 	return current
 }
 
@@ -88,22 +90,77 @@ type Model struct {
 	Notes     string    `json:"notes"`
 	Category  string    `json:"category"`
 	Emoji     string    `json:"emoji"`
+	Caps      []string  `json:"caps"`       // vision, thinking, coding, reasoning
 	SeedKey   string    `json:"seed_key"`   // where an imported card came from (read-only)
 	ModelPath string    `json:"model_path"` // its model file, if known (read-only; "host:port:/path" if remote)
+	Maker     string    `json:"maker"`      // who made it (qwen, gemma...): "" = recognise from the name, "none" = no maker
+	Art       string    `json:"art"`        // card art: "" = the maker's logo when known, "emoji" = the emoji
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// modelColumns and scanTargets keep every card query reading the same fields.
+const modelColumns = "id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(caps,''),COALESCE(seed_key,''),COALESCE(model_path,''),COALESCE(maker,''),COALESCE(art,''),created_at,updated_at"
+
+// capsScanner reads the comma-separated caps column into a slice.
+type capsScanner struct{ dst *[]string }
+
+func (c capsScanner) Scan(v interface{}) error {
+	var s string
+	switch x := v.(type) {
+	case string:
+		s = x
+	case []byte:
+		s = string(x)
+	}
+	*c.dst = splitCaps(s)
+	return nil
+}
+
+func (m *Model) scanTargets() []interface{} {
+	return []interface{}{&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, capsScanner{&m.Caps}, &m.SeedKey, &m.ModelPath, &m.Maker, &m.Art, &m.CreatedAt, &m.UpdatedAt}
+}
+
 type ReviewRequest struct {
-	Name     string  `json:"name"`
-	Provider string  `json:"provider"`
-	Quant    string  `json:"quant"`
-	SizeGB   float64 `json:"size_gb"`
-	Rating   int     `json:"rating"`
-	Approved *bool   `json:"approved"`
-	Notes    string  `json:"notes"`
-	Category string  `json:"category"`
-	Emoji    string  `json:"emoji"`
+	Name     string   `json:"name"`
+	Provider string   `json:"provider"`
+	Quant    string   `json:"quant"`
+	SizeGB   float64  `json:"size_gb"`
+	Rating   int      `json:"rating"`
+	Approved *bool    `json:"approved"`
+	Notes    string   `json:"notes"`
+	Category string   `json:"category"`
+	Emoji    string   `json:"emoji"`
+	Caps     []string `json:"caps"`
+	Maker    *string  `json:"maker"` // nil: leave as it is
+	Art      *string  `json:"art"`   // nil: leave as it is
+}
+
+// cleanMaker keeps a maker id to the form makers.js uses (or "none").
+func cleanMaker(p *string) interface{} {
+	if p == nil {
+		return nil
+	}
+	s := strings.ToLower(strings.TrimSpace(*p))
+	if len(s) > 32 {
+		return ""
+	}
+	for _, c := range s {
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') {
+			return ""
+		}
+	}
+	return s
+}
+
+func cleanArt(p *string) interface{} {
+	if p == nil {
+		return nil
+	}
+	if *p == "emoji" {
+		return "emoji"
+	}
+	return ""
 }
 
 func openDB() *sql.DB {
@@ -152,13 +209,15 @@ func openDB() *sql.DB {
 		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	)`)
 	// Migrate: add columns introduced after the first release (no-op if present)
-	for _, col := range []string{"emoji TEXT DEFAULT ''", "seed_key TEXT DEFAULT NULL", "model_path TEXT DEFAULT NULL"} {
+	for _, col := range []string{"emoji TEXT DEFAULT ''", "seed_key TEXT DEFAULT NULL", "model_path TEXT DEFAULT NULL", "caps TEXT DEFAULT NULL", "maker TEXT DEFAULT NULL", "art TEXT DEFAULT NULL"} {
 		if _, err := db.Exec("ALTER TABLE models ADD COLUMN " + col); err != nil && !strings.Contains(err.Error(), "duplicate column") {
 			log.Println("column migration:", err)
 		}
 	}
 	migrateSeedKeys(db)
+	backfillCaps(db)
 	migrateSources(db)
+	migrateHistory(db)
 	// Imported cards you delete are remembered so Import doesn't bring them back.
 	db.Exec(`CREATE TABLE IF NOT EXISTS deleted_imports (key TEXT PRIMARY KEY, name TEXT, deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`)
 
@@ -183,7 +242,7 @@ func handleModels(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case "GET":
-			rows, err := db.Query(`SELECT id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(seed_key,''),COALESCE(model_path,''),created_at,updated_at FROM models ORDER BY created_at DESC`)
+			rows, err := db.Query("SELECT " + modelColumns + ` FROM models ORDER BY created_at DESC`)
 			if err != nil {
 				writeJSON(w, 500, map[string]string{"error": err.Error()})
 				return
@@ -192,7 +251,7 @@ func handleModels(db *sql.DB) http.HandlerFunc {
 			models := []Model{}
 			for rows.Next() {
 				var m Model
-				if err := rows.Scan(&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, &m.SeedKey, &m.ModelPath, &m.CreatedAt, &m.UpdatedAt); err != nil {
+				if err := rows.Scan(m.scanTargets()...); err != nil {
 					log.Println("scan model:", err)
 					continue
 				}
@@ -218,15 +277,17 @@ func handleModels(db *sql.DB) http.HandlerFunc {
 				}
 				approved = &v
 			}
-			res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji) VALUES(?,?,?,?,?,?,?,?,?)`,
-				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji)
+			res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,maker,art) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, joinCaps(req.Caps), cleanMaker(req.Maker), cleanArt(req.Art))
 			if err != nil {
 				writeJSON(w, 500, map[string]string{"error": err.Error()})
 				return
 			}
 			id, _ := res.LastInsertId()
+			logHistory(db, id, req.Name, "added", "")
+			logChanges(db, id, req.Name, nil, 0, req.Approved, req.Rating)
 			var m Model
-			db.QueryRow(`SELECT id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(seed_key,''),COALESCE(model_path,''),created_at,updated_at FROM models WHERE id=?`, id).Scan(&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, &m.SeedKey, &m.ModelPath, &m.CreatedAt, &m.UpdatedAt)
+			db.QueryRow("SELECT "+modelColumns+` FROM models WHERE id=?`, id).Scan(m.scanTargets()...)
 			writeJSON(w, 201, m)
 
 		default:
@@ -248,8 +309,8 @@ func handleModel(db *sql.DB) http.HandlerFunc {
 		switch r.Method {
 		case "GET":
 			var m Model
-			err := db.QueryRow(`SELECT id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(seed_key,''),COALESCE(model_path,''),created_at,updated_at FROM models WHERE id=?`, id).
-				Scan(&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, &m.SeedKey, &m.ModelPath, &m.CreatedAt, &m.UpdatedAt)
+			err := db.QueryRow("SELECT "+modelColumns+` FROM models WHERE id=?`, id).
+				Scan(m.scanTargets()...)
 			if err == sql.ErrNoRows {
 				writeJSON(w, 404, map[string]string{"error": "not found"})
 				return
@@ -270,12 +331,20 @@ func handleModel(db *sql.DB) http.HandlerFunc {
 				}
 				approved = &v
 			}
-			_, err := db.Exec(`UPDATE models SET name=?,provider=?,quant=?,size_gb=?,rating=?,approved=?,notes=?,category=?,emoji=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, id)
+			var before Model
+			if err := db.QueryRow("SELECT "+modelColumns+` FROM models WHERE id=?`, id).Scan(before.scanTargets()...); err == sql.ErrNoRows {
+				writeJSON(w, 404, map[string]string{"error": "not found"})
+				return
+			}
+			_, err := db.Exec(`UPDATE models SET name=?,provider=?,quant=?,size_gb=?,rating=?,approved=?,notes=?,category=?,emoji=?,caps=?,
+				maker=COALESCE(?,maker),art=COALESCE(?,art),updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, joinCaps(req.Caps),
+				cleanMaker(req.Maker), cleanArt(req.Art), id)
 			if err != nil {
 				writeJSON(w, 500, map[string]string{"error": err.Error()})
 				return
 			}
+			logChanges(db, id, req.Name, before.Approved, before.Rating, req.Approved, req.Rating)
 			writeJSON(w, 200, map[string]string{"status": "ok"})
 
 		case "DELETE":
@@ -293,6 +362,7 @@ func handleModel(db *sql.DB) http.HandlerFunc {
 				return
 			}
 			rememberDeleted(db, name, seedKey, modelPath)
+			logHistory(db, id, name, "deleted", "")
 			writeJSON(w, 200, map[string]string{"status": "deleted"})
 
 		default:
@@ -327,19 +397,20 @@ func handleRestore(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	if created.IsZero() {
 		created = time.Now()
 	}
-	res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,seed_key,model_path,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
-		m.Name, m.Provider, m.Quant, m.SizeGB, m.Rating, approved, m.Notes, cleanCategory(m.Category), m.Emoji,
-		nullable(m.SeedKey), nullable(m.ModelPath), created)
+	res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,seed_key,model_path,maker,art,created_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		m.Name, m.Provider, m.Quant, m.SizeGB, m.Rating, approved, m.Notes, cleanCategory(m.Category), m.Emoji, joinCaps(m.Caps),
+		nullable(m.SeedKey), nullable(m.ModelPath), cleanMaker(&m.Maker), cleanArt(&m.Art), created)
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
 	db.Exec(`DELETE FROM deleted_imports WHERE key IN (?, ?)`, "key:"+m.SeedKey, "path:"+m.ModelPath)
 	id, _ := res.LastInsertId()
+	relinkHistory(db, m.ID, id)
 	var out Model
-	db.QueryRow(`SELECT id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(seed_key,''),COALESCE(model_path,''),created_at,updated_at FROM models WHERE id=?`, id).
-		Scan(&out.ID, &out.Name, &out.Provider, &out.Quant, &out.SizeGB, &out.Rating, &out.Approved, &out.Notes, &out.Category, &out.Emoji, &out.SeedKey, &out.ModelPath, &out.CreatedAt, &out.UpdatedAt)
+	db.QueryRow("SELECT "+modelColumns+` FROM models WHERE id=?`, id).
+		Scan(out.scanTargets()...)
 	writeJSON(w, 201, out)
 }
 
@@ -382,19 +453,25 @@ func handleStats(db *sql.DB) http.HandlerFunc {
 }
 
 func main() {
-	noBrowser := flag.Bool("no-browser", false, "don't open a browser window on start (or set NO_BROWSER=1)")
+	noBrowser := flag.Bool("no-browser", false, "don't open a browser (same as NO_BROWSER=1)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
-	appFlag := flag.Bool("app", false, "app mode: quit by itself a few minutes after the last browser tab closes\n(automatic when started from the macOS LLM Deckbuilder.app)")
+	appFlag := flag.Bool("app", false, "quit a few minutes after the last browser tab closes\n(automatic for the macOS app)")
+	useBrowser := flag.Bool("browser", false, "open in your default browser instead of the app's own window\n(same as APP_WINDOW=0)")
+	serve := flag.Bool("serve", false, "run as a server for your network: no window, listens on all\naddresses (unless HOST is set), other devices sign in with the access key")
+	asService := flag.Bool("service", false, "how an installed service starts it (--serve, in the background)")
+	installSvc := flag.Bool("install-service", false, "keep it running in the background, reachable from your network,\nstarting when you log in (no sudo)")
+	uninstallSvc := flag.Bool("uninstall-service", false, "remove that service (keeps your cards)")
 	var install, uninstall *bool
 	if runtime.GOOS == "linux" {
-		install = flag.Bool("install", false, "add LLM Deckbuilder to your app menu (copies it to ~/.local/bin)")
-		uninstall = flag.Bool("uninstall", false, "remove it from your app menu again (your cards are kept)")
+		install = flag.Bool("install", false, "add to your app menu (copies the program to ~/.local/bin)")
+		uninstall = flag.Bool("uninstall", false, "remove from your app menu (keeps your cards)")
 	}
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "LLM Deckbuilder %s — rate your local LLMs like trading cards\n\n", version)
+		fmt.Fprintf(flag.CommandLine.Output(), "LLM Deckbuilder %s: rate your LLMs like trading cards\n\n", version)
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags]\n\nFlags:\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
-		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), DB_DIR, OLLAMA_URL, LMSTUDIO_URL,\nOPENAI_ENDPOINTS, MODEL_DIRS, GGUF_SCAN, SEED_INI — see the README.")
+		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, DB_DIR, OLLAMA_URL, LMSTUDIO_URL,\nOPENAI_ENDPOINTS, MODEL_DIRS, GGUF_SCAN, SEED_INI. The README explains each.")
+		fmt.Fprintln(flag.CommandLine.Output(), "\nFree, open-source software (GPLv3), provided as is, without warranty of any kind.\nYou use it at your own risk; its author, Avik Nandy, and Harbinger Industries\nare not liable for any damage or loss that results.")
 	}
 	flag.Parse()
 	if *showVersion {
@@ -412,13 +489,31 @@ func main() {
 		}
 		return
 	}
-	appMode := *appFlag || inAppBundle()
+	if *installSvc || *uninstallSvc {
+		do := installService
+		if *uninstallSvc {
+			do = uninstallService
+		}
+		if err := do(); err != nil {
+			fmt.Fprintln(os.Stderr, "✗", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if *asService {
+		*serve = true
+		backgroundService()
+	}
+	appMode := (*appFlag || inAppBundle()) && !*serve
 
 	// Local-only by default. Docker sets HOST=0.0.0.0 inside the container
 	// (compose still publishes the port on 127.0.0.1 only).
 	host := os.Getenv("HOST")
 	if host == "" {
 		host = "127.0.0.1"
+		if *serve {
+			host = "0.0.0.0"
+		}
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -429,7 +524,9 @@ func main() {
 		publicPort = port
 	}
 	url := "http://localhost:" + publicPort
-	openUI := shouldOpenBrowser(*noBrowser)
+	openUI := shouldOpenBrowser(*noBrowser) && !*serve
+	appURL, useWindow = url, !*useBrowser && os.Getenv("APP_WINDOW") != "0"
+	serving = *serve
 
 	// Claim the port before touching the database. If it's taken by another
 	// copy of this app (e.g. launched twice), just show that one.
@@ -437,9 +534,14 @@ func main() {
 	if err != nil {
 		if running, ok := runningVersion("http://127.0.0.1:" + port); ok {
 			if running == version {
-				fmt.Printf("🎴 LLM Deckbuilder is already running — %s\n", url)
+				fmt.Printf("LLM Deckbuilder is already running at %s\n", url)
+				base := "http://127.0.0.1:" + port
 				if openUI {
-					openBrowser(url)
+					if runningServes(base) { // the service: open a window from here, it has none
+						openWindowFor(url)
+					} else if !askRunningToShow(base) {
+						openBrowser(url)
+					}
 				}
 				return
 			}
@@ -453,20 +555,38 @@ func main() {
 				next = strconv.Itoa(n + 1)
 			}
 			fmt.Fprintf(os.Stderr, "⚠  %s is already running on port %s, so this copy (%s) didn't start.\n", who, port, version)
-			fmt.Fprintf(os.Stderr, "   Quit it first (Ctrl+C in its terminal, or: pkill -f llm-deckbuilder), then run this again —\n")
-			fmt.Fprintf(os.Stderr, "   or run both side by side:  PORT=%s %s\n", next, os.Args[0])
+			fmt.Fprintf(os.Stderr, "   Quit it (Ctrl+C in its terminal, or pkill -f llm-deckbuilder) and try again,\n")
+			fmt.Fprintf(os.Stderr, "   or run both at once:  PORT=%s %s\n", next, os.Args[0])
 			os.Exit(1)
 		}
-		log.Fatalf("can't listen on %s:%s (%v) — is something else using it? Try PORT=9877", host, port, err)
+		log.Fatalf("can't listen on %s:%s (%v). Is something else using it? Try PORT=9877", host, port, err)
 	}
 
 	db := openDB()
+	setupAccess(host, defaultDataDir())
+	if !isLoopbackHost(host) {
+		networkURLs = []string{}
+		if _, err := os.Stat("/.dockerenv"); err != nil { // in Docker, the published port is what counts
+			networkURLs = lanURLs(publicPort)
+		} else {
+			runMode = "docker"
+		}
+		if runMode == "" && *asService {
+			runMode = "service"
+		} else if runMode == "" && *serve {
+			runMode = "serve"
+		}
+	}
 	defer db.Close()
 	// Go's built-in table lacks web fonts; serve the bundled ones correctly.
 	mime.AddExtensionType(".woff2", "font/woff2")
+	mime.AddExtensionType(".webmanifest", "application/manifest+json")
 	static, _ := fs.Sub(staticFiles, "static")
 	http.Handle("/api/", handleMiddleware(db))
 	http.HandleFunc("/api/alive", handleAlive)
+	http.HandleFunc("/api/events", handleEvents)
+	http.HandleFunc("/api/login", handleLogin)
+	http.HandleFunc("/api/network", handleNetwork)
 	files := http.FileServer(http.FS(static))
 	http.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Always revalidate, so a browser never shows a previous version's page.
@@ -475,21 +595,45 @@ func main() {
 	}))
 
 	seedIfEmpty(db) // first run: import local models before the page loads
-	fmt.Printf("🎴 LLM Deckbuilder %s — %s\n", version, url)
-	if openUI {
-		go func() {
-			if err := openBrowser(url); err != nil {
-				log.Printf("couldn't open a browser (%v) — open %s yourself", err, url)
-			}
-		}()
-		if appMode {
-			fmt.Println("   Opening your browser… (quits by itself a few minutes after you close the last tab)")
+	quit := func() {
+		closeAppWindow()
+		db.Close()
+		os.Exit(0)
+	}
+	quitApp = quit
+	go func() { // Ctrl+C or a shutdown: close the app window too
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+		<-sig
+		quit()
+	}()
+	fmt.Printf("LLM Deckbuilder %s at %s\n", version, url)
+	if networkURLs != nil {
+		if len(networkURLs) > 0 {
+			fmt.Println("   Other devices: " + strings.Join(networkURLs, "  "))
 		} else {
-			fmt.Println("   Opening your browser… (Ctrl+C here to quit)")
+			fmt.Println("   Other devices: this machine's address, on the port you published")
+		}
+		if accessKey != "" {
+			fmt.Println("   Access key:    " + accessKey + "  (other devices ask for it once; saved in the data folder)")
+			if _, err := os.Stat("/.dockerenv"); err == nil {
+				fmt.Println("   Read it again any time:  docker compose exec llm-reviewer cat /data/access-key")
+			}
+		}
+	}
+	if openUI {
+		go showApp(true)
+		switch {
+		case useWindow && findAppBrowser() != nil:
+			fmt.Println("   Opening the app window. Close it to quit (or press Ctrl+C here).")
+		case appMode:
+			fmt.Println("   Opening your browser. Quits a few minutes after you close the last tab.")
+		default:
+			fmt.Println("   Opening your browser. Press Ctrl+C here to quit.")
 		}
 	}
 	if appMode {
-		go quitWhenIdle(func() { db.Close() })
+		go quitWhenIdle(func() { closeAppWindow(); db.Close() })
 	}
 	log.Fatal(http.Serve(ln, secure(http.DefaultServeMux)))
 }
@@ -517,9 +661,16 @@ func handleMiddleware(db *sql.DB) http.Handler {
 		} else if path == "/api/sources" || strings.HasPrefix(path, "/api/sources/") {
 			handleSources(db)(w, r)
 		} else if path == "/api/version" {
-			writeJSON(w, 200, map[string]string{"app": "llm-deckbuilder", "version": version})
+			// window: this page is in the app window, so outside links go through /api/open
+			writeJSON(w, 200, map[string]interface{}{"app": "llm-deckbuilder", "version": version, "window": windowOpen.Load() && localRequest(r), "boot": bootID})
+		} else if path == "/api/open" {
+			handleOpen(w, r)
+		} else if path == "/api/show" {
+			handleShow(w, r)
 		} else if path == "/api/stats" {
 			handleStats(db)(w, r)
+		} else if path == "/api/history" {
+			handleHistory(db)(w, r)
 		} else {
 			writeJSON(w, 404, map[string]string{"error": "not found"})
 		}

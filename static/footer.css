@@ -34,3 +34,13 @@
   .site-footer { flex-direction: column-reverse; justify-content: center; text-align: center; gap: 12px; }
   .footer-text { justify-content: center; }
 }
+
+/* Ko-fi, beside the Made by Harbinger badge and sized to match it */
+.footer-badges { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.site-footer a.kofi {
+  display: inline-flex; align-items: center; gap: 0.45em; height: 32px; padding: 0 12px; border: none; border-radius: 8px;
+  background: #ff5e5b; color: #fff; font: 700 12px/1 'Inter', sans-serif; letter-spacing: 0.01em; white-space: nowrap;
+  transition: transform 0.2s ease, filter 0.2s ease, background 0.2s ease;
+}
+.site-footer a.kofi svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+.site-footer a.kofi:hover { border: none; color: #fff; background: #f04c49; transform: translateY(-1px); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3)); }

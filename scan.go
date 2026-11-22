@@ -91,7 +91,7 @@ func scanSubnets() ([]*net.IPNet, error) {
 		return out, nil
 	}
 	if inDocker() {
-		return nil, fmt.Errorf("inside Docker the app can't see your network — set SCAN_SUBNETS (e.g. 192.168.1.0/24), or add servers by address")
+		return nil, fmt.Errorf("inside Docker the app can't see your network. Set SCAN_SUBNETS (e.g. 192.168.1.0/24), or add servers by address")
 	}
 	ifaces, err := net.Interfaces()
 	if err != nil {
@@ -132,7 +132,7 @@ func scanSubnets() ([]*net.IPNet, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("no private network found to scan — add servers by address instead")
+		return nil, fmt.Errorf("no private network found to scan. Add servers by address instead")
 	}
 	return out, nil
 }

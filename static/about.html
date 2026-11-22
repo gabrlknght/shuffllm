@@ -7,6 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <script>
   (function () {
     var t = null;
@@ -29,32 +30,55 @@
   </div>
 
   <h1 data-i18n="about.title">About</h1>
-  <p class="lede" data-i18n="about.lede">LLM Deckbuilder turns the language models on your machine into a deck of cards you can swipe, rate and sort.</p>
+  <p class="lede" data-i18n="about.lede">LLM Deckbuilder turns the language models on your machine into a deck of cards you swipe, rate and sort.</p>
 
   <div class="summary">
-    <p data-i18n="about.summary">LLM Deckbuilder runs on your own computer. Your deck stays in a file on that computer. There are no accounts, no tracking and no analytics, and the app never sends your models, notes, ratings or keys to Harbinger Industries or anyone else.</p>
+    <p data-i18n="about.summary">It runs on your computer and keeps your deck in a file there. There are no accounts, tracking or analytics. Your models, notes, ratings and keys never go to Harbinger Industries or anyone else.</p>
   </div>
 
   <h2 data-i18n="about.whyTitle">Why this app was made</h2>
-  <p data-i18n="about.why1">New benchmarks arrive every week: leaderboards, indices and charts where models trade places by a fraction of a point. They measure a great deal, but they can't tell you which models feel right for the work you do, on the machine you have.</p>
-  <p data-i18n-html="about.why2"><strong>LLM Deckbuilder takes a simpler, hands-on approach. It gathers the models you already run into a deck of cards, and you judge them the way you'd judge any tool: by using them. Keep the ones that earn a place, drop the ones that don't, and leave yourself a note about why.</strong></p>
-  <p data-i18n="about.why3">It isn't a benchmark and doesn't try to be. There are no scores to chase and no charts to decode — just a light, fun way to find the models you enjoy using and the ones that run well on your system.</p>
+  <p data-i18n="about.why1">New benchmarks arrive every week, and models trade places by fractions of a point. None of them can tell you which models suit your work on your hardware.</p>
+  <p data-i18n-html="about.why2"><strong>LLM Deckbuilder takes a simpler, hands-on approach. It turns the models you already have into a deck of cards, and you judge them by using them. Keep the ones that earn a place, drop the rest, and note why.</strong></p>
+  <p data-i18n-html="about.why4"><strong>It keeps your setup tidy, too.</strong> Models pile up over time: one pulled into Ollama to try, a GGUF for llama.cpp, a copy in LM Studio, each wired into a coding tool or two. Your own verdicts are the best guide to what deserves the disk space. Every keep and drop you make feeds the cleanup instructions, which cover every runtime, folder and coding tool where a model lives. Your homelab stays lean as your collection grows, and it stays your decision.</p>
+  <p data-i18n="about.why3">It isn't a benchmark. It's a quick, fun way to find the models you like and the ones your machine runs well.</p>
 
-  <h2 data-i18n="about.auditTitle">Audit your setup afterwards</h2>
-  <p data-i18n-html="about.audit">Once you've been through your deck, <strong>✦ Instructions</strong> turns your verdicts into a prompt for the AI assistant of your choice. It lists every model you dropped, where it came from and how to remove it, marks the ones you kept as off-limits, and tells the assistant to check before it changes anything. An afternoon of rating ends with a deliberate clean-up of your local setup, instead of a disk full of models you no longer use.</p>
+  <h2 data-i18n="about.auditTitle">Clean up afterwards</h2>
+  <p data-i18n-html="about.audit">When you're done, <strong>✦ Instructions</strong> writes a prompt for your AI assistant. It gives removal steps for each model you dropped, protects the ones you kept, and tells the assistant to check before it changes anything. You end up with a tidy setup instead of a disk full of models you never use.</p>
 
-  <h2 data-i18n="about.whatTitle">What the app is</h2>
-  <p data-i18n-html="about.what1">A small program that runs a web server on your machine and shows its interface in your browser. By default it only listens on <code>127.0.0.1</code> (port 9876), so other devices can't reach it. It finds models from Ollama, LM Studio, llama.cpp, <code>.gguf</code> files on disk and servers elsewhere on your network, and everything it needs, fonts included, is built in.</p>
-  <p data-i18n-html="about.what2">For exactly what it reads, stores and never sends, see <a href="privacy.html">Privacy &amp; terms</a>.</p>
+  <h2 data-i18n="about.shareTitle">Share your deck</h2>
+  <p data-i18n-html="about.share"><strong>⤴ Share</strong> turns your leaderboard, a deck you pick, or a single card into an image sized for a phone, a square post or a desktop, or into a plain or Markdown list. It's drawn on your computer. Branding is optional and can be made small or turned off. Notes stay out unless you add them.</p>
+
+  <h2 data-i18n="about.soundsTitle">Sound effects</h2>
+  <p data-i18n-html="about.sounds">The sounds come from Pixabay and are used under the <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a>. They aren't covered by the app's GPL license. Thanks to their creators. Mute them with the speaker button in the header.</p>
+  <ul class="credits">
+    <li><span class="credit-use" data-i18n="sound.forLike">Keep</span> <a href="https://pixabay.com/sound-effects/film-special-effects-sample-confirm-success04-kofi-by-miraclei-360152/" target="_blank" rel="noopener">Sample confirm success 04</a> · <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">MiraclEI</a> · Pixabay</li>
+    <li><span class="credit-use" data-i18n="sound.forNope">Drop</span> <a href="https://pixabay.com/sound-effects/film-special-effects-sample-error-fail03-kofi-by-miraclei-360130/" target="_blank" rel="noopener">Sample error fail 03</a> · <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">MiraclEI</a> · Pixabay</li>
+    <li><span class="credit-use" data-i18n="sound.forAdd">New card</span> <a href="https://pixabay.com/sound-effects/film-special-effects-new-notification-3-398649/" target="_blank" rel="noopener">New notification 3</a> · <a href="https://pixabay.com/users/dragon-studio-38165424/" target="_blank" rel="noopener">DRAGON-STUDIO</a> · Pixabay</li>
+    <li><span class="credit-use" data-i18n="sound.forTrash">Delete</span> <a href="https://pixabay.com/sound-effects/film-special-effects-bamboo-whoosh-429156/" target="_blank" rel="noopener">Bamboo whoosh</a> · <a href="https://pixabay.com/users/denielcz-50993549/" target="_blank" rel="noopener">denielcz</a> · Pixabay</li>
+  </ul>
+  <p class="credits-thanks" data-i18n-html="about.soundsThanks">Most of these sounds are by <strong>MiraclEI</strong>. Thank you! Find more of their work at <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">pixabay.com/users/miraclei-45186201</a>.</p>
+
+  <h2 data-i18n="about.makersTitle">Maker logos</h2>
+  <p data-i18n-html="about.makers">The maker logos come from <a href="https://github.com/lobehub/lobe-icons" target="_blank" rel="noopener">LobeHub Icons</a> and are used under the MIT License. They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them.</p>
+
+  <h2 data-i18n="about.warrantyTitle">No warranty</h2>
+  <p data-i18n="about.warranty">LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</p>
+
+  <h2 data-i18n="about.whatTitle">What it is</h2>
+  <p data-i18n-html="about.what1">A small program that runs a private web server on your machine and opens the app in its own window. It uses your default browser (Chrome, Edge, Brave, Firefox, Zen and others) with a separate profile, or opens a tab if your browser can't make a window. It listens only on <code>127.0.0.1</code>, port 9876, so other devices can't reach it. Everything it needs, fonts included, is built in.</p>
+  <p data-i18n-html="about.what2"><a href="privacy.html">Privacy &amp; terms</a> lists exactly what it reads, stores and never sends.</p>
 </main>
 <footer class="site-footer">
   <div class="footer-text">
-    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <abbr title="All rights reserved" data-i18n-attr="title:footer.arr">ARR</abbr></span></span>
+    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/llm-deckbuilder/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
     <span class="footer-links"><a href="./" data-i18n="footer.home">LLM Deckbuilder</a><a href="privacy.html" data-i18n="footer.privacy">Privacy &amp; terms</a><a href="https://github.com/gabrlknght/llm-deckbuilder" target="_blank" rel="noopener">GitHub</a><select class="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
   </div>
+  <div class="footer-badges">
+    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support LLM Deckbuilder on Ko-fi, thank you!" aria-label="Please support LLM Deckbuilder on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
   <a class="made-by" href="https://harbinger-industries.net" target="_blank" rel="noopener" title="Harbinger Industries">
     <img src="badges/made-by-harbinger-black.svg" alt="Made by Harbinger" width="115" height="32">
   </a>
+  </div>
 </footer>
 </body>
 </html>

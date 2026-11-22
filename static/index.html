@@ -7,6 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#10141b">
 <script>
   // Theme before first paint: saved choice, else the system setting.
@@ -20,6 +21,8 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="i18n.js"></script>
 <script src="alive.js"></script>
+<script src="sound.js"></script>
+<script src="makers.js"></script>
 <link rel="stylesheet" href="footer.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -303,9 +306,24 @@ body {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 5rem;
+  font-size: 6.25rem; /* 25% up from 5rem */
   line-height: 1;
+  /* lifts the emoji off the art: a soft cast shadow plus a tight contact one */
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
 }
+:root[data-theme="light"] .card-art .model-emoji { filter: drop-shadow(0 10px 14px rgba(15, 30, 50, 0.28)) drop-shadow(0 2px 3px rgba(15, 30, 50, 0.22)); }
+/* The maker's logo as the card art: on a white disc, so every brand's colours
+   read on kept-green, dropped-red and the category gradients alike. */
+.card-art .model-logo {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #eef1f5);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42), 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+:root[data-theme="light"] .card-art .model-logo { box-shadow: 0 10px 20px rgba(15, 30, 50, 0.25), 0 2px 4px rgba(15, 30, 50, 0.2), inset 0 0 0 1px rgba(15, 30, 50, 0.08); }
+.card-art .model-logo img { width: 62%; height: 62%; display: block; pointer-events: none; user-select: none; }
+.maker-disc { display: inline-grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+.maker-disc img { width: 66%; height: 66%; display: block; pointer-events: none; }
 
 /* Swipe overlays */
 .swipe-overlay {
@@ -366,12 +384,26 @@ body {
   white-space: nowrap;
 }
 
+/* Quant/size badges with capability icons underneath, top right of the info area */
+.meta-col { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; flex-shrink: 0; }
+.cap-icons { display: flex; gap: 4px; }
+.cap-icon {
+  --c: 200; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
+  color: hsl(var(--c) 75% 62%); background: hsl(var(--c) 70% 50% / 0.14); border: 1px solid hsl(var(--c) 70% 55% / 0.35);
+}
+:root[data-theme="light"] .cap-icon { color: hsl(var(--c) 70% 32%); background: hsl(var(--c) 70% 45% / 0.12); border-color: hsl(var(--c) 60% 40% / 0.35); }
+.cap-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cap-icon svg .fill, .cap-toggle svg .fill { fill: currentColor; stroke: none; }
+.cap-vision { --c: 190; } .cap-thinking { --c: 275; } .cap-coding { --c: 150; } .cap-reasoning { --c: 38; }
+
 .model-provider {
   font-size: 0.8rem;
   color: var(--accent);
   margin-bottom: 0.75rem;
   font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.model-provider .maker-name { color: var(--text); }
 
 /* Stars */
 .stars {
@@ -558,6 +590,134 @@ body {
 .star-picker .star { color: var(--star-empty); transition: color 0.15s; }
 .star-picker .star.active { color: var(--gold); }
 
+/* Edit icon: shows on the card under the pointer or with keyboard focus */
+.card-edit {
+  position: absolute; top: 10px; right: 10px; z-index: 6;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 1rem; line-height: 1; color: #fff; cursor: pointer;
+  background: rgba(10, 14, 20, 0.5); border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  opacity: 0; transform: scale(0.6) rotate(-25deg); pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3), background 0.15s;
+}
+.card-edit:hover { background: var(--accent); border-color: transparent; }
+.top-card:hover .card-edit, .top-card:focus-visible .card-edit,
+.deck-grid .model-card:hover .card-edit, .deck-grid .model-card:focus-visible .card-edit,
+.flow-card.center:hover .card-edit {
+  opacity: 1; transform: none; pointer-events: auto;
+}
+@media (hover: none) {
+  .top-card .card-edit, .deck-grid .model-card .card-edit, .flow-card.center .card-edit { opacity: 1; transform: none; pointer-events: auto; }
+}
+.dragging .card-edit, .flip-face .card-edit, .stack-bg .card-edit { opacity: 0 !important; }
+
+/* The flip: a copy of the card flies to the centre, the form is its back */
+.flip-fly { position: fixed; z-index: 150; pointer-events: none; transform-origin: center; border-radius: var(--r-lg); will-change: transform; box-shadow: 0 30px 70px rgba(0,0,0,0.4); }
+/* During the turn the form shows the card's back; its contents wait for the quick fade */
+.edit-sheet.flip-content-hidden > :not(.sheet-back) { opacity: 0; }
+.edit-sheet.flip-back-shown > .sheet-back { opacity: 1; }
+.flip-fly .flip-face {
+  position: absolute !important; left: 0 !important; top: 0 !important; margin: 0 !important;
+  transform-origin: top left !important; animation: none !important; transition: none !important;
+  filter: none !important; opacity: 1 !important; backface-visibility: hidden;
+}
+.flip-hidden { visibility: hidden !important; }
+.edit-sheet { position: relative; transform-origin: center; will-change: transform; }
+.sheet-back { /* the card's back, seen while it turns; dissolves into the form */
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+  display: grid; place-items: center; border-radius: inherit;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 14px),
+    linear-gradient(150deg, var(--art-a), var(--art-b));
+}
+.sheet-back img { width: 46%; max-width: 170px; opacity: 0.9; filter: drop-shadow(0 8px 24px rgba(0,0,0,0.4)); }
+.edit-sheet::before { /* the card's colours along the top edge of its back */
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px;
+  background: linear-gradient(90deg, var(--art-a), var(--art-b)); border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+/* Capabilities in the form: toggle buttons with the same icons */
+/* Each capability takes the width its label needs; long words (Razonamiento, Raisonnement) wrap to a second row */
+.cap-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.cap-picker .cap-toggle { flex: 1 1 auto; }
+.cap-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.5rem 0.3rem;
+  border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text-dim);
+  font: inherit; font-size: 0.78rem; cursor: pointer; white-space: nowrap; transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.cap-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.cap-toggle:hover { color: var(--text); }
+.cap-toggle[aria-pressed="true"] { color: hsl(var(--c) 75% 62%); border-color: hsl(var(--c) 70% 55% / 0.6); background: hsl(var(--c) 70% 50% / 0.14); font-weight: 600; }
+:root[data-theme="light"] .cap-toggle[aria-pressed="true"] { color: hsl(var(--c) 70% 30%); }
+.cap-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 420px) { .cap-picker .cap-toggle { flex-basis: calc(50% - 3px); } }
+
+/* Review status: three-way switch */
+.status-picker { display: flex; gap: 0; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; }
+.status-picker button {
+  flex: 1 1 0; min-width: 0; padding: 0.5rem 0.4rem; border: 0; border-right: 1px solid var(--border); background: var(--bg);
+  color: var(--text-dim); font: inherit; font-size: 0.85rem; line-height: 1.2; cursor: pointer; overflow-wrap: anywhere;
+}
+.status-picker button:last-child { border-right: 0; }
+.status-picker button:hover { color: var(--text); }
+.status-picker button[aria-checked="true"] { color: var(--bg); font-weight: 600; }
+.status-picker .st-unseen[aria-checked="true"] { background: var(--gold); }
+:root[data-theme="light"] .status-picker button[aria-checked="true"] { color: #fff; }
+.status-picker .st-kept[aria-checked="true"] { background: var(--green); }
+.status-picker .st-dropped[aria-checked="true"] { background: var(--red); }
+.status-picker button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+/* Maker: logo preview + picker; card art: logo or emoji */
+.maker-row { display: flex; gap: 0.5rem; align-items: center; }
+.maker-row select { flex: 1; min-width: 0; }
+.maker-preview { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--border); font-size: 1.2rem; }
+.maker-preview img { width: 66%; height: 66%; }
+.art-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; }
+.art-label { flex: none; font-size: 0.78rem; color: var(--text-dim); }
+.art-picker { flex: 1; }
+.art-picker button[aria-checked="true"] { background: var(--accent); }
+.art-picker button:disabled { opacity: 0.45; cursor: default; }
+/* Battle record: every keep, drop and re-rating, newest first */
+.rec-summary { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; font-size: 0.78rem; color: var(--text-dim); }
+.rec-summary b { color: var(--text); font-weight: 700; }
+.rec-list { list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); }
+.rec-list li { display: flex; align-items: baseline; gap: 10px; padding: 6px 10px; font-size: 0.82rem; border-bottom: 1px solid var(--border); }
+.rec-list li:last-child { border-bottom: 0; }
+.rec-when { flex: none; min-width: 5.5em; color: var(--text-dim); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.rec-what { min-width: 0; overflow-wrap: anywhere; }
+.rec-what .first { color: var(--text-dim); font-size: 0.74rem; }
+.rec-k-kept .rec-what::before { content: '✓ '; color: var(--green); font-weight: 700; }
+.rec-k-dropped .rec-what::before { content: '✕ '; color: var(--red); font-weight: 700; }
+.rec-k-cleared .rec-what::before { content: '⏳ '; }
+.rec-k-rated .rec-what::before { content: '★ '; color: var(--gold); }
+.rec-k-added .rec-what::before { content: '＋ '; color: var(--accent); }
+.rec-k-deleted .rec-what::before { content: '🗑 '; }
+
+/* Emoji: current pick + free text, and a built-in picker */
+.emoji-row { display: flex; gap: 0.5rem; align-items: stretch; }
+.emoji-current {
+  flex: none; width: 48px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--bg);
+  font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 0;
+}
+.emoji-current:hover, .emoji-current[aria-expanded="true"] { border-color: var(--accent); }
+.emoji-current:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.emoji-row input { flex: 1; min-width: 0; }
+.emoji-panel {
+  margin-top: 0.5rem; max-height: 220px; overflow-y: auto; border: 1px solid var(--border);
+  border-radius: var(--r-sm); background: var(--bg); padding: 0.35rem 0.5rem 0.5rem;
+}
+.emoji-group-title {
+  font-size: 0.7rem; color: var(--text-dim); margin: 0.45rem 0 0.2rem; position: sticky; top: -0.35rem;
+  background: var(--bg); padding: 0.15rem 0;
+}
+.emoji-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
+.emoji-group button {
+  height: 36px; border: 0; border-radius: 8px; background: none; font-size: 1.35rem; line-height: 1; cursor: pointer; padding: 0;
+}
+.emoji-group button:hover { background: rgba(127,127,127,0.15); }
+.emoji-group button[aria-selected="true"] { background: var(--accent-glow); box-shadow: inset 0 0 0 2px var(--accent); }
+.emoji-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
 .modal-actions {
   display: flex;
   gap: 0.75rem;
@@ -569,6 +729,8 @@ body {
 .btn.danger.armed { background: var(--red); color: #fff; border-color: var(--red); }
 .action-btn.edit { width: 48px; height: 48px; font-size: 1.3rem; align-self: center; color: var(--text-dim); }
 .action-btn.edit:hover { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); color: var(--text); }
+.action-btn.random-btn { font-size: 1.25rem; }
+.action-btn.random-btn:disabled { opacity: 0.4; cursor: default; transform: none; box-shadow: none; }
 
 /* ── Deck View (all cards) ── */
 .deck-grid {
@@ -594,16 +756,23 @@ body {
 /* ── Card size slider ── */
 :root { --card-zoom: 1; }
 /* ── Flow view: browse the whole deck, centered card faces you ── */
+/* The stage follows the card size: one zoom (--flow-zoom) scales the cards
+   and the stage height, and the perspective centres on the middle card, so
+   the controls sit the same distance below the cards at every size. 520px
+   is the card's top margin, its height and the visible part of its
+   reflection at 100%. */
 .flow {
+  --flow-zoom: var(--card-zoom);
   position: relative;
-  height: 560px;
+  height: calc(520px * var(--flow-zoom));
   perspective: 1100px;
+  perspective-origin: 50% calc(230px * var(--flow-zoom));
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
   outline: none;
 }
-.flow-track { position: absolute; inset: 0; zoom: var(--card-zoom); transform-style: preserve-3d; }
+.flow-track { position: absolute; inset: 0; zoom: var(--flow-zoom); transform-style: preserve-3d; }
 .flow-card {
   position: absolute;
   left: 50%; top: 30px;
@@ -639,8 +808,7 @@ body {
 @media (max-width: 767px) and (orientation: portrait) {
   .size-control { display: none; }
   .card-stack { zoom: 1; width: calc(100vw - 32px); }
-  .flow { height: 480px; }
-  .flow-track { zoom: 0.8; }
+  .flow { --flow-zoom: 0.8; }
   .deck-grid { grid-template-columns: 1fr; padding: 1rem 16px; }
   .deck-grid .model-card { zoom: 1; }
 }
@@ -648,8 +816,7 @@ body {
 @media (orientation: landscape) and (max-height: 500px) {
   .size-control { display: none; }
   .card-stack { zoom: 0.72; }
-  .flow { height: 400px; }
-  .flow-track { zoom: 0.62; }
+  .flow { --flow-zoom: 0.62; }
   .deck-grid { grid-template-columns: repeat(2, 1fr); padding: 1rem 16px; }
   .deck-grid .model-card { zoom: 1; }
 }
@@ -675,6 +842,7 @@ body {
 
 /* ── Responsive ── */
 @media (max-width: 500px) {
+  .action-row { gap: 0.55rem; padding: 1.25rem 0.5rem; } /* six buttons fit a 360px phone */
   .card-stack { height: 420px; }
   .card-art { height: 150px; }
   .action-btn { width: 56px; height: 56px; font-size: 1.5rem; }
@@ -709,7 +877,9 @@ body {
 .hud-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; position: relative; z-index: 60; }
 
 /* Brand */
-.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; min-width: 0; }
+/* The brand gives way first: it takes the room the actions leave, and its tagline shortens with an ellipsis */
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; min-width: 0; flex: 1 1 0; }
+.brand > span { min-width: 0; }
 .brand-mark { width: 54px; height: 54px; flex: none; filter: drop-shadow(0 5px 12px rgba(0,0,0,0.3)); }
 .brand-name {
   display: block;
@@ -718,7 +888,7 @@ body {
   color: var(--text);
   white-space: nowrap;
 }
-.brand-tag { display: block; font-size: 0.78rem; color: var(--text-dim); margin-top: 2px; white-space: nowrap; }
+.brand-tag { display: block; font-size: 0.78rem; color: var(--text-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Actions */
 .hud-actions { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -845,6 +1015,9 @@ kbd.search-key {
 /* ── Mid widths: toolbar wraps to two lines; scoreboard stacks its counts beside it ── */
 @media (max-width: 1179px) {
   .hud-bar { flex-wrap: wrap; }
+  .hud-bar .view-toggle { flex: 1 1 auto; }
+  .hud-bar .view-toggle button { flex: 1; }
+  .hud-bar .size-control { margin-left: auto; }
   .search-box { order: -1; flex-basis: 100%; }
   .hud-bar .filter-tabs { flex: 1 1 auto; }
   .hud-bar .filter-tabs button { flex: 1; }
@@ -852,6 +1025,25 @@ kbd.search-key {
   .sb-cell { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 8px; }
   .sb-label { font-size: 0.72rem; }
 }
+
+/* ── Fit to the language: the script below adds these when the labels don't fit ──
+   fit-dot    the "Server active" badge shrinks to its dot
+   fit-icons  action buttons beside the brand become icon-only
+   fit-views  the view buttons drop their labels
+   fit-wrap   the toolbar takes two lines (as at 1179px and below)  */
+.hud.fit-icons .hud-actions .btn .lbl, .hud.fit-views .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hud.fit-icons .hud-actions .btn { padding: 0; width: 32px; height: 32px; justify-content: center; }
+.hud.fit-views .view-toggle button { padding: 0.42rem 0.62rem; }
+.hud.fit-wrap .hud-bar { flex-wrap: wrap; }
+.hud.fit-wrap .hud-bar .view-toggle { flex: 1 1 auto; }
+.hud.fit-wrap .hud-bar .view-toggle button { flex: 1; }
+.hud.fit-wrap .hud-bar .size-control { margin-left: auto; }
+.hud.fit-wrap .search-box { order: -1; flex-basis: 100%; }
+.hud.fit-wrap .hud-bar .filter-tabs { flex: 1 1 auto; }
+.hud.fit-wrap .hud-bar .filter-tabs button { flex: 1; }
+.hud.fit-wrap .scoreboard { flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; padding: 8px 12px 12px; }
+.hud.fit-wrap .sb-cell { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 8px; }
+.hud.fit-wrap .sb-label { font-size: 0.72rem; }
 
 /* ── Phone, portrait: scoreboard, then search + views, then filters (3 lines) ── */
 @media (max-width: 767px) and (orientation: portrait) {
@@ -861,9 +1053,14 @@ kbd.search-key {
   .brand-mark { width: 34px; height: 34px; }
   .brand-name { font-size: 0.74rem; letter-spacing: 0; }
   .brand-tag { display: none; }
-  .hud-actions { gap: 3px; }
-  .hud-actions .btn { padding: 0; width: 31px; height: 31px; justify-content: center; }
-  .hud-actions .dial { width: 31px; height: 31px; }
+  /* Ten controls share one row: each takes an equal share, up to 34px */
+  .hud-actions { gap: 3px; width: 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .hud-actions > * { flex: 1 1 0; min-width: 0; max-width: 34px; }
+  .hud-actions .btn { padding: 0; width: auto; height: 31px; justify-content: center; }
+  .hud-actions .dial { width: auto; height: 31px; aspect-ratio: 1; }
+  .hud-actions .lang-wrap > .btn { width: 100%; }
+  .hud-actions .btn.lang-btn { width: 100% !important; padding: 0 !important; }
+  .hud-actions .lang-code { display: none; }
   .hud-actions .btn .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hud-row { position: static; grid-template-columns: 1fr; gap: 8px; }
   .scoreboard { flex-direction: row; justify-content: space-evenly; padding: 6px 8px 10px; }
@@ -876,7 +1073,18 @@ kbd.search-key {
   .hud-bar .filter-tabs { order: 2; flex: 1 1 100%; }
   .seg button { padding: 0.48rem 0.45rem; font-size: 0.78rem; }
   kbd.search-key { display: none; }
+  /* Five icon-only views: tighter sides leave the search box room to type */
+  .hud-bar .view-toggle button { padding: 0.48rem 0.3rem; }
+  /* Filters keep their natural widths; a label that can't fit (es, pt-BR) wraps instead of spilling out */
+  .hud-bar .filter-tabs { min-width: 0; }
+  .hud-bar .filter-tabs button { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.15; }
 }
+/* Filters as coloured dots when their labels don't fit (fitHeader adds it; the
+   scoreboard beside them names the colours, and screen readers still get the words) */
+.hud.fit-dots .filter-tab .dot + span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hud.fit-dots .filter-tab .dot { width: 9px; height: 9px; }
+/* Scoreboard on a phone, when its labels would run into each other (fitHeader adds it) */
+.scoreboard.sb-stack .sb-cell { flex-direction: column; gap: 2px; }
 
 /* ── Phone, landscape (short screens): title row + one compact row ── */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -886,19 +1094,22 @@ kbd.search-key {
   .brand-tag { display: none; }
   .hud-actions .btn { padding: 0; width: 34px; height: 34px; justify-content: center; }
   .hud-actions .btn .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .hud-row { position: static; margin-top: 8px; gap: 8px; }
+  .hud-row { position: static; margin-top: 8px; gap: 8px; grid-template-columns: auto minmax(0, 1fr); } /* scoreboard as wide as its labels */
   .scoreboard { flex-direction: row; justify-content: space-evenly; align-items: center; padding: 4px 6px 8px; gap: 2px; }
   .sb-cell { flex-direction: column; gap: 1px; }
   .flap { width: 0.85rem; height: 1.2rem; font-size: 0.78rem; }
-  .sb-label { font-size: 0.58rem; }
+  .sb-label { font-size: 0.58rem; white-space: normal; text-align: center; line-height: 1.1; }
   .hud-bar { flex-wrap: nowrap; padding: 5px; gap: 5px; }
-  .search-box { order: 0; flex: 1 1 100px; }
+  .search-box { order: 0; flex: 1 1 100px; min-width: 110px; } /* always room to type */
   .hud-bar .filter-tabs { flex: none; }
   .hud-bar .filter-tabs button { flex: none; }
   .seg button { padding: 0.36rem 0.5rem; font-size: 0.74rem; }
+  .hud-bar .view-toggle button { padding: 0.36rem 0.34rem; }
   .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hud-bar .size-control { display: none; }
   kbd.search-key { display: none; }
+  .server-badge { width: 34px; height: 34px; padding: 0; justify-content: center; } /* one row: the badge is its dot */
+  .server-badge .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .flap.flipping { animation: none; }
@@ -907,9 +1118,11 @@ kbd.search-key {
 
 /* Language button + menu */
 .lang-wrap { position: relative; flex: none; }
-.lang-btn { width: auto !important; min-width: 32px; padding: 0 0.5rem !important; gap: 0.25rem; }
+/* Language button: wider than the square icon buttons. Needs more specificity
+   than .icon-btn and the header breakpoints, which zero the padding. */
+.hud-actions .btn.lang-btn { width: auto !important; min-width: 0; padding: 0 0.6rem !important; gap: 0.32rem; }
 .lang-globe { font-size: 0.85rem; line-height: 1; }
-.lang-code { font: 700 0.66rem 'Inter', sans-serif; letter-spacing: 0.04em; }
+.lang-code { font: 700 0.66rem 'Inter', sans-serif; letter-spacing: 0.04em; display: inline-block; min-width: 2.4ch; text-align: center; }
 .lang-menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 120; min-width: 190px;
   display: flex; flex-direction: column; padding: 5px;
@@ -922,6 +1135,48 @@ kbd.search-key {
 .lang-menu button:hover, .lang-menu button:focus-visible { background: var(--surface2); outline: none; }
 .lang-menu button[aria-checked="true"] { color: var(--accent); font-weight: 700; }
 .lang-menu button[aria-checked="true"]::after { content: ' ✓'; }
+
+/* "Server active" badge: shown when other devices can reach this deck.
+   The pulse is a transform + opacity on its own layer, so it costs
+   almost nothing to keep running. */
+.server-wrap { position: relative; flex: none; }
+.server-badge {
+  --on: #34d399;
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px 0 10px;
+  border-radius: 999px; border: 1px solid rgba(52,211,153,0.45); background: rgba(52,211,153,0.1);
+  color: var(--on); font: 800 0.66rem/1 'Inter', sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+  white-space: nowrap; cursor: pointer; transition: background 0.18s, border-color 0.18s;
+}
+.server-badge:hover, .server-badge[aria-expanded="true"] { background: rgba(52,211,153,0.2); border-color: var(--on); }
+:root[data-theme="light"] .server-badge { --on: #047857; border-color: rgba(4,120,87,0.4); background: rgba(16,185,129,0.1); }
+.server-dot { position: relative; width: 8px; height: 8px; flex: none; border-radius: 50%; background: #34d399; }
+.server-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #34d399; animation: serverPulse 2.4s ease-out infinite; }
+@keyframes serverPulse { from { transform: scale(1); opacity: 0.65; } to { transform: scale(2.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .server-dot::after { animation: none; } }
+/* Shrunk to a dot (the viewer's choice, kept in this browser) */
+.server-wrap.dot .server-badge, .hud.fit-dot .server-badge { width: 30px; padding: 0; justify-content: center; }
+.server-wrap.dot .server-badge .lbl, .hud.fit-dot .server-badge .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.server-pop {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 120;
+  width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 110px); overflow-y: auto;
+  padding: 12px 14px 14px; text-align: left;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
+  font: 400 0.82rem/1.45 'Inter', system-ui, sans-serif;
+}
+.sp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sp-head strong { flex: 1; font-size: 0.9rem; }
+.sp-x { border: none; background: transparent; color: var(--text-dim); font-size: 0.9rem; cursor: pointer; padding: 4px 6px; border-radius: var(--r-sm); }
+.sp-x:hover { color: var(--text); background: var(--surface2); }
+.server-pop p { margin: 0 0 10px; color: var(--text-dim); }
+.server-pop code { font: 500 0.78rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.sp-label { font-size: 0.72rem; font-weight: 700; color: var(--text-dim); margin: 10px 0 4px; }
+.sp-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 9px; margin-bottom: 4px; border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border); }
+.sp-row code { flex: 1; min-width: 0; }
+.sp-row .sp-key { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; }
+.sp-copy { flex: none; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: 600 0.7rem 'Inter', sans-serif; padding: 4px 9px; border-radius: var(--r-sm); cursor: pointer; }
+.sp-copy:hover { border-color: var(--accent); }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sp-actions .btn { flex: 1 1 auto; justify-content: center; font-size: 0.76rem; padding: 0.5rem 0.7rem; }
 
 /* Theme toggle: sun and moon trade places */
 .icon-btn { position: relative; width: 32px; height: 32px; padding: 0 !important; justify-content: center; }
@@ -936,6 +1191,13 @@ kbd.search-key {
 /* Dark theme shows the sun (what you'd switch to), light shows the moon */
 :root[data-theme="dark"] .icon-btn .ico-moon, :root:not([data-theme]) .icon-btn .ico-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
 :root[data-theme="light"] .icon-btn .ico-sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+/* Sound: waves when on, a cross when muted */
+.icon-btn .ico-speaker .cone { fill: currentColor; stroke: none; }
+.icon-btn .ico-speaker .wave, .icon-btn .ico-speaker .cross { transition: opacity 0.25s; }
+.icon-btn .ico-speaker .cross { opacity: 0; }
+#soundBtn.muted { color: var(--text-dim); }
+#soundBtn.muted .ico-speaker .wave { opacity: 0; }
+#soundBtn.muted .ico-speaker .cross { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .icon-btn svg { transition: none; } }
 
 /* The deck's fanned cards may reach past the screen edge on phones: clip that
@@ -984,6 +1246,63 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 }
 
 /* ── Leaderboard ── */
+/* ── Stats view ── */
+.stats { max-width: 1200px; margin: 18px auto 0; padding: 0 16px; }
+.stats-loading { text-align: center; color: var(--text-dim); padding: 40px 0; }
+.stat-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat-tile { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
+.stat-tile b { display: block; font: 700 1.6rem/1.1 'Orbitron', monospace; font-variant-numeric: tabular-nums; }
+.stat-tile span { display: block; font-size: 0.74rem; color: var(--text-dim); margin-top: 4px; overflow-wrap: anywhere; }
+.stat-tile.kept b { color: var(--green); } .stat-tile.dropped b { color: var(--red); } .stat-tile.unseen b { color: var(--gold); }
+.stats-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.stats-panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+.stats-panel h2 { font: 700 1rem 'Orbitron', monospace; margin: 2px 0 4px; }
+.stats-note { font-size: 0.76rem; color: var(--text-dim); margin: 0 0 10px; }
+.stats-top { font-size: 0.85rem; font-weight: 600; margin: 0 0 10px; }
+.stats-empty { font-size: 0.85rem; color: var(--text-dim); margin: 8px 0; }
+.stats-makers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.sm-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-width: 0; }
+.sm-mark { flex: none; width: 24px; height: 24px; display: grid; place-items: center; font-size: 1rem; }
+.sm-name { font-weight: 600; font-size: 0.86rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-count { margin-left: auto; flex: none; font-size: 0.74rem; color: var(--text-dim); }
+.sm-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--bg); }
+.sm-bar .k, .stats-legend .k { background: var(--green); }
+.sm-bar .d, .stats-legend .d { background: var(--red); }
+.sm-bar .u, .stats-legend .u { background: var(--gold); }
+.stats-legend .a { background: var(--accent); }
+.stats-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 0.74rem; color: var(--text-dim); }
+.stats-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.stats-chart { overflow-x: auto; }
+.stats-chart svg { width: 100%; height: auto; max-height: 260px; display: block; }
+.stats-chart rect { transition: opacity 0.15s; }
+.stats-chart .a rect { fill: var(--accent); } .stats-chart .k rect { fill: var(--green); } .stats-chart .d rect { fill: var(--red); }
+.stats-chart text { fill: var(--text-dim); font: 600 10px 'Inter', sans-serif; }
+.stats-chart .wk { font-weight: 500; }
+.stats-chart .axis { stroke: var(--border); stroke-width: 1; }
+.stats-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.stats-list li { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); font-size: 0.82rem; min-width: 0; }
+.stats-list li.stats-open { cursor: pointer; }
+.stats-list li.stats-open:hover, .stats-list li.stats-open:focus-visible { border-color: var(--accent); outline: none; }
+.sl-mark { flex: none; width: 24px; height: 24px; display: grid; place-items: center; font-size: 1.05rem; }
+.sl-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+.sl-meta { flex: none; font-size: 0.74rem; color: var(--text-dim); }
+.stats-list li > span:last-child:not(.rec-what) { flex: none; white-space: nowrap; font-size: 0.74rem; }
+.stats-list.recent .rec-what { flex: none; max-width: 48%; text-align: right; font-size: 0.78rem; }
+.stats-list.recent .rec-when { min-width: 0; }
+@media (max-width: 1023px) { .stat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .stats-grid { grid-template-columns: minmax(0, 1fr); }
+  .stats { padding: 0 10px; }
+  .stat-tile b { font-size: 1.3rem; }
+  .stats-list.recent li { flex-wrap: wrap; }
+  /* Changed your mind most: the name gets the whole first line, counts and verdict below it */
+  .stats-panel.mind .stats-list li { flex-wrap: wrap; row-gap: 2px; }
+  .stats-panel.mind .sl-name { flex: 1 1 calc(100% - 40px); }
+  .stats-panel.mind .sl-meta { margin-left: 33px; }
+  .stats-list.recent .rec-when { flex-basis: 100%; }
+  .stats-list.recent .rec-what { max-width: none; margin-left: auto; }
+}
+
 .board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1200px; margin: 18px auto 0; padding: 0 16px; }
 .board-col { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 14px 12px; box-shadow: var(--shadow); min-width: 0; }
 .board-col h2 { display: flex; align-items: center; gap: 0.55rem; font: 700 1rem 'Orbitron', monospace; margin: 2px 4px 12px; }
@@ -1000,6 +1319,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 }
 .lb-row:hover { border-color: var(--accent); transform: translateX(2px); }
 .lb-emoji { font-size: 1.45rem; line-height: 1; }
+.lb-emoji.maker-disc { width: 1.75rem; height: 1.75rem; }
 .lb-name { display: block; font-weight: 600; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-meta { display: block; font-size: 0.72rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-stars { color: var(--gold); font-size: 0.82rem; letter-spacing: 1px; white-space: nowrap; }
@@ -1032,20 +1352,86 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .star-picker .star { border-radius: 3px; }
 .star-picker .star:focus-visible { outline-offset: 1px; }
 
-/* Cleanup instructions dialog */
-.instr-modal { width: min(820px, 95vw); }
-.instr-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
-.instr-options fieldset { border: 1px solid var(--border); border-radius: var(--r-md); padding: 8px 10px 10px; min-width: 0; }
-.instr-options legend { font-size: 0.72rem; color: var(--text-dim); padding: 0 4px; }
-.instr-options label { display: flex; gap: 0.45rem; align-items: flex-start; font-size: 0.8rem; line-height: 1.35; margin-top: 6px; cursor: pointer; }
-.instr-options input { accent-color: var(--accent); margin-top: 2px; flex: none; }
-.instr-text {
-  width: 100%; height: min(46vh, 420px); resize: vertical;
-  font: 0.78rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm);
-  padding: 12px 14px; tab-size: 2;
+.btn:disabled, .btn.primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; filter: grayscale(0.4); }
+/* Cleanup instructions: the acknowledgment that unlocks the prompt */
+.instr-ack {
+  display: flex; gap: 0.6rem; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border)); border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface)); font-size: 0.82rem; line-height: 1.45;
 }
-.instr-text:focus { outline: none; border-color: var(--accent); }
+.instr-ack input { accent-color: var(--accent); margin-top: 3px; flex: none; width: 16px; height: 16px; }
+.instr-ack.accepted { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); background: color-mix(in srgb, var(--green) 8%, var(--surface)); }
+.instr-ack:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.instr-ack-hint { margin: 0 0 4px; padding: 26px 12px; text-align: center; font-size: 0.82rem; color: var(--text-dim); border: 1px dashed var(--border); border-radius: var(--r-md); }
+
+/* Cleanup instructions dialog */
+.instr-modal { width: min(860px, 95vw); padding: 1.6rem 1.75rem; }
+.instr-modal h2 { margin-bottom: 0.4rem; }
+.instr-modal .src-intro { margin: 0 0 1.1rem; }
+.instr-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.instr-options fieldset, .instr-tools {
+  border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 10px 12px; min-width: 0;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+.instr-options legend, .instr-tools legend { font-size: 0.72rem; font-weight: 600; color: var(--text-dim); padding: 0 6px; letter-spacing: 0.02em; }
+/* Each option is a selectable row; the checked one is highlighted */
+.instr-options label {
+  display: flex; gap: 0.55rem; align-items: flex-start; font-size: 0.8rem; line-height: 1.35;
+  margin-top: 6px; padding: 7px 9px; border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.instr-options label:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.instr-options label:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.instr-options input { accent-color: var(--accent); margin-top: 2px; flex: none; }
+.instr-options label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Coding tools: monogram chips */
+.instr-tools { margin-bottom: 12px; }
+.tool-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin-top: 6px; }
+.tool-chip {
+  position: relative; display: flex; align-items: center; gap: 0.5rem; padding: 6px 8px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); font-size: 0.8rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+.tool-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.tool-chip:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.tool-chip:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.tool-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tool-mono {
+  flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+  font: 700 0.68rem 'Inter', sans-serif; letter-spacing: -0.01em; color: #fff;
+  background: linear-gradient(140deg, hsl(var(--h) var(--s) 50%), hsl(var(--h) var(--s) 34%));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+}
+/* Each tool's logo, one colour, cut out of the tile's white */
+.tool-logo {
+  width: 16px; height: 16px; background: #fff;
+  -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain;
+}
+.tool-chip:hover .tool-logo { transform: scale(1.08); }
+.tool-logo { transition: transform 0.15s; }
+.tool-name { min-width: 0; line-height: 1.2; }
+.tool-tag { display: block; font-size: 0.64rem; color: var(--text-dim); }
+.tool-check { margin-left: auto; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--border); display: grid; place-items: center; font-size: 0.6rem; color: transparent; flex: none; }
+/* Sticky favourites: first in line, with a stronger edge and a pin */
+.tool-chip.sticky { border-color: color-mix(in srgb, hsl(var(--h) var(--s) 50%) 55%, var(--border)); box-shadow: inset 3px 0 0 hsl(var(--h) var(--s) 50%); }
+.tool-pin { margin-left: auto; font-size: 0.7rem; opacity: 0.85; }
+.tool-pin + .tool-check { margin-left: 6px; }
+.tool-chip:has(input:checked) .tool-check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #fff); }
+.tool-note { font-size: 0.72rem; color: var(--text-dim); margin: 8px 2px 0; }
+/* Prompt preview: a file-like panel */
+.instr-preview { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--bg); }
+.instr-preview:focus-within { border-color: var(--accent); }
+.preview-bar {
+  display: flex; justify-content: space-between; gap: 1rem; padding: 6px 12px; font-size: 0.7rem; color: var(--text-dim);
+  border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 70%, var(--bg));
+}
+.preview-file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.instr-text {
+  display: block; width: 100%; height: min(40vh, 380px); resize: vertical;
+  font: 0.78rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text); background: transparent; border: 0; border-radius: 0; padding: 12px 14px; tab-size: 2;
+}
+.instr-text:focus { outline: none; }
 @media (max-width: 720px) { .instr-options { grid-template-columns: 1fr; } }
 
 /* Background card grid */
@@ -1088,8 +1474,20 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .card-body, .card-footer { position: relative; z-index: 1; }
 
 </style>
+<!-- after the main styles, so the share dialog's rules win over .modal and .seg -->
+<link rel="stylesheet" href="share.css">
+<link rel="stylesheet" href="tour.css">
 </head>
 <body>
+<!-- Capability icons, drawn once and reused on every card -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="cap-vision" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2"/><circle cx="13.2" cy="10.8" r="0.9" class="fill"/></symbol>
+    <symbol id="cap-thinking" viewBox="0 0 24 24"><path d="M7.5 15.5a4 4 0 0 1-.9-7.9 5.2 5.2 0 0 1 9.9-1.3 4.3 4.3 0 0 1 .9 8.5z"/><circle cx="6.2" cy="19" r="1.4" class="fill"/><circle cx="3.4" cy="21.6" r="0.9" class="fill"/></symbol>
+    <symbol id="cap-coding" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.6 4.5l-3.2 15"/></symbol>
+    <symbol id="cap-reasoning" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><circle cx="5.5" cy="19.2" r="2.3"/><circle cx="18.5" cy="19.2" r="2.3"/><path d="M12 7.1v4.4M12 11.5l-5.4 5.6M12 11.5l5.4 5.6"/></symbol>
+  </defs>
+</svg>
 <canvas id="bgCards" aria-hidden="true"></canvas>
 
 <header class="hud">
@@ -1098,9 +1496,14 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <img class="brand-mark" src="logo.svg" alt="" width="52" height="52">
       <span>
         <span class="brand-name">LLM Deckbuilder</span>
-        <span class="brand-tag" data-i18n="brand.tagline">Rate your local models, one card at a time</span>
+        <span class="brand-tag" data-i18n="brand.tagline" data-i18n-attr="title:brand.tagline">Swipe, rate and keep the best local models.</span>
       </span>
     </a>
+
+    <div class="server-wrap" id="serverWrap" hidden>
+      <button class="server-badge" id="serverBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="serverPop" title="Running for your network. Click for its addresses and access key" data-i18n-attr="title:server.tip"><span class="server-dot" aria-hidden="true"></span><span class="lbl" data-i18n="server.badge">Server active</span></button>
+      <div class="server-pop" id="serverPop" role="dialog" aria-labelledby="serverPopTitle" hidden></div>
+    </div>
 
     <div class="hud-actions">
       <div class="dial" id="bgDial" role="slider" tabindex="0" aria-label="Background card grid" data-i18n-attr="aria-label:dial.label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-valuetext="40%" title="Background cards: 40% · drag, scroll or use arrow keys">
@@ -1110,13 +1513,18 @@ html, body { overflow-x: hidden; overflow-x: clip; }
         <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
         <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>
       </button>
+      <button class="btn icon-btn" id="soundBtn" type="button" onclick="sfx.toggle()" aria-pressed="true" aria-label="Mute sounds" title="Mute sounds">
+        <svg class="ico-speaker" viewBox="0 0 24 24" aria-hidden="true"><path class="cone" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button class="btn icon-btn" id="tourBtn" type="button" onclick="toggleHelp()" aria-label="Help" title="Help (?)" data-i18n-attr="title:help.button;aria-label:help.button"><span class="tour-q" aria-hidden="true">?</span></button>
       <div class="lang-wrap">
         <button class="btn icon-btn lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" title="Language" data-i18n-attr="title:lang.button;aria-label:lang.button" aria-label="Language"><span class="lang-globe" aria-hidden="true">🌐</span><span class="lang-code" id="langCode">EN</span></button>
         <div class="lang-menu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
       </div>
+      <button class="btn" id="sourcesBtn" onclick="openSources()" title="Model servers on other machines" data-i18n-attr="title:act.sourcesTip"><span class="ico" aria-hidden="true">⚙</span><span class="lbl" data-i18n="act.sources">Sources</span></button>
+      <button class="btn" id="importBtn" onclick="importLocalModels(event)" title="Add models from Ollama, LM Studio, llama.cpp and your saved servers. Shift+click also brings back cards you deleted." data-i18n-attr="title:act.importTip"><span class="ico" aria-hidden="true">⟳</span><span class="lbl" data-i18n="act.import">Import</span></button>
       <button class="btn" id="instrBtn" onclick="openInstructions()" hidden title="Write a prompt that tells an LLM how to remove the models you dropped"><span class="ico" aria-hidden="true">✦</span><span class="lbl" data-i18n="act.instructions">Instructions</span></button>
-      <button class="btn" id="importBtn" onclick="importLocalModels(event)" title="Add models from Ollama, LM Studio, llama.cpp and your saved servers that aren't in the deck yet. Shift+click also restores cards you deleted." data-i18n-attr="title:act.importTip"><span class="ico" aria-hidden="true">⟳</span><span class="lbl" data-i18n="act.import">Import</span></button>
-      <button class="btn" onclick="openSources()" title="Model servers on other machines" data-i18n-attr="title:act.sourcesTip"><span class="ico" aria-hidden="true">⚙</span><span class="lbl" data-i18n="act.sources">Sources</span></button>
+      <button class="btn" id="shareBtn" onclick="openShare()" title="Share your leaderboard, a deck or a card as an image or text" data-i18n-attr="title:act.shareTip"><span class="ico" aria-hidden="true">⤴</span><span class="lbl" data-i18n="act.share">Share</span></button>
       <button class="btn primary" onclick="openAddModal()" title="Add a model by hand" data-i18n-attr="title:act.addTip"><span class="ico" aria-hidden="true">＋</span><span class="lbl" data-i18n="act.add">Add model</span></button>
     </div>
   </div>
@@ -1150,9 +1558,10 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <button onclick="setView('flow', this)" title="Browse the whole deck" data-i18n-attr="title:view.flowTip"><span class="ico" aria-hidden="true">🌀</span><span class="lbl" data-i18n="view.flow">Flow</span></button>
       <button onclick="setView('grid', this)" title="See every card at once" data-i18n-attr="title:view.gridTip"><span class="ico" aria-hidden="true">📋</span><span class="lbl" data-i18n="view.grid">Grid</span></button>
       <button onclick="setView('board', this)" title="Leaderboard: your best winners and biggest losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Leaderboard</span></button>
+      <button onclick="setView('stats', this)" title="Stats: your makers, your choices over time, and the cards you changed your mind on" data-i18n-attr="title:view.statsTip"><span class="ico" aria-hidden="true">📊</span><span class="lbl" data-i18n="view.stats">Stats</span></button>
     </div>
 
-    <label class="size-control" title="Card size — smaller shows more cards" data-i18n-attr="title:size.tip">
+    <label class="size-control" title="Card size. Smaller fits more cards" data-i18n-attr="title:size.tip">
       <span aria-hidden="true">🂠</span>
       <input type="range" id="cardSize" min="60" max="130" step="5" value="100" aria-label="Card size" data-i18n-attr="aria-label:size.label">
       <span aria-hidden="true" class="big">🂠</span>
@@ -1165,12 +1574,13 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 
 <!-- Add/Edit Modal -->
 <div class="modal-overlay" id="modal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal edit-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="sheet-back" aria-hidden="true"><img src="logo.svg" alt=""></div>
     <h2 id="modalTitle">Add New Model</h2>
     <form id="modelForm" onsubmit="return saveModel(event)">
       <input type="hidden" id="editId">
       <div class="form-group">
-        <label for="fName" data-i18n="edit.name">Model Name *</label>
+        <label for="fName" data-i18n="edit.name">Model name *</label>
         <input id="fName" required placeholder="e.g. Qwen3 8B Turbo Coder" data-i18n-attr="placeholder:edit.namePh">
       </div>
       <div class="form-group">
@@ -1188,8 +1598,45 @@ html, body { overflow-x: hidden; overflow-x: clip; }
         </select>
       </div>
       <div class="form-group">
-        <label for="fEmoji" data-i18n="edit.emoji">Card Emoji</label>
-        <input id="fEmoji" placeholder="🤖 or type one — auto-filled from category" data-i18n-attr="placeholder:edit.emojiPh">
+        <label id="statusLabel" data-i18n="edit.status">Status</label>
+        <div class="status-picker" id="statusPicker" role="radiogroup" aria-labelledby="statusLabel">
+          <button type="button" role="radio" data-v="unseen" class="st-unseen"><span aria-hidden="true">⏳</span> <span data-i18n="filter.unseen">Unseen</span></button>
+          <button type="button" role="radio" data-v="kept" class="st-kept"><span aria-hidden="true">✓</span> <span data-i18n="filter.kept">Kept</span></button>
+          <button type="button" role="radio" data-v="dropped" class="st-dropped"><span aria-hidden="true">✕</span> <span data-i18n="filter.dropped">Dropped</span></button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label id="capsLabel" data-i18n="edit.caps">Capabilities</label>
+        <div class="cap-picker" id="capPicker" role="group" aria-labelledby="capsLabel">
+          <button type="button" class="cap-toggle cap-vision" data-cap="vision" aria-pressed="false"><svg aria-hidden="true" focusable="false"><use href="#cap-vision"/></svg><span data-i18n="cap.vision">Vision</span></button>
+          <button type="button" class="cap-toggle cap-thinking" data-cap="thinking" aria-pressed="false"><svg aria-hidden="true" focusable="false"><use href="#cap-thinking"/></svg><span data-i18n="cap.thinking">Thinking</span></button>
+          <button type="button" class="cap-toggle cap-coding" data-cap="coding" aria-pressed="false"><svg aria-hidden="true" focusable="false"><use href="#cap-coding"/></svg><span data-i18n="cap.coding">Coding</span></button>
+          <button type="button" class="cap-toggle cap-reasoning" data-cap="reasoning" aria-pressed="false"><svg aria-hidden="true" focusable="false"><use href="#cap-reasoning"/></svg><span data-i18n="cap.reasoning">Reasoning</span></button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="fEmoji" data-i18n="edit.emoji">Card emoji</label>
+        <div class="emoji-row">
+          <button type="button" class="emoji-current" id="emojiToggle" aria-expanded="false" aria-controls="emojiPanel" title="Choose an emoji" data-i18n-attr="title:emoji.choose;aria-label:emoji.choose" aria-label="Choose an emoji"><span id="emojiPreview" aria-hidden="true">🤖</span></button>
+          <input id="fEmoji" maxlength="16" autocomplete="off" placeholder="Or type or paste any emoji" data-i18n-attr="placeholder:edit.emojiPh">
+        </div>
+        <div class="emoji-panel" id="emojiPanel" hidden>
+          <div class="emoji-grid" id="emojiGrid" role="grid" aria-label="Emoji" data-i18n-attr="aria-label:emoji.choose"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="fMaker" data-i18n="edit.maker">Maker</label>
+        <div class="maker-row">
+          <span class="maker-preview" id="makerPreview" aria-hidden="true"></span>
+          <select id="fMaker" onchange="syncMakerForm()"></select>
+        </div>
+        <div class="art-row">
+          <span class="art-label" id="artLabel" data-i18n="edit.art">Card art</span>
+          <div class="status-picker art-picker" id="artPicker" role="radiogroup" aria-labelledby="artLabel">
+            <button type="button" role="radio" data-v="" data-i18n="edit.artLogo">Maker logo</button>
+            <button type="button" role="radio" data-v="emoji" data-i18n="edit.artEmoji">Emoji</button>
+          </div>
+        </div>
       </div>
       <div class="form-group">
         <label for="fQuant" data-i18n="edit.quant">Quantization</label>
@@ -1213,6 +1660,11 @@ html, body { overflow-x: hidden; overflow-x: clip; }
         <label for="fNotes" data-i18n="edit.notes">Notes</label>
         <textarea id="fNotes" placeholder="What's good? What sucks?" data-i18n-attr="placeholder:edit.notesPh"></textarea>
       </div>
+      <div class="form-group record" id="recordGroup" hidden>
+        <label id="recTitle" data-i18n="rec.title">Battle record</label>
+        <p class="rec-summary" id="recSummary"></p>
+        <ol class="rec-list" id="recList" aria-labelledby="recTitle"></ol>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn danger" id="deleteBtn" onclick="deleteModel()" hidden>🗑 Delete</button>
         <button type="button" class="btn" onclick="closeModal()" data-i18n="common.cancel">Cancel</button>
@@ -1224,12 +1676,15 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 
 <footer class="site-footer">
   <div class="footer-text">
-    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <abbr title="All rights reserved" data-i18n-attr="title:footer.arr">ARR</abbr></span></span>
+    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/llm-deckbuilder/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
     <span class="footer-links"><a href="about.html" data-i18n="footer.about">About</a><a href="privacy.html" data-i18n="footer.privacy">Privacy &amp; terms</a><a href="https://github.com/gabrlknght/llm-deckbuilder" target="_blank" rel="noopener">GitHub</a><span class="footer-version" id="footerVersion"></span><select class="lang-select" id="langSelect" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
   </div>
+  <div class="footer-badges">
+    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support LLM Deckbuilder on Ko-fi, thank you!" aria-label="Please support LLM Deckbuilder on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
   <a class="made-by" href="https://harbinger-industries.net" target="_blank" rel="noopener" title="Harbinger Industries">
     <img src="badges/made-by-harbinger-black.svg" alt="Made by Harbinger" width="115" height="32">
   </a>
+  </div>
 </footer>
 
 <!-- Cleanup instructions -->
@@ -1255,11 +1710,146 @@ html, body { overflow-x: hidden; overflow-x: clip; }
         <label id="instrReplyWrap" hidden><input type="checkbox" id="instrReply"> <span id="instrReplyText"></span></label>
       </fieldset>
     </div>
-    <textarea id="instrText" class="instr-text" spellcheck="false" aria-label="Generated prompt" data-i18n-attr="aria-label:instr.textLabel"></textarea>
+    <fieldset class="instr-tools">
+      <legend data-i18n="instr.tools">Also clean up these coding tools</legend>
+      <div class="tool-chips" id="toolChips"></div>
+      <p class="tool-note" data-i18n="instr.toolsNote">Herdr runs these agents but has no model settings of its own. Tick the agents you use in it.</p>
+    </fieldset>
+    <label class="instr-ack" id="instrAckWrap"><input type="checkbox" id="instrAck"> <span data-i18n="instr.ack">I understand these instructions can delete model files and change settings on my computer. I review and run them at my own risk, and LLM Deckbuilder's author, Avik Nandy, and Harbinger Industries are not liable for any damage to my AI setup.</span></label>
+    <p class="instr-ack-hint" id="instrAckHint" data-i18n="instr.ackHint">Tick the box above to see the prompt.</p>
+    <div class="instr-preview" id="instrPreview" hidden>
+      <div class="preview-bar" aria-hidden="true"><span class="preview-file">cleanup-prompt.md</span><span class="preview-meta" id="instrMeta"></span></div>
+      <textarea id="instrText" class="instr-text" spellcheck="false" aria-label="Generated prompt" data-i18n-attr="aria-label:instr.textLabel"></textarea>
+    </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="closeInstructions()" data-i18n="common.done">Done</button>
-      <button type="button" class="btn" onclick="downloadInstructions()" data-i18n="instr.download">Download .md</button>
+      <button type="button" class="btn" id="instrDownload" onclick="downloadInstructions()" data-i18n="instr.download">Download .md</button>
       <button type="button" class="btn primary" id="instrCopy" onclick="copyInstructions()" data-i18n="instr.copy">Copy prompt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal share-modal" role="dialog" aria-modal="true" aria-labelledby="shareTitleH">
+    <h2 id="shareTitleH" data-i18n="share.title">Share</h2>
+    <p class="src-intro" data-i18n="share.intro">Make an image or a text list to post. It's drawn here on your computer and goes nowhere until you save, copy or post it.</p>
+    <div class="share-layout">
+      <div class="share-controls">
+        <div class="share-field">
+          <span class="share-label" data-i18n="share.what">What to share</span>
+          <div class="seg share-seg" data-opt="mode" role="group" aria-label="What to share" data-i18n-attr="aria-label:share.what">
+            <button type="button" data-v="board"><span aria-hidden="true">🏆</span> <span data-i18n="view.board">Leaderboard</span></button>
+            <button type="button" data-v="deck"><span aria-hidden="true">🃏</span> <span data-i18n="share.deck">Deck</span></button>
+            <button type="button" data-v="card"><span aria-hidden="true">🂠</span> <span data-i18n="share.card">One card</span></button>
+          </div>
+        </div>
+        <div class="share-field" id="shareBoardOpts">
+          <label class="share-inline"><span data-i18n="share.top">Show the top</span>
+            <select id="shareTop"><option>3</option><option>5</option><option>10</option></select></label>
+          <label class="share-check"><input type="checkbox" id="shareOpt-losers"> <span data-i18n="share.losers">Add the biggest losers</span></label>
+        </div>
+        <div class="share-field" id="shareDeckOpts">
+          <span class="share-label"><span data-i18n="share.pick">Cards in your deck</span> <span class="share-count" id="sharePickCount"></span></span>
+          <div class="share-picks" id="sharePicks"></div>
+        </div>
+        <div class="share-field" id="shareCardOpts">
+          <label class="share-label" for="shareCard" data-i18n="share.whichCard">Card</label>
+          <select id="shareCard" class="share-select"></select>
+        </div>
+        <div class="share-field">
+          <label class="share-label" for="shareTitle" data-i18n="share.heading">Title</label>
+          <input id="shareTitle" class="share-input" maxlength="80" autocomplete="off">
+        </div>
+        <div class="share-field">
+          <span class="share-label" data-i18n="share.size">Size</span>
+          <div class="seg share-seg" data-opt="size" role="group" aria-label="Size" data-i18n-attr="aria-label:share.size">
+            <button type="button" data-v="phone"><span aria-hidden="true">📱</span> <span data-i18n="share.phone">Phone</span></button>
+            <button type="button" data-v="square"><span aria-hidden="true">⬜</span> <span data-i18n="share.square">Square</span></button>
+            <button type="button" data-v="desktop"><span aria-hidden="true">🖥</span> <span data-i18n="share.desktop">Desktop</span></button>
+          </div>
+        </div>
+        <div class="share-field share-two">
+          <div>
+            <span class="share-label" data-i18n="share.theme">Theme</span>
+            <div class="seg share-seg" data-opt="theme" role="group" aria-label="Theme" data-i18n-attr="aria-label:share.theme">
+              <button type="button" data-v="dark" data-i18n="share.dark">Dark</button>
+              <button type="button" data-v="light" data-i18n="share.light">Light</button>
+            </div>
+          </div>
+          <div>
+            <span class="share-label" data-i18n="share.brand">Branding</span>
+            <div class="seg share-seg" data-opt="brand" role="group" aria-label="Branding" data-i18n-attr="aria-label:share.brand">
+              <button type="button" data-v="large" data-i18n="share.brandLarge">Large</button>
+              <button type="button" data-v="small" data-i18n="share.brandSmall">Small</button>
+              <button type="button" data-v="off" data-i18n="share.brandOff">Off</button>
+            </div>
+          </div>
+        </div>
+        <div class="share-field share-checks">
+          <label class="share-check"><input type="checkbox" id="shareOpt-meta"> <span data-i18n="share.meta">Provider, quant and size</span></label>
+          <label class="share-check"><input type="checkbox" id="shareOpt-stats"> <span data-i18n="share.stats">Deck totals</span></label>
+          <label class="share-check"><input type="checkbox" id="shareOpt-notes"> <span data-i18n="share.notes">My notes (off by default: they may be private)</span></label>
+        </div>
+      </div>
+      <div class="share-output">
+        <div class="share-preview">
+          <canvas id="shareCanvas" role="img" aria-label="Image preview" data-i18n-attr="aria-label:share.preview"></canvas>
+        </div>
+        <p class="share-meta"><span id="shareDims"></span><span id="shareHint" class="share-hint" hidden></span></p>
+        <div class="share-actions">
+          <button type="button" class="btn primary" data-act="jpg" data-i18n="share.saveJpg">Save JPG</button>
+          <button type="button" class="btn" data-act="png" data-i18n="share.savePng">Save PNG</button>
+          <button type="button" class="btn" data-act="copyImage" data-i18n="share.copyImage">Copy image</button>
+          <button type="button" class="btn" data-act="native" id="shareNative" hidden data-i18n="share.native">Share…</button>
+        </div>
+        <div class="share-posts-row">
+          <span class="share-label" data-i18n="share.postLabel">Post to</span>
+          <div class="share-posts" id="sharePosts"></div>
+        </div>
+        <details class="share-textbox">
+          <summary data-i18n="share.asText">As text</summary>
+          <div class="seg share-seg" data-opt="text" role="group" aria-label="Text format" data-i18n-attr="aria-label:share.textFormat">
+            <button type="button" data-v="plain" data-i18n="share.plain">Plain</button>
+            <button type="button" data-v="markdown">Markdown</button>
+          </div>
+          <textarea id="shareText" class="instr-text share-text" spellcheck="false" aria-label="Text to share" data-i18n-attr="aria-label:share.textLabel"></textarea>
+          <div class="share-actions">
+            <button type="button" class="btn" data-act="copyText" data-i18n="share.copyText">Copy text</button>
+            <button type="button" class="btn" data-act="saveText" data-i18n="share.saveText">Save as file</button>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeShare()" data-i18n="common.done">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help: everything in one place (? button or the ? key) -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle" data-i18n="help.title">Help</h2>
+    <p class="src-intro" data-i18n-html="help.intro">Everything LLM Deckbuilder does, in one place. Press <kbd>?</kbd> any time to open or close it.</p>
+    <p class="help-tour"><button type="button" class="btn primary" onclick="closeHelp(); startTour()"><span aria-hidden="true">▶</span> <span data-i18n="help.tour">Take the quick tour</span></button></p>
+    <div class="help-body">
+      <section class="help-sec"><h3 data-i18n="help.flowT">The flow</h3><div data-i18n-html="help.flow">Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.reviewT">Reviewing</h3><div data-i18n-html="help.review"><strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Leaderboard</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or Unseen, and search names, quants, notes and capabilities.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.cardsT">Cards</h3><div data-i18n-html="help.cards">Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.statsT">Stats and battle records</h3><div data-i18n-html="help.stats"><strong>📊 Stats</strong> shows your deck by maker, what you added, kept and dropped each week, the cards you changed your mind on most, and recent activity. Each card keeps a <strong>battle record</strong> on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count. On the back you can also set the card's maker, if its name didn't give it away, and choose its art: the maker's logo or the emoji.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.importT">Importing</h3><div data-i18n-html="help.import">Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. Shift+click Import to bring back cards you deleted. Under Sources you can add servers on other machines or scan your network for them.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.instrT">Cleanup instructions</h3><div data-i18n-html="help.instr">After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.shareT">Sharing</h3><div data-i18n-html="help.share">⤴ Share makes an image of your leaderboard, a deck you pick or one card, sized for a phone, a square post or a desktop, in dark or light. Save it, copy it, or post it to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn: the image is copied first, ready to paste. The same list comes as text or Markdown. Branding can be large, small or off, and notes stay out unless you tick them.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.displayT">Look and sound</h3><div data-i18n-html="help.display">In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider beside the views sets the card size.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.networkT">Your network</h3><div data-i18n-html="help.network">Run <code>llm-deckbuilder --install-service</code> to keep it running in the background and open it from your phone or laptop, or <code>--serve</code> to run it in a terminal. Other devices sign in once with the access key, which the tour shows on the machine running the app. Docker works too. See <em>Run it on your network</em> in the README.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.keysT">Keyboard</h3><div data-i18n-html="help.keys"><table class="help-keys"><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Deck: drop / keep. Flow: previous / next</td></tr><tr><td><kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Flow: first, last, back 5, forward 5</td></tr><tr><td><kbd>Enter</kbd></td><td>Open the focused card</td></tr><tr><td><kbd>R</kbd></td><td>Deck: a random card</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr><tr><td><kbd>/</kbd></td><td>Search</td></tr><tr><td><kbd>?</kbd></td><td>Open or close Help</td></tr><tr><td><kbd>Esc</kbd></td><td>Close or clear</td></tr></table></div></section>
+      <section class="help-sec"><h3 data-i18n="help.troubleT">If something's off</h3><div data-i18n-html="help.trouble"><strong>No models after Import?</strong> Start Ollama or LM Studio, or set <code>MODEL_DIRS</code> to your <code>.gguf</code> folders. <strong>It opened in a browser tab?</strong> Your default browser can't make an app window and no other one was found. The README lists the browsers that can. <strong>Another device can't connect?</strong> The app has to run with <code>--serve</code> or as a service, and your firewall has to allow the port. <strong>Copy image doesn't work?</strong> Browsers allow it only over HTTPS or on this machine, so save the image instead.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.privacyT">Your data</h3><div data-i18n-html="help.privacy">Your deck is one file on this computer. There are no accounts, tracking or analytics. <a href="privacy.html">Privacy &amp; terms</a> lists what's read, stored and never sent. <a href="about.html">About</a> covers why the app exists, and its credits.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.warrantyT">No warranty</h3><div data-i18n-html="help.warranty">LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</div></section>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeHelp()" data-i18n="common.done">Done</button>
     </div>
   </div>
 </div>
@@ -1268,12 +1858,12 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 <div class="modal-overlay" id="sourcesModal">
   <div class="modal sources-modal" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
     <h2 id="sourcesTitle" data-i18n="src.title">Model sources</h2>
-    <p class="src-intro" data-i18n-html="src.intro">Servers on other machines (or other ports) that <b>Import</b> should check, e.g. a llama.cpp rig on your network.</p>
+    <p class="src-intro" data-i18n-html="src.intro">Servers on other machines or ports, like a llama.cpp rig on your network. Saving one brings in its models, and <b>Import</b> checks it from then on.</p>
 
     <div class="src-section-title" data-i18n="src.yours">Your servers</div>
     <div id="srcList" class="src-list"></div>
 
-    <form id="srcForm" class="src-form" onsubmit="return saveSourceForm(event, false)">
+    <form id="srcForm" class="src-form" onsubmit="return saveSourceForm(event)">
       <div class="src-section-title" id="srcFormTitle">Add a server</div>
       <input type="hidden" id="srcId">
       <div class="src-grid">
@@ -1295,15 +1885,14 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <div class="modal-actions">
         <button type="button" class="btn" id="srcCancelEdit" onclick="resetSourceForm()" data-i18n="src.cancelEdit" hidden>Cancel edit</button>
         <button type="button" class="btn" onclick="testSourceForm()" data-i18n="src.test">Test</button>
-        <button type="submit" class="btn" data-i18n="src.save">Save</button>
-        <button type="button" class="btn primary" onclick="saveSourceForm(null, true)" data-i18n="src.saveImport">Save &amp; import</button>
+        <button type="submit" class="btn primary" data-i18n="src.save">Save</button>
       </div>
     </form>
 
     <div class="src-section-title" data-i18n="src.find">Find servers on your network</div>
     <div class="src-scan">
       <button type="button" class="btn" id="scanBtn" onclick="scanNetwork()" data-i18n="scan.button">📡 Scan my network</button>
-      <span class="src-scan-note" id="scanNote" data-i18n="scan.note">Looks for Ollama, LM Studio, llama.cpp and similar servers on your local network's usual ports. Takes a few seconds.</span>
+      <span class="src-scan-note" id="scanNote" data-i18n="scan.note">Checks your local network's usual ports for Ollama, LM Studio, llama.cpp and similar servers. Takes a few seconds.</span>
     </div>
     <div id="scanResults" class="src-list"></div>
 
@@ -1365,9 +1954,22 @@ async function fetchModels() {
 
 let searchQuery = '';
 
+// ── Capabilities: vision, thinking, coding, reasoning ──
+const CAPS = ['vision', 'thinking', 'coding', 'reasoning'];
+const capsOf = m => (Array.isArray(m.caps) ? m.caps : []).filter(c => CAPS.includes(c));
+const capSvg = c => `<svg aria-hidden="true" focusable="false"><use href="#cap-${c}"/></svg>`;
+function capIconsHTML(m) {
+  const caps = capsOf(m);
+  if (!caps.length) return '';
+  const names = caps.map(c => t('cap.' + c)).join(', ');
+  return `<div class="cap-icons" role="img" aria-label="${esc(names)}">${caps.map(c =>
+    `<span class="cap-icon cap-${c}" title="${esc(t('cap.' + c))}">${capSvg(c)}</span>`).join('')}</div>`;
+}
+
 function matchesSearch(m) {
   if (!searchQuery) return true;
-  const hay = [m.name, m.provider, m.quant, m.category, m.notes].join(' ').toLowerCase();
+  const mk = makers.makerOf(m);
+  const hay = [m.name, m.provider, m.quant, m.category, m.notes, mk ? mk.name : '', ...capsOf(m).map(c => c + ' ' + t('cap.' + c))].join(' ').toLowerCase();
   return searchQuery.split(/\s+/).every(t => hay.includes(t));
 }
 
@@ -1396,6 +1998,8 @@ function render(opts = {}) {
     renderFlow(app, opts);
   } else if (currentView === 'board') {
     renderLeaderboard(app, opts);
+  } else if (currentView === 'stats') {
+    renderStatsView(app);
   } else {
     renderGrid(app, opts);
   }
@@ -1462,7 +2066,6 @@ function renderFlow(container, opts = {}) {
       <div class="action-row">
         <button class="action-btn hist undo-btn" onclick="undo()" aria-label="${esc(t('act.undo'))}" title="${esc(t('hist.noUndo'))}" disabled>↶</button>
         <button class="action-btn nope" onclick="flowReview(false)" aria-label="${esc(t('act.drop'))}" title="${esc(t('flow.dropTip'))}">✕</button>
-        <button class="action-btn edit" onclick="flowOpen()" aria-label="${esc(t('act.details'))}" title="${esc(t('flow.detailsTip'))}">✎</button>
         <button class="action-btn like" onclick="flowReview(true)" aria-label="${esc(t('act.keep'))}" title="${esc(t('flow.keepTip'))}">✓</button>
         <button class="action-btn hist redo-btn" onclick="redo()" aria-label="${esc(t('act.redo'))}" title="${esc(t('hist.noRedo'))}" disabled>↷</button>
       </div>
@@ -1512,6 +2115,9 @@ function flowGo(i) {
 }
 
 function flowOpen() {
+  const el = document.querySelector('#flow .flow-card.center');
+  const m0 = filteredModels[flowIndex];
+  if (m0 && el) return openEditModal(m0.id, el);
   const m = filteredModels[flowIndex];
   if (m) openEditModal(m.id);
 }
@@ -1524,6 +2130,7 @@ function flowReview(like) {
   record({ kind: 'review', id: m.id, name: m.name, before: snapshot(m), after: { ...snapshot(m), approved: like } });
   m.approved = like;
   updateModel(m.id, m);
+  sfx.play(like ? 'like' : 'nope');
   const el = document.querySelector(`#flow .flow-card[data-i="${flowIndex}"]`);
   if (el) el.innerHTML = buildCardHTML(m, false);
   renderStats();
@@ -1574,11 +2181,12 @@ function bindFlow() {
     drag = null;
     flow.classList.remove('dragging');
     if (wasDrag || e.type === 'pointercancel') return;
-    // A tap: side card → center it; center card → details
+    // A tap: side card → center it; centre card → its edit icon or a double tap opens it
     const card = e.target.closest && e.target.closest('.flow-card');
     if (!card) return;
     const i = +card.dataset.i;
-    if (i === flowIndex) flowOpen(); else flowGo(i);
+    if (i !== flowIndex) return flowGo(i);
+    if (e.target.closest('[data-edit]') || isDoubleTap(+card.dataset.id)) flowOpen();
   };
   flow.addEventListener('pointerup', end);
   flow.addEventListener('pointercancel', end);
@@ -1608,7 +2216,7 @@ function boardColumn(kind, list, enter) {
     return `<li>
       <button class="lb-row place-${place}" onclick="openEditModal(${m.id})" aria-label="${esc(label)}">
         <span class="lb-place sb-digits" aria-hidden="true">${flapTiles(String(place).padStart(2, '0'), enter ? i * 70 : -1)}</span>
-        <span class="lb-emoji" aria-hidden="true">${esc(m.emoji || categoryIcon(m.category))}</span>
+        ${makerMark(m, 'lb-emoji')}
         <span class="lb-main"><span class="lb-name">${esc(m.name)}</span>${meta ? `<span class="lb-meta">${meta}</span>` : ''}</span>
         <span class="lb-stars" aria-hidden="true">${starHTML}</span>
         <span class="lb-score sb-digits" aria-hidden="true">${flapTiles(String(score).padStart(3, '0'), enter ? i * 70 + 120 : -1)}</span>
@@ -1635,6 +2243,121 @@ function renderLeaderboard(container, opts = {}) {
     </div>
     <p class="board-note">${esc(t('lb.note'))}${searchQuery ? ' ' + esc(t('lb.filtered')) : ''}</p>`;
 }
+
+// ── Stats view: makers, choices over time, changes of mind, recent activity ──
+// Covers the whole deck (search and filters don't apply). Reads the battle
+// record from /api/history each time it's shown.
+let statsSeq = 0;
+async function renderStatsView(container) {
+  const seq = ++statsSeq;
+  if (!container.querySelector('.stats')) container.innerHTML = `<div class="stats"><p class="stats-loading">${esc(t('stats.loading'))}</p></div>`;
+  let hist = null;
+  try { hist = await (await fetch(`${API}/history`)).json(); } catch (e) {}
+  if (seq !== statsSeq || currentView !== 'stats') return;
+  if (!Array.isArray(hist)) { container.innerHTML = `<div class="stats"><p class="stats-loading">${esc(t('stats.failed'))}</p></div>`; return; }
+  if (!models.length && !hist.length) { container.innerHTML = emptyStateHTML(); return; }
+  container.innerHTML = `<div class="stats">${statsTiles(hist)}<div class="stats-grid">${statsMakers()}${statsTime(hist)}${statsMind(hist)}${statsRecent(hist)}</div>
+    <p class="board-note">${esc(t('stats.note'))}</p></div>`;
+}
+function statsTiles(hist) {
+  const kept = models.filter(m => m.approved === true).length, dropped = models.filter(m => m.approved === false).length;
+  const byCard = groupHistory(hist);
+  const flips = [...byCard.values()].reduce((n, es) => n + recordTally(es).flips, 0);
+  const makerCount = new Set(models.map(m => (makers.makerOf(m) || {}).id).filter(Boolean)).size;
+  const tile = (n, key, cls = '') => `<div class="stat-tile ${cls}"><b>${n}</b><span>${esc(t(key))}</span></div>`;
+  return `<div class="stat-tiles">${tile(models.length, 'stats.cards')}${tile(kept, 'stats.kept', 'kept')}${tile(dropped, 'stats.dropped', 'dropped')}
+    ${tile(models.length - kept - dropped, 'stats.unseen', 'unseen')}${tile(flips, 'stats.flips')}${tile(makerCount, 'stats.makers')}</div>`;
+}
+function groupHistory(hist) {
+  const by = new Map();
+  for (const e of hist) { if (!by.has(e.model_id)) by.set(e.model_id, []); by.get(e.model_id).push(e); }
+  return by;
+}
+const statsPanel = (cls, title, note, body) =>
+  `<section class="stats-panel ${cls}"><h2>${esc(t(title))}</h2>${note ? `<p class="stats-note">${esc(t(note))}</p>` : ''}${body}</section>`;
+function statsMakers() {
+  const rows = new Map();
+  for (const m of models) {
+    const mk = makers.makerOf(m), key = mk ? mk.id : '';
+    if (!rows.has(key)) rows.set(key, { mk, kept: 0, dropped: 0, unseen: 0, n: 0 });
+    const r = rows.get(key);
+    r.n++;
+    if (m.approved === true) r.kept++; else if (m.approved === false) r.dropped++; else r.unseen++;
+  }
+  const list = [...rows.values()].sort((a, b) => (!a.mk) - (!b.mk) || b.n - a.n || b.kept - a.kept);
+  if (!list.length) return statsPanel('makers', 'stats.byMaker', '', `<p class="stats-empty">${esc(t('stats.recentNone'))}</p>`);
+  const max = Math.max(...list.map(r => r.n));
+  const best = list.filter(r => r.mk && r.kept).sort((a, b) => b.kept - a.kept || (b.kept / b.n) - (a.kept / a.n))[0];
+  const row = r => {
+    const name = r.mk ? r.mk.name : t('stats.other');
+    const mark = r.mk ? `<span class="sm-mark maker-disc"><img src="${makers.logoURL(r.mk)}" alt=""></span>` : `<span class="sm-mark">🃏</span>`;
+    const seg = (n, cls) => n ? `<span class="${cls}" style="width:${(n / max * 100).toFixed(2)}%"></span>` : '';
+    return `<li><div class="sm-head">${mark}<span class="sm-name">${esc(name)}</span><span class="sm-count">${esc(t('stats.keptOf', { k: r.kept, n: r.n }))}</span></div>
+      <div class="sm-bar" role="img" aria-label="${esc(`${name}: ${t('stats.kept')} ${r.kept}, ${t('stats.dropped')} ${r.dropped}, ${t('stats.unseen')} ${r.unseen}`)}">${seg(r.kept, 'k')}${seg(r.dropped, 'd')}${seg(r.unseen, 'u')}</div></li>`;
+  };
+  return statsPanel('makers', 'stats.byMaker', 'stats.byMakerNote',
+    (best ? `<p class="stats-top">${esc(t('stats.top', { name: best.mk.name, k: best.kept, n: best.n }))}</p>` : '')
+    + `<ul class="stats-makers">${list.map(row).join('')}</ul>${statsLegend(['k', 'stats.kept'], ['d', 'stats.dropped'], ['u', 'stats.unseen'])}`);
+}
+const statsLegend = (...items) => `<div class="stats-legend">${items.map(([c, k]) => `<span><i class="${c}"></i>${esc(t(k))}</span>`).join('')}</div>`;
+function statsTime(hist) {
+  // Weeks start on Monday, local time. Up to the last 12, at least 4.
+  const weekStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const now = weekStart(new Date()), first = hist.length ? weekStart(hist[0].at) : now;
+  const span = Math.round((now - first) / (7 * 86400000)) + 1, n = Math.min(12, Math.max(4, span));
+  const weeks = Array.from({ length: n }, (_, i) => { const d = new Date(now); d.setDate(d.getDate() - 7 * (n - 1 - i)); return { d, added: 0, kept: 0, dropped: 0 }; });
+  for (const e of hist) {
+    if (!['added', 'kept', 'dropped'].includes(e.kind)) continue;
+    const w = weeks.find(w => w.d.getTime() === weekStart(e.at).getTime());
+    if (w) w[e.kind]++;
+  }
+  const max = Math.max(1, ...weeks.flatMap(w => [w.added, w.kept, w.dropped]));
+  // A fixed drawing width, so text stays the same size however many weeks there are
+  const W = 560, H = 150, base = 120, slot = W / n, bw = Math.min(14, (slot - 10) / 3 - 2), lang = window.i18n ? i18n.lang() : 'en';
+  const bars = weeks.map((w, i) => {
+    const x0 = i * slot + (slot - (3 * bw + 4)) / 2, label = w.d.toLocaleDateString(lang, { month: 'short', day: 'numeric' });
+    const bar = (v, j, cls, key) => {
+      const h = v / max * (base - 14), x = x0 + j * (bw + 2);
+      return `<g class="${cls}"><title>${esc(t('stats.weekOf', { date: label }))}: ${esc(t(key))} ${v}</title>`
+        + `<rect x="${x}" y="${(base - h).toFixed(1)}" width="${bw}" height="${Math.max(h, v ? 1.5 : 0).toFixed(1)}" rx="2"/>`
+        + (v ? `<text x="${x + bw / 2}" y="${(base - h - 3).toFixed(1)}" text-anchor="middle">${v}</text>` : '') + `</g>`;
+    };
+    return bar(w.added, 0, 'a', 'stats.added') + bar(w.kept, 1, 'k', 'stats.kept') + bar(w.dropped, 2, 'd', 'stats.dropped')
+      + `<text class="wk" x="${(i + 0.5) * slot}" y="${H - 10}" text-anchor="middle">${esc(label)}</text>`;
+  }).join('');
+  const svg = `<div class="stats-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('stats.timeNote'))}" preserveAspectRatio="xMidYMid meet">
+    <line x1="0" x2="${W}" y1="${base}" y2="${base}" class="axis"/>${bars}</svg></div>`;
+  return statsPanel('time', 'stats.time', 'stats.timeNote', svg + statsLegend(['a', 'stats.added'], ['k', 'stats.kept'], ['d', 'stats.dropped']));
+}
+// The card a history entry belongs to, if it's still on the deck
+const cardFor = e => models.find(m => m.id === e.model_id);
+function statsMind(hist) {
+  const rows = [...groupHistory(hist).entries()].map(([id, es]) => ({ id, es, ...recordTally(es) }))
+    .filter(r => r.flips > 0).sort((a, b) => b.flips - a.flips || (b.kept + b.dropped) - (a.kept + a.dropped)).slice(0, 6);
+  const body = rows.length ? `<ol class="stats-list">${rows.map(r => {
+    const m = cardFor(r.es[r.es.length - 1]) || { name: r.es[r.es.length - 1].name, emoji: '🃏' };
+    return `<li${m.id ? ` class="stats-open" data-id="${m.id}" tabindex="0" role="button"` : ''}>${makerMark(m, 'sl-mark')}<span class="sl-name">${esc(m.name)}</span>
+      <span class="sl-meta">${esc(t('rec.flips', { n: r.flips }))} · ✓${r.kept} ✕${r.dropped}</span>${m.id ? approvedBadge(m) : ''}</li>`;
+  }).join('')}</ol>` : `<p class="stats-empty">${esc(t('stats.mindNone'))}</p>`;
+  return statsPanel('mind', 'stats.mind', '', body);
+}
+function statsRecent(hist) {
+  const recent = hist.slice(-15).reverse();
+  const body = recent.length ? `<ol class="stats-list recent">${recent.map(e => {
+    const m = cardFor(e) || { name: e.name, emoji: '🃏' };
+    return `<li class="rec-k-${esc(e.kind)}${m.id ? ' stats-open' : ''}"${m.id ? ` data-id="${m.id}" tabindex="0" role="button"` : ''}><span class="rec-when">${esc(recordWhen(e.at))}</span>
+      ${makerMark(m, 'sl-mark')}<span class="sl-name">${esc(m.name)}</span><span class="rec-what">${recordText(e)}</span></li>`;
+  }).join('')}</ol>` : `<p class="stats-empty">${esc(t('stats.recentNone'))}</p>`;
+  return statsPanel('recent', 'stats.recent', '', body);
+}
+document.getElementById('app').addEventListener('click', e => {
+  const row = currentView === 'stats' && e.target.closest('.stats-open[data-id]');
+  if (row) openEditModal(+row.dataset.id, null);
+});
+document.getElementById('app').addEventListener('keydown', e => {
+  const row = currentView === 'stats' && (e.key === 'Enter' || e.key === ' ') && e.target.closest('.stats-open[data-id]');
+  if (row) { e.preventDefault(); openEditModal(+row.dataset.id, null); }
+});
 
 function emptyStateHTML() {
   return `<div class="empty-state">
@@ -1715,6 +2438,7 @@ function renderStats() {
   setScore('sbKept', kept);
   setScore('sbLeft', unseen);
   setScore('sbDropped', dropped);
+  if (window.refitHeader) refitHeader();
   const pct = n => total ? (n / total * 100).toFixed(1) + '%' : '0%';
   const bar = document.getElementById('sbBar');
   bar.children[0].style.width = pct(kept);
@@ -1784,7 +2508,7 @@ function renderDeck(container, opts = {}) {
     <div class="action-row">
       <button class="action-btn hist undo-btn" onclick="undo()" aria-label="${esc(t('act.undo'))}" title="${esc(t('hist.noUndo'))}" disabled>↶</button>
       <button class="action-btn nope" onclick="swipeAction(false)" aria-label="${esc(t('act.drop'))}" title="${esc(t('deck.dropTip'))}">✕</button>
-      <button class="action-btn edit" onclick="editTopCard()" aria-label="${esc(t('act.edit'))}" title="${esc(t('deck.editTip'))}">✎</button>
+      <button class="action-btn edit random-btn" onclick="randomCard()" aria-label="${esc(t('act.random'))}" title="${esc(t('deck.randomTip'))}" ${filteredModels.length < 2 ? 'disabled' : ''}>🎲</button>
       <button class="action-btn like" onclick="swipeAction(true)" aria-label="${esc(t('act.keep'))}" title="${esc(t('deck.keepTip'))}">✓</button>
       <button class="action-btn hist redo-btn" onclick="redo()" aria-label="${esc(t('act.redo'))}" title="${esc(t('hist.noRedo'))}" disabled>↷</button>
     </div>
@@ -1800,7 +2524,7 @@ function renderGrid(container, opts = {}) {
     return;
   }
   container.innerHTML = `<div class="deck-grid ${opts.shuffle && !reducedMotion.matches ? 'shuffle-in' : ''}">${filteredModels.map((m, i) =>
-    `<div class="model-card cat-${safeCat(m.category)}" data-id="${m.id}" style="--delay:${Math.min(i, 12) * 40}ms" onclick="openEditModal(${m.id})" onkeydown="cardKey(event, ${m.id})" tabindex="0" role="button" aria-label="${esc(t('card.gridLabel', { name: m.name, status: t(m.approved === true ? 'status.kept' : m.approved === false ? 'status.dropped' : 'status.unseen') }))}">${buildCardHTML(m, false)}</div>`
+    `<div class="model-card cat-${safeCat(m.category)}" data-id="${m.id}" style="--delay:${Math.min(i, 12) * 40}ms" onkeydown="cardKey(event, ${m.id})" tabindex="0" role="button" aria-label="${esc(t('card.gridLabel', { name: m.name, status: t(m.approved === true ? 'status.kept' : m.approved === false ? 'status.dropped' : 'status.unseen') }))}">${buildCardHTML(m, false)}</div>`
   ).join('')}</div>`;
 }
 
@@ -1813,29 +2537,34 @@ function buildCardHTML(m, interactive) {
   const ratingPct = m.rating ? (m.rating / 5 * 100) : 0;
   const barColor = m.rating <= 2 ? 'var(--red)' : m.rating <= 3 ? 'var(--gold)' : 'var(--green)';
   const emoji = m.emoji || categoryIcon(m.category);
+  const mk = makers.makerOf(m), logo = makers.showsLogo(m);
   
   let bgClass = '';
   if (m.approved === true) bgClass = 'bg-kept';
   else if (m.approved === false) bgClass = 'bg-dropped';
 
   return `<div class="card-inner">
+      <span class="card-edit" data-edit aria-hidden="true" title="${esc(t('card.editTip'))}">✎</span>
       <div class="swipe-overlay like">LIKE</div>
       <div class="swipe-overlay nope">NOPE</div>
       <div class="card-art ${bgClass}">
         <div class="art-pattern"></div>
         <div class="imprint imprint-art" aria-hidden="true">${esc(emoji)}</div>
         <div class="imprint imprint-art imprint-art-br" aria-hidden="true">${esc(emoji)}</div>
-        <div class="model-emoji">${esc(emoji)}</div>
+        ${logo ? `<div class="model-logo"><img src="${makers.logoURL(mk)}" alt="" draggable="false" decoding="async"></div>` : `<div class="model-emoji">${esc(emoji)}</div>`}
       </div>
       <div class="card-body">
         <div class="card-header">
           <div class="model-name">${esc(m.name)}</div>
-          <div class="model-meta">
-            ${m.quant ? `<span class="meta-badge">${esc(m.quant)}</span>` : ''}
-            ${m.size_gb ? `<span class="meta-badge">${m.size_gb.toFixed(1)}G</span>` : ''}
+          <div class="meta-col">
+            <div class="model-meta">
+              ${m.quant ? `<span class="meta-badge">${esc(m.quant)}</span>` : ''}
+              ${m.size_gb ? `<span class="meta-badge">${m.size_gb.toFixed(1)}G</span>` : ''}
+            </div>
+            ${capIconsHTML(m)}
           </div>
         </div>
-        <div class="model-provider">${esc(m.provider || t('card.local'))}</div>
+        <div class="model-provider">${mk ? `<span class="maker-name">${esc(mk.name)}</span> · ` : ''}${esc(m.provider || t('card.local'))}</div>
         ${m.rating > 0 ? `
           <div class="stars">${stars}</div>
           <div class="rating-bar-container">
@@ -1862,22 +2591,136 @@ function categoryIcon(cat) {
 }
 
 function autoEmojiFromCategory() {
-  const cat = document.getElementById('fCategory').value;
   const emojiInput = document.getElementById('fEmoji');
-  // Only auto-fill if user hasn't customized it yet (empty or still default)
+  // Follow the category until the user picks or types their own
   if (!emojiInput.value || emojiInput.dataset.autoFilled === 'true') {
-    emojiInput.value = categoryIcon(cat);
-    emojiInput.dataset.autoFilled = 'true';
+    setEmoji(categoryIcon(document.getElementById('fCategory').value), true);
   }
 }
 
-// Mark emoji as manually edited when user types in it
-document.addEventListener('DOMContentLoaded', () => {
-  const emojiInput = document.getElementById('fEmoji');
-  if (emojiInput) {
-    emojiInput.addEventListener('input', () => { emojiInput.dataset.autoFilled = 'false'; });
-  }
+// ── Emoji picker: a hand-picked set in groups, recent picks first ──
+const EMOJI_GROUPS = {
+  tech: '🤖 🧠 💻 🖥️ ⌨️ 🖱️ 💾 💿 📟 🔌 🔋 📡 🛰️ 🧮 🧪 🔬 🔭 ⚙️ 🛠️ 🔧 🧰 🧩 🕹️ 👾',
+  animals: '🦙 🐪 🐫 🦉 🦊 🐺 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🦄 🐲 🐉 🦅 🦜 🐧 🐬 🐳 🦈 🐙 🦋 🐝 🐢',
+  nature: '🌟 ⭐ ✨ ⚡ 🔥 💧 🌊 🌈 ☀️ 🌙 🪐 🌍 ☄️ 🌋 ❄️ 🌪️ 🌲 🌵 🍄 🌸',
+  objects: '🎨 🎭 🎬 🎵 🎮 🎲 🃏 🧸 📚 📖 📝 ✏️ 🖋️ 📌 🔍 🔑 🔒 💡 🕯️ 🧭 ⏳ ⚖️ 🏆 🎯',
+  food: '☕ 🍵 🧋 🍕 🍔 🌮 🍣 🍜 🍩 🍪 🍰 🍎 🍋 🌶️ 🧀 🍯',
+  faces: '😀 😎 🤓 🧐 🤔 😈 👻 💀 👽 🥷 🧙 🧑‍💻 🕵️ 🦸 🗣️ 💬',
+  symbols: '❤️ 💜 💙 💚 🧡 🖤 ✅ ❌ ⚠️ ♾️ 💯 🔺 🔷 🟣 🟢 🔴 ⚪ 🏁 🚀 💎',
+};
+const RECENT_MAX = 16;
+function recentEmoji() {
+  try { const r = JSON.parse(localStorage.getItem('recentEmoji') || '[]'); return Array.isArray(r) ? r.filter(x => typeof x === 'string').slice(0, RECENT_MAX) : []; }
+  catch (e) { return []; }
+}
+function rememberEmoji(e) {
+  const r = [e, ...recentEmoji().filter(x => x !== e)].slice(0, RECENT_MAX);
+  try { localStorage.setItem('recentEmoji', JSON.stringify(r)); } catch (err) {}
+}
+
+function setEmoji(e, auto) {
+  const input = document.getElementById('fEmoji');
+  input.value = e;
+  input.dataset.autoFilled = auto ? 'true' : 'false';
+  updateEmojiPreview();
+}
+function updateEmojiPreview() {
+  const v = document.getElementById('fEmoji').value.trim();
+  document.getElementById('emojiPreview').textContent = v || categoryIcon(document.getElementById('fCategory').value);
+  document.querySelectorAll('#emojiGrid button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.e === v)));
+}
+
+function renderEmojiPicker() {
+  const grid = document.getElementById('emojiGrid');
+  const groups = [];
+  const recent = recentEmoji();
+  if (recent.length) groups.push(['recent', recent]);
+  for (const [k, list] of Object.entries(EMOJI_GROUPS)) groups.push([k, list.split(' ')]);
+  grid.innerHTML = groups.map(([k, list]) =>
+    `<div class="emoji-group-title" role="presentation">${esc(t('emoji.' + k))}</div>` +
+    `<div class="emoji-group" role="row">${list.map(e => `<button type="button" role="gridcell" tabindex="-1" data-e="${esc(e)}" aria-label="${esc(e)}">${esc(e)}</button>`).join('')}</div>`
+  ).join('');
+  const buttons = [...grid.querySelectorAll('button')];
+  const sel = buttons.find(b => b.dataset.e === document.getElementById('fEmoji').value.trim());
+  (sel || buttons[0]).tabIndex = 0; // one tab stop; arrows move inside
+  updateEmojiPreview();
+}
+
+function toggleEmojiPanel(open) {
+  const panel = document.getElementById('emojiPanel');
+  const btn = document.getElementById('emojiToggle');
+  open = open === undefined ? panel.hidden : open;
+  if (open) renderEmojiPicker();
+  panel.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+}
+
+document.getElementById('emojiToggle').addEventListener('click', () => toggleEmojiPanel());
+document.getElementById('fEmoji').addEventListener('input', () => {
+  document.getElementById('fEmoji').dataset.autoFilled = 'false';
+  updateEmojiPreview();
 });
+document.getElementById('emojiGrid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-e]');
+  if (!b) return;
+  setEmoji(b.dataset.e, false);
+  document.querySelectorAll('#emojiGrid button').forEach(x => { x.tabIndex = x === b ? 0 : -1; });
+});
+document.getElementById('emojiGrid').addEventListener('keydown', e => {
+  const buttons = [...document.querySelectorAll('#emojiGrid button')];
+  const i = buttons.indexOf(document.activeElement);
+  if (i < 0) return;
+  // Columns follow the rendered grid width
+  const top = buttons[i].offsetTop;
+  const perRow = Math.max(1, buttons.filter((b, j) => j >= i - 40 && j <= i + 40 && b.offsetTop === top && b.parentNode === buttons[i].parentNode).length);
+  let j = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + perRow, ArrowUp: i - perRow, Home: 0, End: buttons.length - 1 }[e.key];
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toggleEmojiPanel(false); document.getElementById('emojiToggle').focus(); return; }
+  if (j === undefined) return;
+  e.preventDefault();
+  j = Math.max(0, Math.min(buttons.length - 1, j));
+  buttons[i].tabIndex = -1; buttons[j].tabIndex = 0; buttons[j].focus();
+});
+
+// ── Capabilities in the form ──
+function setFormCaps(list) {
+  document.querySelectorAll('#capPicker .cap-toggle').forEach(b => b.setAttribute('aria-pressed', String(list.includes(b.dataset.cap))));
+}
+const formCaps = () => [...document.querySelectorAll('#capPicker .cap-toggle[aria-pressed="true"]')].map(b => b.dataset.cap);
+document.getElementById('capPicker').addEventListener('click', e => {
+  const b = e.target.closest('.cap-toggle');
+  if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+});
+
+// ── Review status in the form: unseen / kept / dropped ──
+let formStatus = 'unseen';
+function setFormStatus(v) {
+  formStatus = v;
+  document.querySelectorAll('#statusPicker button').forEach(b => {
+    const on = b.dataset.v === v;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+}
+const statusOf = approved => approved === true ? 'kept' : approved === false ? 'dropped' : 'unseen';
+const approvedOf = status => status === 'kept' ? true : status === 'dropped' ? false : null;
+document.getElementById('statusPicker').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (b) setFormStatus(b.dataset.v);
+});
+document.getElementById('statusPicker').addEventListener('keydown', e => {
+  const order = ['unseen', 'kept', 'dropped'];
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  setFormStatus(order[(order.indexOf(formStatus) + step + order.length) % order.length]);
+  document.querySelector(`#statusPicker button[data-v="${formStatus}"]`).focus();
+});
+
+// A card's small mark: the maker's logo on a disc, or its emoji.
+function makerMark(m, cls) {
+  if (makers.showsLogo(m)) return `<span class="${cls} maker-disc" aria-hidden="true"><img src="${makers.logoURL(makers.makerOf(m))}" alt="" draggable="false"></span>`;
+  return `<span class="${cls}" aria-hidden="true">${esc(m.emoji || categoryIcon(m.category))}</span>`;
+}
 
 function approvedBadge(m) {
   if (m.approved === true) return `<span style="color:var(--green)">${esc(t('badge.kept'))}</span>`;
@@ -1891,11 +2734,13 @@ function formatDate(d) {
   return dt.toLocaleDateString(window.i18n ? i18n.lang() : 'en', {month:'short', day:'numeric'});
 }
 
+// Escapes for HTML text AND attribute values (quotes included): model
+// names come from servers on your network, and they end up in attributes
+// like aria-label="…".
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 function esc(s) {
-  if (!s) return '';
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, c => ESC[c]);
 }
 
 // ── Drag / Swipe ──
@@ -1941,11 +2786,43 @@ function dragEnd(e) {
   if (moved && dx < -60) return swipeAction(false, card);
   card.style.transform = '';
   card.querySelectorAll('.swipe-overlay').forEach(o => o.style.opacity = 0);
-  if (!moved) { // a click/tap, not a drag
-    // Stop the browser's follow-up click from landing on the dialog that just opened.
+  if (!moved) { // a click/tap, not a drag: the edit icon, or a double click/tap, opens the editor
+    // Touch: skip the browser's emulated mouse events, which would count as a second tap
     if (e && e.type === 'touchend' && e.cancelable) e.preventDefault();
-    openEditModal(parseInt(card.dataset.id));
+    const id = parseInt(card.dataset.id);
+    const onIcon = e && e.target && e.target.closest && e.target.closest('[data-edit]');
+    if (onIcon || isDoubleTap(id)) openEditModal(id, card);
   }
+}
+
+// Grid: the edit icon or a double click/tap opens a card
+document.addEventListener('pointerup', e => {
+  if (currentView !== 'grid' || e.button !== 0) return;
+  const card = e.target.closest && e.target.closest('.deck-grid .model-card');
+  if (!card) return;
+  const id = parseInt(card.dataset.id);
+  if (e.target.closest('[data-edit]') || isDoubleTap(id)) openEditModal(id, card);
+});
+
+// ── Random card: brings a random card from the current deck to the top.
+// Remembers recent picks so none repeats within 8 clicks (with 10+ cards;
+// smaller decks avoid as many as they can while staying random).
+const RANDOM_MEMORY = 8;
+let randomRecent = [];
+function randomCard() {
+  if (currentView !== 'deck' || swiping || shuffling) return;
+  const pool = filteredModels;
+  if (pool.length < 2) return;
+  const inPool = new Set(pool.map(m => m.id));
+  randomRecent = randomRecent.filter(id => inPool.has(id));
+  const memory = Math.max(0, Math.min(RANDOM_MEMORY, pool.length - 2));
+  const avoid = new Set([pool[0].id, ...randomRecent.slice(-memory)]);
+  let choices = pool.filter(m => !avoid.has(m.id));
+  if (!choices.length) choices = pool.slice(1);
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  randomRecent.push(pick.id);
+  if (randomRecent.length > RANDOM_MEMORY) randomRecent.shift();
+  promoteCard(pick.id);
 }
 
 // ── Pick a card from the fan and bring it to the top ──
@@ -1983,6 +2860,7 @@ function swipeAction(like, cardEl) {
   if (!model) return;
 
   swiping = true;
+  sfx.play(like ? 'like' : 'nope');
   // Animate out
   cardEl.classList.add(like ? 'fly-right' : 'fly-left');
 
@@ -2013,21 +2891,109 @@ async function updateModel(id, data) {
 }
 
 // ── Modal ──
+// ── Maker and card art (edit sheet) ──
+let formArt = '';
+function fillMakerOptions() {
+  const sel = document.getElementById('fMaker'), keep = sel.value;
+  const found = makers.byId[makers.detectMaker(document.getElementById('fName').value)];
+  const list = [...makers.list].sort((a, b) => a.name.localeCompare(b.name));
+  sel.innerHTML = `<option value="">${esc(found ? t('edit.makerAuto', { name: found.name }) : t('edit.makerAutoNone'))}</option>`
+    + list.map(mk => `<option value="${mk.id}">${esc(mk.name)}</option>`).join('')
+    + `<option value="none">${esc(t('edit.makerNone'))}</option>`;
+  sel.value = keep;
+}
+function setMakerForm(maker, art) {
+  fillMakerOptions();
+  document.getElementById('fMaker').value = maker && (makers.byId[maker] || maker === 'none') ? maker : '';
+  formArt = art === 'emoji' ? 'emoji' : '';
+  syncMakerForm();
+}
+function syncMakerForm() {
+  const sel = document.getElementById('fMaker');
+  const mk = makers.makerOf({ name: document.getElementById('fName').value, maker: sel.value });
+  const prev = document.getElementById('makerPreview');
+  prev.innerHTML = mk ? `<img src="${makers.logoURL(mk)}" alt="">` : esc(document.getElementById('fEmoji').value || categoryIcon(document.getElementById('fCategory').value));
+  document.querySelectorAll('#artPicker button').forEach(b => {
+    b.disabled = !mk;
+    b.setAttribute('aria-checked', String((mk ? formArt : 'emoji') === b.dataset.v));
+  });
+}
+document.getElementById('artPicker').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b || b.disabled) return;
+  formArt = b.dataset.v;
+  syncMakerForm();
+});
+document.getElementById('fName').addEventListener('input', () => { fillMakerOptions(); syncMakerForm(); });
+document.getElementById('fEmoji').addEventListener('input', () => syncMakerForm());
+
+// ── Battle record (edit sheet) ──
+function recordWhen(at) {
+  const d = new Date(at), lang = window.i18n ? i18n.lang() : 'en';
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString(lang, sameYear ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' })
+    + ' ' + d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+}
+const starsText = n => n > 0 ? '★'.repeat(n) : '☆';
+function recordText(e) {
+  if (e.kind === 'added') return esc(t(e.detail === 'import' ? 'rec.ev.imported' : 'rec.ev.added'));
+  if (e.kind === 'rated') {
+    const [from, to] = String(e.detail).split('>').map(Number);
+    return esc(from > 0 ? t('rec.ev.rated', { from: starsText(from), to: starsText(to) }) : t('rec.ev.ratedFirst', { to: starsText(to) }));
+  }
+  const text = esc(t('rec.ev.' + (['kept', 'dropped', 'cleared', 'deleted'].includes(e.kind) ? e.kind : 'added')));
+  return e.detail === 'first' ? `${text} <span class="first">${esc(t('rec.first'))}</span>` : text;
+}
+// Kept and dropped counts, and changes of mind (kept → dropped or back), from a card's entries
+function recordTally(entries) {
+  let kept = 0, dropped = 0, flips = 0, last = null;
+  for (const e of entries) {
+    if (e.kind !== 'kept' && e.kind !== 'dropped') continue;
+    if (e.kind === 'kept') kept++; else dropped++;
+    if (last && last !== e.kind) flips++;
+    last = e.kind;
+  }
+  return { kept, dropped, flips };
+}
+let recordFor = 0;
+async function loadRecord(m) {
+  const group = document.getElementById('recordGroup'), list = document.getElementById('recList'), sum = document.getElementById('recSummary');
+  recordFor = m.id;
+  group.hidden = false;
+  sum.textContent = '';
+  list.innerHTML = `<li>${esc(t('rec.loading'))}</li>`;
+  let entries = [];
+  try { entries = await (await fetch(`${API}/history?model=${m.id}`)).json(); } catch (e) {}
+  if (recordFor !== m.id) return; // another card was opened meanwhile
+  if (!Array.isArray(entries)) entries = [];
+  const { kept, dropped, flips } = recordTally(entries);
+  const since = entries.length ? new Date(entries[0].at) : new Date(m.created_at);
+  const days = Math.max(0, Math.floor((Date.now() - since.getTime()) / 86400000));
+  sum.innerHTML = [t('rec.days', { n: days }), t('rec.keptN', { n: kept }), t('rec.droppedN', { n: dropped }), t('rec.flips', { n: flips })]
+    .map(x => `<span>${esc(x).replace(/(\d+)\s*$/, '<b>$1</b>')}</span>`).join('');
+  list.innerHTML = entries.length
+    ? entries.slice().reverse().map(e => `<li class="rec-k-${esc(e.kind)}"><span class="rec-when">${esc(recordWhen(e.at))}</span><span class="rec-what">${recordText(e)}</span></li>`).join('')
+    : `<li>${esc(t('rec.none'))}</li>`;
+}
+
 function openAddModal() {
   document.getElementById('modalTitle').textContent = t('edit.addTitle');
   document.getElementById('editId').value = '';
   document.getElementById('modelForm').reset();
   selectedRating = 0;
   updateStars();
-  // Auto-fill emoji from default category
-  document.getElementById('fEmoji').value = categoryIcon('general');
-  document.getElementById('fEmoji').dataset.autoFilled = 'true';
+  setFormStatus('unseen');
+  setFormCaps([]);
+  setEmoji(categoryIcon('general'), true);
+  setMakerForm('', '');
+  document.getElementById('recordGroup').hidden = true;
+  toggleEmojiPanel(true); // new cards: show the picker straight away
   disarmDelete();
   document.getElementById('deleteBtn').hidden = true;
-  document.getElementById('modal').classList.add('open');
+  showEditSheet(null, null, 'general');
 }
 
-function openEditModal(id) {
+function openEditModal(id, sourceEl) {
   const m = models.find(x => x.id === id);
   if (!m) return;
   document.getElementById('modalTitle').textContent = t('edit.editTitle');
@@ -2035,8 +3001,12 @@ function openEditModal(id) {
   document.getElementById('fName').value = m.name;
   document.getElementById('fProvider').value = m.provider || '';
   document.getElementById('fCategory').value = m.category || 'general';
-  document.getElementById('fEmoji').value = m.emoji || categoryIcon(m.category);
-  document.getElementById('fEmoji').dataset.autoFilled = m.emoji ? 'false' : 'true';
+  setEmoji(m.emoji || categoryIcon(m.category), !m.emoji);
+  setMakerForm(m.maker || '', m.art || '');
+  loadRecord(m);
+  toggleEmojiPanel(false);
+  setFormStatus(statusOf(m.approved));
+  setFormCaps(capsOf(m));
   document.getElementById('fQuant').value = m.quant || '';
   document.getElementById('fSize').value = m.size_gb || '';
   selectedRating = m.rating || 0;
@@ -2044,18 +3014,212 @@ function openEditModal(id) {
   document.getElementById('fNotes').value = m.notes || '';
   disarmDelete();
   document.getElementById('deleteBtn').hidden = false;
-  document.getElementById('modal').classList.add('open');
+  showEditSheet(id, sourceEl, m.category);
 }
 
 function closeModal() {
   disarmDelete();
-  document.getElementById('modal').classList.remove('open');
+  hideEditSheet();
 }
 
-function editTopCard() {
-  if (swiping || shuffling) return;
-  const top = document.querySelector('#cardStack .top-card');
-  if (top) openEditModal(parseInt(top.dataset.id));
+// ── Card flip: the card lifts out, turns, and its back grows into the edit form ──
+// Phase 1: a copy of the card glides to the centre and turns edge-on (90°).
+// Phase 2: the form, sized to match that edge-on card, keeps turning and grows
+// to full height; its contents fade in once it's the right shape. Closing
+// plays it backwards, landing on wherever the card is after saving.
+const FLIP_PERSPECTIVE = 'perspective(1600px)';
+let flip = null; // { id, rect, k } while the sheet is open from a card
+let flipBusy = null; // running animations, so a fast close can cut an open short
+let flipGen = 0; // bumps on every open/close; stale animation callbacks check it and stop
+let lastTap = { id: null, t: 0 };
+function isDoubleTap(id) {
+  const now = performance.now(), hit = lastTap.id === id && now - lastTap.t < 380;
+  lastTap = hit ? { id: null, t: 0 } : { id, t: now };
+  return hit;
+}
+
+function cardScale(el) {
+  const r = el.getBoundingClientRect();
+  const w = parseFloat(getComputedStyle(el).width) || el.offsetWidth || r.width;
+  return { r, w, h: w * (r.height / r.width), scale: r.width / w };
+}
+
+// A fixed-position copy of a card, drawn exactly over it (size slider zoom included)
+function flyingCard(el) {
+  const { r, w, h, scale } = cardScale(el);
+  const wrap = document.createElement('div');
+  wrap.className = 'flip-fly';
+  wrap.setAttribute('aria-hidden', 'true');
+  Object.assign(wrap.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  const copy = el.cloneNode(true);
+  copy.removeAttribute('id'); copy.removeAttribute('tabindex'); copy.removeAttribute('onkeydown'); copy.removeAttribute('onclick');
+  copy.classList.remove('dragging', 'promoting', 'demoting', 'flip-hidden', 'stack-bg');
+  copy.classList.add('flip-face');
+  copy.style.cssText = `width:${w}px;height:${h}px;transform:scale(${scale});`;
+  wrap.appendChild(copy);
+  document.body.appendChild(wrap);
+  return { wrap, r };
+}
+
+function cardElementFor(id) {
+  const sel = currentView === 'flow' ? `#flow .flow-card[data-id="${id}"]`
+    : currentView === 'grid' ? `.deck-grid .model-card[data-id="${id}"]`
+    : `#cardStack .model-card[data-id="${id}"]`;
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? el : null;
+}
+
+function finishFlip(keepCardHidden) {
+  // Cancel (not finish): held end states, like the close's fade-out, must not linger
+  if (flipBusy) flipBusy.forEach(a => { try { a.cancel(); } catch (e) {} });
+  flipBusy = null;
+  document.querySelectorAll('.flip-fly').forEach(n => n.remove());
+  if (!keepCardHidden) document.querySelectorAll('.flip-hidden').forEach(n => n.classList.remove('flip-hidden'));
+  const sheet = document.querySelector('#modal .edit-sheet');
+  if (sheet) { sheet.style.opacity = ''; sheet.style.visibility = ''; sheetHidden(sheet, false); }
+  const overlay = document.getElementById('modal');
+  if (overlay) overlay.style.backdropFilter = overlay.style.webkitBackdropFilter = '';
+}
+
+// Fade the dimmed, blurred backdrop without fading the sheet itself
+// The backdrop's darkening only (a colour fade is cheap); the blur is
+// switched separately, when nothing else is moving.
+function backdropDim(overlay, fadeIn, duration) {
+  const on = getComputedStyle(overlay).backgroundColor, off = 'rgba(0, 0, 0, 0)';
+  return overlay.animate([{ backgroundColor: fadeIn ? off : on }, { backgroundColor: fadeIn ? on : off }], { duration, easing: fadeIn ? 'ease-out' : 'ease-in', fill: fadeIn ? 'none' : 'forwards' });
+}
+const sheetContent = sheet => [...sheet.children].filter(c => !c.classList.contains('sheet-back'));
+
+// The flip runs in steps, so the browser never animates motion and fades at
+// once (and never the blur while things move): the card flies and turns
+// (transform only, the backdrop just darkens), the form turns in showing
+// the card's back, and only then do its contents and the blur fade in,
+// quickly. Closing runs the same steps backwards.
+const FLIP_FADE = 140;
+function sheetHidden(sheet, hidden) {
+  sheet.classList.toggle('flip-content-hidden', hidden);
+  sheet.classList.toggle('flip-back-shown', hidden);
+}
+function showEditSheet(id, src, category) {
+  const gen = ++flipGen;
+  finishFlip();
+  const overlay = document.getElementById('modal');
+  const sheet = overlay.querySelector('.edit-sheet');
+  CATEGORIES.forEach(c => sheet.classList.remove('cat-' + c));
+  sheet.classList.add('cat-' + safeCat(category));
+  sheet.scrollTop = 0;
+  overlay.classList.add('open');
+  if (!src || !src.isConnected || reducedMotion.matches) {
+    flip = null;
+    if (!reducedMotion.matches) sheet.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+    return;
+  }
+  const s = sheet.getBoundingClientRect();
+  const { wrap, r } = flyingCard(src);
+  src.classList.add('flip-hidden');
+  const k = Math.max(0.85, Math.min(1.6, s.width / r.width)); // card grows a little on its way in
+  flip = { id, rect: r, k };
+  const dx = (s.left + s.width / 2) - (r.left + r.width / 2);
+  const dy = (s.top + s.height / 2) - (r.top + r.height / 2);
+  const sx = (r.width * k) / s.width, sy = (r.height * k) / s.height;
+  // Step 1: the card flies and turns edge-on; the backdrop darkens, no blur yet
+  sheet.style.opacity = '0';
+  sheetHidden(sheet, true);
+  overlay.style.backdropFilter = overlay.style.webkitBackdropFilter = 'none';
+  const dim = backdropDim(overlay, true, 300);
+  const p1 = wrap.animate([
+    { transform: `${FLIP_PERSPECTIVE} translate(0, 0) rotateY(0deg) scale(1)` },
+    { transform: `${FLIP_PERSPECTIVE} translate(${dx}px, ${dy}px) rotateY(90deg) scale(${k})` },
+  ], { duration: 300, easing: 'cubic-bezier(0.45, 0.05, 0.7, 0.4)', fill: 'forwards' });
+  flipBusy = [dim, p1];
+  p1.finished.then(() => {
+    wrap.remove();
+    if (gen !== flipGen) return;
+    // Step 2: the form turns in, showing the card's back
+    sheet.style.opacity = '';
+    const p2 = sheet.animate([
+      { transform: `${FLIP_PERSPECTIVE} rotateY(-90deg) scale(${sx}, ${sy})` },
+      { transform: `${FLIP_PERSPECTIVE} rotateY(-12deg) scale(1, ${Math.min(1, sy + 0.55)})`, offset: 0.45 },
+      { transform: `${FLIP_PERSPECTIVE} rotateY(0deg) scale(1, 1)` },
+    ], { duration: 420, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' });
+    flipBusy = [p2];
+    return p2.finished.then(() => {
+      if (gen !== flipGen) return;
+      // Step 3: a quick fade: the back gives way to the form, the blur comes in
+      sheetHidden(sheet, false);
+      overlay.style.backdropFilter = overlay.style.webkitBackdropFilter = '';
+      const fades = [
+        ...sheetContent(sheet).map(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FLIP_FADE, easing: 'ease-out' })),
+        sheet.querySelector('.sheet-back').animate([{ opacity: 1 }, { opacity: 0 }], { duration: FLIP_FADE, easing: 'ease-out' }),
+        overlay.animate([{ backdropFilter: 'blur(0px)' }, { backdropFilter: getComputedStyle(overlay).backdropFilter || 'none' }], { duration: FLIP_FADE }),
+      ];
+      flipBusy = fades;
+      fades[0].finished.then(() => { if (gen === flipGen) flipBusy = null; }).catch(() => {});
+    });
+  }).catch(() => {});
+}
+function hideEditSheet() {
+  const overlay = document.getElementById('modal');
+  if (!overlay.classList.contains('open')) return;
+  const sheet = overlay.querySelector('.edit-sheet');
+  const f = flip;
+  flip = null;
+  const gen = ++flipGen;
+  finishFlip(true); // the card stays hidden until its copy lands back on it
+  const unhide = () => document.querySelectorAll('.flip-hidden').forEach(n => n.classList.remove('flip-hidden'));
+  if (!f || reducedMotion.matches) { unhide(); overlay.classList.remove('open'); return; }
+  const s = sheet.getBoundingClientRect();
+  const sx = (f.rect.width * f.k) / s.width, sy = (f.rect.height * f.k) / s.height;
+  const done = () => {
+    if (gen !== flipGen) return;
+    unhide();
+    overlay.classList.remove('open');
+    finishFlip();
+  };
+  // Step 1: a quick fade: the form gives way to the card's back, the blur goes
+  const blurOn = getComputedStyle(overlay).backdropFilter || 'none';
+  const fades = [
+    ...sheetContent(sheet).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FLIP_FADE, easing: 'ease-in', fill: 'forwards' })),
+    sheet.querySelector('.sheet-back').animate([{ opacity: 0 }, { opacity: 1 }], { duration: FLIP_FADE, easing: 'ease-in', fill: 'forwards' }),
+    overlay.animate([{ backdropFilter: blurOn }, { backdropFilter: 'blur(0px)' }], { duration: FLIP_FADE, fill: 'forwards' }),
+  ];
+  flipBusy = fades;
+  fades[0].finished.then(() => {
+    if (gen !== flipGen) return;
+    sheetHidden(sheet, true);
+    overlay.style.backdropFilter = overlay.style.webkitBackdropFilter = 'none';
+    fades.forEach(a => a.cancel());
+    // Step 2: the form turns edge-on while the backdrop lightens
+    const pA = sheet.animate([
+      { transform: `${FLIP_PERSPECTIVE} rotateY(0deg) scale(1, 1)` },
+      { transform: `${FLIP_PERSPECTIVE} rotateY(-90deg) scale(${sx}, ${sy})` },
+    ], { duration: 260, easing: 'cubic-bezier(0.5, 0, 0.75, 0.3)', fill: 'forwards' });
+    const dim = backdropDim(overlay, false, 260 + 340);
+    flipBusy = [pA, dim];
+    return pA.finished.then(() => {
+      if (gen !== flipGen) return;
+      // Step 3: the card turns back and lands where it is now (saving can move it)
+      const target = f.id != null ? cardElementFor(f.id) : null;
+      if (!target) return done();
+      const { wrap, r } = flyingCard(target);
+      target.classList.add('flip-hidden');
+      sheet.style.visibility = 'hidden';
+      const dx = (s.left + s.width / 2) - (r.left + r.width / 2);
+      const dy = (s.top + s.height / 2) - (r.top + r.height / 2);
+      const k = Math.max(0.85, Math.min(1.6, s.width / r.width));
+      const pB = wrap.animate([
+        { transform: `${FLIP_PERSPECTIVE} translate(${dx}px, ${dy}px) rotateY(90deg) scale(${k})` },
+        { transform: `${FLIP_PERSPECTIVE} translate(0, 0) rotateY(0deg) scale(1)` },
+      ], { duration: 340, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'forwards' });
+      flipBusy = [pB, dim];
+      return pB.finished.then(() => {
+        wrap.remove();
+        done();
+      });
+    });
+  }).catch(() => {});
 }
 
 // ── Delete (two taps: arm, then confirm within 4s) ──
@@ -2091,9 +3255,10 @@ async function deleteModel() {
     return;
   }
   if (snap) record({ kind: 'delete', id, name: snap.name, snap });
-  closeModal();
+  sfx.play('trash');
   await fetchModels();
   render();
+  closeModal();
   showToast(t('toast.deleted', { name: m ? m.name : t('card.fallbackName') }));
 }
 
@@ -2109,11 +3274,15 @@ async function saveModel(e) {
     size_gb: parseFloat(document.getElementById('fSize').value) || 0,
     rating: selectedRating,
     notes: document.getElementById('fNotes').value,
+    approved: approvedOf(formStatus),
+    caps: formCaps(),
+    maker: document.getElementById('fMaker').value,
+    art: formArt,
   };
+  if (data.emoji.trim()) rememberEmoji(data.emoji.trim());
   let before = null;
   if (id) {
     const existing = models.find(x => x.id === parseInt(id));
-    data.approved = existing ? existing.approved : null;
     if (existing) before = snapshot(existing);
   }
 
@@ -2133,9 +3302,10 @@ async function saveModel(e) {
   if (id && before) record({ kind: 'edit', id: parseInt(id), name: data.name, before, after: snapshot({ ...before, ...data }) });
   if (!id) { const created = await res.json().catch(() => null); if (created && created.id) record({ kind: 'create', id: created.id, name: created.name, snap: fullCopy(created) }); }
 
-  closeModal();
+  if (!id) sfx.play('add');
   await fetchModels();
   render();
+  closeModal();
   showToast(t(id ? 'toast.updated' : 'toast.added'));
   return false;
 }
@@ -2160,7 +3330,7 @@ async function loadSourcesPanel() {
   savedSources = data.saved || [];
   renderSourceList();
   document.getElementById('srcBuiltin').innerHTML = (data.builtin || [])
-    .map(b => `<li>${esc(b.label)} — <code>${esc(b.detail)}</code></li>`).join('') || '<li>None</li>';
+    .map(b => `<li>${esc(b.label)}: <code>${esc(b.detail)}</code></li>`).join('') || '<li>None</li>';
 }
 
 function probeText(p) {
@@ -2208,6 +3378,7 @@ async function toggleSource(id, enabled) {
   await fetch(`${API}/sources/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ label: s.label, url: s.url, kind: s.kind, enabled }) });
   await loadSourcesPanel();
+  if (enabled) await importLocalModels(); // switched back on: bring in anything new
 }
 
 const srcDelTimers = {};
@@ -2281,7 +3452,7 @@ async function testSourceForm() {
   out.innerHTML = probeText(await postJSON(`${API}/sources/test`, d));
 }
 
-async function saveSourceForm(e, andImport) {
+async function saveSourceForm(e) {
   if (e) e.preventDefault();
   const form = document.getElementById('srcForm');
   if (!form.reportValidity()) return false;
@@ -2293,8 +3464,10 @@ async function saveSourceForm(e, andImport) {
   srcStatus[r.source.id] = r.probe;
   resetSourceForm();
   await loadSourcesPanel();
-  showToast(t('toast.saved', { name: r.source.label }));
-  if (andImport) { closeSources(); importLocalModels(); }
+  // Saving a server is a request for its models: bring them in now. The
+  // dialog stays open; the new cards appear behind it.
+  if (r.source.enabled !== false) await importLocalModels();
+  else showToast(t('toast.saved', { name: r.source.label }));
   return false;
 }
 
@@ -2365,7 +3538,7 @@ async function addScanHit(i) {
   h.saved = true;
   renderScanHits();
   await loadSourcesPanel();
-  showToast(t('toast.srcAdded', { name: r.source.label }));
+  await importLocalModels(); // its models arrive right away, no extra Import click
 }
 
 // ── Import from models.ini ──
@@ -2384,7 +3557,8 @@ async function importLocalModels(ev) {
     let head = n ? t('import.done', { n }) : t('import.none');
     if (data.hidden) head += ' · ' + t('import.hidden', { n: data.hidden });
     showToast([head, ...lines].join('\n'), lines.length ? 6000 : 2500);
-    if (n) { await fetchModels(); render(); }
+    if (n) { sfx.play('add'); await fetchModels(); render(); }
+    return data;
   } catch (e) {
     showToast(t('import.error', { error: e.message }));
   } finally {
@@ -2463,17 +3637,32 @@ document.getElementById('modal').addEventListener('click', e => {
   if (e.target === document.getElementById('modal')) closeModal();
 });
 
+// ── Help ──
+function openHelp() { document.getElementById('helpModal').classList.add('open'); }
+function closeHelp() { document.getElementById('helpModal').classList.remove('open'); }
+function toggleHelp() { document.getElementById('helpModal').classList.contains('open') ? closeHelp() : openHelp(); }
+document.getElementById('helpModal').addEventListener('click', e => { if (e.target.id === 'helpModal') closeHelp(); });
+
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown', e => {
   const modalOpen = document.getElementById('modal').classList.contains('open')
     || document.getElementById('sourcesModal').classList.contains('open')
-    || document.getElementById('instrModal').classList.contains('open');
+    || document.getElementById('instrModal').classList.contains('open')
+    || document.getElementById('helpModal').classList.contains('open');
+  // ? opens or closes Help from anywhere, except while typing
+  if (e.key === '?' && !(e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) {
+    e.preventDefault();
+    if (document.getElementById('helpModal').classList.contains('open')) closeHelp();
+    else if (!modalOpen) openHelp();
+    return;
+  }
   if (e.key === 'Escape') {
     if (!tipEl.hidden) { hideTip(true); return; }
     if (!document.getElementById('roundTip').hidden) return closeRoundTip();
     if (document.getElementById('modal').classList.contains('open')) return closeModal();
     if (document.getElementById('sourcesModal').classList.contains('open')) return closeSources();
     if (document.getElementById('instrModal').classList.contains('open')) return closeInstructions();
+    if (document.getElementById('helpModal').classList.contains('open')) return closeHelp();
     const search = document.getElementById('search');
     if (search.value) { search.value = ''; search.dispatchEvent(new Event('input')); }
     return;
@@ -2494,6 +3683,7 @@ document.addEventListener('keydown', e => {
   if (currentView === 'deck') {
     if (e.key === 'ArrowRight') swipeAction(true);
     if (e.key === 'ArrowLeft') swipeAction(false);
+    if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) randomCard();
   } else if (currentView === 'flow') {
     const keys = { ArrowRight: 1, ArrowLeft: -1, PageDown: 5, PageUp: -5 };
     if (e.key in keys) { e.preventDefault(); flowGo(flowIndex + keys[e.key]); }
@@ -2521,6 +3711,7 @@ function syncReplyOption() {
 }
 
 async function openInstructions() {
+  document.getElementById('instrAck').checked = false; // ask again every time
   syncReplyOption();
   document.getElementById('instrBtn').classList.remove('glow');
   try {
@@ -2529,12 +3720,53 @@ async function openInstructions() {
     const ini = (d.builtin || []).find(b => b.label === 'llama.cpp models.ini');
     instrContext.iniPath = ini ? ini.detail : '';
   } catch (e) {}
+  await loadCodingTools();
   document.getElementById('instrModal').classList.add('open');
   renderInstructions();
 }
+
+// ── Coding tools (static/agents.json): which ones to also clean up ──
+let codingTools = null;
+function chosenTools() {
+  try { const v = JSON.parse(localStorage.getItem('instrTools') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+// How often each tool was ticked when a prompt was copied or saved
+const STICKY_AFTER = 3;
+function toolUses() {
+  try { const v = JSON.parse(localStorage.getItem('instrToolUses') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+}
+function countToolUses() {
+  const uses = toolUses();
+  chosenTools().forEach(id => { uses[id] = (uses[id] || 0) + 1; });
+  try { localStorage.setItem('instrToolUses', JSON.stringify(uses)); } catch (e) {}
+}
+
+async function loadCodingTools() {
+  if (!codingTools) {
+    try { codingTools = (await (await fetch('agents.json', { cache: 'no-cache' })).json()).tools || []; } catch (e) { codingTools = []; }
+  }
+  const on = new Set(chosenTools());
+  // Alphabetical, except tools you keep coming back to: picked in STICKY_AFTER
+  // prompts or more, they move to the front with a pin.
+  const uses = toolUses(), sticky = tl => (uses[tl.id] || 0) >= STICKY_AFTER;
+  const ordered = [...codingTools].sort((a, b) => (sticky(b) - sticky(a)) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  document.getElementById('toolChips').innerHTML = ordered.map(tl =>
+    `<label class="tool-chip${sticky(tl) ? ' sticky' : ''}" style="--h:${+tl.hue || 0};--s:${tl.sat === 0 ? '0%' : '55%'}"${sticky(tl) ? ` title="${esc(t('instr.pinnedTip', { n: uses[tl.id] }))}"` : ''}>
+      <input type="checkbox" value="${esc(tl.id)}" ${on.has(tl.id) ? 'checked' : ''}>
+      <span class="tool-mono" aria-hidden="true">${tl.icon && /^tool-icons\/[a-z0-9-]+\.svg$/.test(tl.icon)
+        ? `<span class="tool-logo" style="-webkit-mask-image:url(${tl.icon});mask-image:url(${tl.icon})"></span>`
+        : esc(tl.mono)}</span>
+      <span class="tool-name">${esc(tl.name)}${tl.note === 'discontinued' ? `<span class="tool-tag">${esc(t('instr.discontinued'))}</span>` : ''}</span>
+      ${sticky(tl) ? '<span class="tool-pin" aria-hidden="true">📌</span>' : ''}<span class="tool-check" aria-hidden="true">✓</span>
+    </label>`).join('');
+}
+document.getElementById('toolChips').addEventListener('change', () => {
+  const ids = [...document.querySelectorAll('#toolChips input:checked')].map(i => i.value);
+  try { localStorage.setItem('instrTools', JSON.stringify(ids)); } catch (e) {}
+});
 function closeInstructions() { document.getElementById('instrModal').classList.remove('open'); }
 document.getElementById('instrModal').addEventListener('click', e => { if (e.target.id === 'instrModal') closeInstructions(); });
-document.querySelectorAll('#instrModal input').forEach(i => i.addEventListener('change', renderInstructions));
+document.getElementById('instrModal').addEventListener('change', e => { if (e.target.matches('input')) renderInstructions(); });
 
 // "remote:192.168.1.5:8080:model" / "192.168.1.5:8080:/path" → host and the rest
 function splitHost(s) {
@@ -2551,24 +3783,24 @@ function describeSource(m, opts) {
   const fileLine = p => shard
     ? `Files: \`${p}\` (split into ${parseInt(shard[2], 10)} parts: \`…-00001-of-${shard[2]}.gguf\` to \`…-${shard[2]}-of-${shard[2]}.gguf\`)`
     : `File: \`${p}\``;
-  const deleteFiles = 'Delete the model file' + (shard ? 's (every part)' : '') + '. Also delete a vision projector (`mmproj*.gguf`) in the same folder only if no kept model uses it, and the folder itself if it ends up empty.';
+  const deleteFiles = 'Delete the model file' + (shard ? 's, every part' : '') + '. Delete a vision projector (`mmproj*.gguf`) in the same folder only if no kept model uses it, and the folder if it ends up empty.';
 
   if (key.startsWith('llamacpp:')) {
     const section = key.slice('llamacpp:'.length);
     out.where.push(`Source: llama.cpp router preset${instrContext.iniPath ? ` \`${instrContext.iniPath}\`` : ' (models.ini)'}, section \`[${section}]\``);
     if (path) out.where.push(fileLine(path));
-    out.steps.push(`Remove the \`[${section}]\` section from the preset, plus any comment block directly above it that only describes this model.`);
-    out.steps.push('Remove the same model from any other place that registers it (other model lists, client configs such as models.json or an editor/assistant config).');
+    out.steps.push(`Remove the \`[${section}]\` section from the preset, and any comment just above it that only describes this model.`);
+    out.steps.push(opts.tools && opts.tools.length ? 'Remove it from anywhere else that lists it, including the coding tools below.' : 'Remove it from anywhere else that lists it, such as other model lists or editor and agent configs.');
     if (del && path) out.steps.push(deleteFiles);
-    out.steps.push('Restart or reload llama-server so the change takes effect.');
+    out.steps.push('Restart or reload llama-server.');
   } else if (key.startsWith('ollama:')) {
     const name = key.slice('ollama:'.length);
     out.where.push(`Source: Ollama, model \`${name}\``);
-    out.steps.push(del ? `Run \`ollama rm ${name}\`.` : `Leave Ollama's files alone; just stop using \`${name}\` in any client configs that reference it.`);
+    out.steps.push(del ? `Run \`ollama rm ${name}\`.` : `Keep Ollama's files. Remove \`${name}\` from any configs that use it.`);
   } else if (key.startsWith('lmstudio:')) {
     const id = key.slice('lmstudio:'.length);
     out.where.push(`Source: LM Studio, model \`${id}\``);
-    out.steps.push(del ? `Delete \`${id}\` in LM Studio (My Models → ⋯ → Delete), or remove its folder under \`~/.lmstudio/models\` while LM Studio is closed.` : `Unload \`${id}\` and remove it from any client configs that reference it; keep its files.`);
+    out.steps.push(del ? `Delete \`${id}\` in LM Studio (My Models → ⋯ → Delete), or delete its folder in \`~/.lmstudio/models\` while LM Studio is closed.` : `Unload \`${id}\` and remove it from any configs that use it. Keep its files.`);
   } else if (key.startsWith('remote:') || key.startsWith('openai:')) {
     const r = key.startsWith('remote:') ? splitHost(key.slice('remote:'.length)) : null;
     const host = r ? `${r.host} (port ${r.port})` : key.split(':')[1];
@@ -2576,22 +3808,22 @@ function describeSource(m, opts) {
     const p = splitHost(path);
     if (p && p.rest.startsWith('hf:')) out.where.push(`Loaded from Hugging Face repo \`${p.rest.slice(3)}\``);
     else if (p) out.where.push(fileLine(p.rest) + ' (on that machine)');
-    out.steps.push(`This model lives on ${r ? r.host : 'another machine'}. ${opts.mode === 'agent' ? "Don't try to reach it yourself; give me the exact commands and edits to make there." : 'Give me the exact commands and edits to make on that machine.'}`);
-    out.steps.push('There, remove it from the server\'s model list or preset' + (del ? ' and delete its files' : '') + ', then restart the server.');
+    out.steps.push(`This model is on ${r ? r.host : 'another machine'}. ${opts.mode === 'agent' ? "Don't connect to it. Give me the exact commands and edits to run there." : 'Give me the exact commands and edits to run on that machine.'}`);
+    out.steps.push('There: remove it from the server\'s model list or preset' + (del ? ', delete its files' : '') + ', and restart the server.');
   } else if (key.startsWith('gguf:')) {
     const hf = /\/huggingface\/hub\/models--([^/]+?)--([^/]+)\//.exec(path);
     if (hf) {
       out.where.push(`Source: Hugging Face cache, repo \`${hf[1]}/${hf[2]}\``);
-      out.steps.push(del ? `Remove the repo from the Hugging Face cache (\`hf cache delete\` / \`huggingface-cli delete-cache\`, or delete its \`models--${hf[1]}--${hf[2]}\` folder). Check first that no kept model is loaded from the same repo.` : 'Keep the cached files; remove the repo from any config or preset that loads it.');
+      out.steps.push(del ? `Remove the repo from the Hugging Face cache with \`hf cache delete\` (older: \`huggingface-cli delete-cache\`), or delete its \`models--${hf[1]}--${hf[2]}\` folder. First check that no kept model loads from the same repo.` : 'Keep the cached files. Remove the repo from any config or preset that loads it.');
     } else {
-      out.where.push('Source: a .gguf file found on disk');
+      out.where.push('Source: a .gguf file on disk');
       if (path) out.where.push(fileLine(path));
-      out.steps.push('Check whether any app or config (llama.cpp preset, LM Studio, Jan, an editor/assistant config) points at this file and remove those entries.');
+      out.steps.push('Find any app or config that points at this file, such as a llama.cpp preset, LM Studio, Jan or an editor config, and remove those entries.');
       if (del && path) out.steps.push(deleteFiles);
     }
   } else {
-    out.where.push('Source: added by hand in LLM Deckbuilder, so its location is unknown');
-    out.steps.push('Find where this model is installed or registered on my system and show me what you found before removing anything.');
+    out.where.push('Source: added by hand, location unknown');
+    out.steps.push('Find where this model is installed or listed, and show me before removing anything.');
   }
   return out;
 }
@@ -2603,54 +3835,57 @@ function buildInstructions() {
     confirm: document.getElementById('instrConfirm').checked,
     keep: document.getElementById('instrKeep').checked,
     reply: document.getElementById('instrReply').checked && window.i18n && i18n.lang() !== 'en',
+    tools: (codingTools || []).filter(tl => chosenTools().includes(tl.id)),
   };
   const dropped = models.filter(m => m.approved === false);
   const kept = models.filter(m => m.approved === true);
   const unseen = models.length - dropped.length - kept.length;
   const del = opts.files === 'delete';
   const agent = opts.mode === 'agent';
+  const keepList = opts.keep && kept.length;
   const now = new Date(), pad = n => String(n).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const freed = dropped.reduce((a, m) => a + (m.size_gb || 0), 0);
   const L = [];
 
-  L.push('# Remove the models I rejected from my local LLM setup', '');
-  L.push(`I reviewed my local models in LLM Deckbuilder and rejected the ${dropped.length} below. ` +
-    (agent ? 'Please remove them from my system.' : 'Tell me exactly how to remove them; I\'ll run the steps myself.'), '');
-  L.push('## Ground rules');
+  L.push('# Remove rejected models from my local LLM setup', '');
+  L.push(`I rated my local models in LLM Deckbuilder and rejected the ${dropped.length} below. ` +
+    (agent ? 'Remove them from my system.' : 'Tell me how to remove them. I\'ll run the commands myself.'), '');
+
+  L.push('## Rules');
+  L.push('- Before anything else, show me the disclaimer at the end of these instructions and wait for me to reply "I accept".');
   if (agent) {
-    L.push('- Start with a check, changing nothing: for each model, confirm what actually exists (files, sizes, config entries, running servers) and tell me anything you can\'t find.');
-    if (opts.confirm) L.push('- Then go one model at a time. Show me the exact commands and file edits first, and wait for my OK before running them.');
+    L.push('- First, check without changing anything. For each model, confirm what exists: files, sizes, config entries, running servers. Tell me what you can\'t find.');
+    if (opts.confirm) L.push('- Then work one model at a time. Show me the exact commands and edits, and wait for my OK before running them.');
   } else {
-    L.push('- Give me commands I can paste, one model at a time, with a quick way to check each one first (for example `ls -lh` on the files).');
-    if (opts.confirm) L.push('- Point out anything risky before I run it.');
+    L.push('- Give me commands to paste, one model at a time, each with a quick check first, like `ls -lh` on the files.');
+    if (opts.confirm) L.push('- Flag anything risky before I run it.');
   }
-  L.push('- Only touch the models listed under "Remove".' + (opts.keep && kept.length ? ' Never modify anything listed under "Keep".' : '') + (unseen ? ' Leave every other model alone too.' : ''));
-  if (opts.keep && kept.length) L.push('- The same model can appear twice under different names (for example once from a server and once from a config file). If something under "Remove" points to the same file or config entry as something under "Keep", don\'t delete it; ask me.');
-  L.push(del
-    ? '- Remove each model\'s config entries and delete its files.'
-    : '- Don\'t delete any model files. Only remove their config entries so they stop being listed or loaded.');
-  L.push('- Back up every config file before editing it, change only the lines for these models, and update every place that registers the same model so they stay consistent.');
-  L.push('- Don\'t use sudo, and don\'t touch shell startup files or shared server flags. If something needs that, tell me instead.');
-  L.push('- Finish with a summary: what was removed, ' + (del ? 'how much space was freed, ' : '') + 'and anything you skipped and why.');
-  if (opts.reply) L.push(`- Reply to me in ${i18n.englishName()}.`);
+  L.push('- Touch only the models under "Remove".' + (keepList ? ' Never change anything under "Keep".' : '') + (unseen ? ' Leave all other models alone.' : ''));
+  if (keepList) L.push('- One model can appear under two names, for example once from a server and once from a config file. If a "Remove" entry points at the same file or config entry as a "Keep" entry, stop and ask me.');
+  L.push(del ? '- Remove each model\'s config entries and delete its files.'
+             : '- Keep the model files. Only remove the config entries that list or load them.');
+  L.push('- Back up each config file before editing it. Change only the lines for these models, and update every place that lists the same model.');
+  L.push('- Don\'t use sudo, and don\'t edit shell startup files or shared server flags. If a step needs that, tell me instead.');
+  L.push('- End with a summary: what you removed, ' + (del ? 'how much space it freed, ' : '') + 'and what you skipped and why.');
+  if (opts.reply) L.push(`- Reply in ${i18n.englishName()}.`);
   L.push('');
 
   L.push(`## Remove (${dropped.length})`);
-  if (!dropped.length) L.push('Nothing yet: no models have been dropped.');
+  if (!dropped.length) L.push('Nothing yet. No models have been rejected.');
   dropped.forEach((m, i) => {
     const facts = [m.provider, m.quant, m.size_gb ? `${m.size_gb.toFixed(1)} GB` : ''].filter(Boolean).join(' · ');
     L.push(`${i + 1}. **${m.name}**${facts ? ` (${facts})` : ''}`);
     const d = describeSource(m, opts);
     d.where.forEach(w => L.push(`   - ${w}`));
-    if (m.notes && m.notes.trim()) L.push(`   - Notes: ${m.notes.trim().replace(/\s+/g, ' ')}`);
-    L.push('   - To do:');
+    if (m.notes && m.notes.trim()) L.push(`   - My notes: ${m.notes.trim().replace(/\s+/g, ' ')}`);
+    L.push('   - Steps:');
     d.steps.forEach(st => L.push(`     - ${st}`));
   });
   L.push('');
 
-  if (opts.keep && kept.length) {
-    L.push(`## Keep (${kept.length}): do not modify`);
+  if (keepList) {
+    L.push(`## Keep (${kept.length}). Don't change these`);
     kept.forEach(m => {
       const where = m.model_path ? ` \`${m.model_path}\`` : '';
       L.push(`- ${m.name}${m.provider ? ` (${m.provider})` : ''}${where}`);
@@ -2658,10 +3893,27 @@ function buildInstructions() {
     L.push('');
   }
 
+  if (opts.tools.length && dropped.length) {
+    const checked = opts.tools.map(tl => tl.verified).sort()[0];
+    L.push(`## Coding tools (${opts.tools.length})`);
+    L.push(`Also remove the models above from these tools. Paths come from each tool's docs, checked ${checked}. If a file isn't where it says, tell me instead of searching the whole disk.`, '');
+    opts.tools.forEach(tl => {
+      L.push(`### ${tl.name}`);
+      tl.steps.forEach(st => L.push(`- ${st}`));
+      if (tl.docs && tl.docs.length) L.push(`- Docs: ${tl.docs.map(u => `<${u}>`).join(' ')}`);
+      L.push('');
+    });
+  }
+
   L.push('## Context');
-  L.push(`- Generated by LLM Deckbuilder on ${date} from a deck of ${models.length} models: ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed yet.`);
-  if (del && freed) L.push(`- Removing these should free roughly ${freed.toFixed(1)} GB.`);
-  L.push('- File sizes and paths come from my last import and may be out of date; check before acting.');
+  L.push(`- Made with LLM Deckbuilder on ${date}. Deck: ${models.length} models, ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed.`);
+  if (del && freed) L.push(`- Removing these should free about ${freed.toFixed(1)} GB.`);
+  L.push('- Sizes and paths come from my last import and may be out of date. Check before acting.');
+  L.push('');
+  L.push('## Disclaimer');
+  L.push('These instructions come from LLM Deckbuilder, free software provided as is, without any warranty (GPLv3). Following them can delete model files and change settings. I review and run them at my own risk: LLM Deckbuilder\'s author, Avik Nandy, and Harbinger Industries are not responsible for any loss of or damage to my models, files, settings or AI tools.');
+  L.push('');
+  L.push('Show me this disclaimer before you change anything, and ask me to reply "I accept". Don\'t start until I do.');
   return { text: L.join('\n'), dropped: dropped.length };
 }
 
@@ -2672,10 +3924,25 @@ function renderInstructions() {
     ? t('instr.intro', { n: dropped, keptPart: kept ? t('instr.keptPart', { n: kept }) : '' })
     : t('instr.introNone');
   document.getElementById('instrText').value = text;
-  document.getElementById('instrCopy').disabled = !dropped;
+  document.getElementById('instrMeta').textContent = t('instr.lines', { n: text.split('\n').length });
+  syncInstrAck(dropped);
 }
+// The prompt can delete files: it's shown, copied or saved only after the
+// acknowledgment is ticked, freshly each time the dialog opens.
+function instrAccepted() { return document.getElementById('instrAck').checked; }
+function syncInstrAck(dropped) {
+  const ok = instrAccepted();
+  document.getElementById('instrPreview').hidden = !ok;
+  document.getElementById('instrAckHint').hidden = ok;
+  document.getElementById('instrAckWrap').classList.toggle('accepted', ok);
+  if (dropped === undefined) dropped = models.filter(m => m.approved === false).length;
+  document.getElementById('instrCopy').disabled = !ok || !dropped;
+  document.getElementById('instrDownload').disabled = !ok;
+}
+document.getElementById('instrAck').addEventListener('change', () => syncInstrAck());
 
 async function copyInstructions() {
+  if (!instrAccepted()) return;
   const ta = document.getElementById('instrText');
   let ok = false;
   try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
@@ -2684,10 +3951,13 @@ async function copyInstructions() {
     try { ok = document.execCommand('copy'); } catch (e) {}
     ta.setSelectionRange(0, 0);
   }
+  if (ok) countToolUses();
   showToast(t(ok ? 'toast.copied' : 'toast.copyFailed'));
 }
 
 function downloadInstructions() {
+  if (!instrAccepted()) return;
+  countToolUses();
   const blob = new Blob([document.getElementById('instrText').value], { type: 'text/markdown' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2701,7 +3971,7 @@ function downloadInstructions() {
 // Every change made in this session (keep/drop, edits, deletes, cards added
 // by hand) can be stepped back and forth. Imports aren't recorded.
 const hist = { past: [], future: [], busy: false };
-const EDITABLE = ['name', 'provider', 'category', 'emoji', 'quant', 'size_gb', 'rating', 'notes', 'approved'];
+const EDITABLE = ['name', 'provider', 'category', 'emoji', 'quant', 'size_gb', 'rating', 'notes', 'approved', 'caps'];
 const snapshot = m => Object.fromEntries(EDITABLE.map(k => [k, m[k]]));
 const fullCopy = m => JSON.parse(JSON.stringify(m));
 
@@ -2742,8 +4012,10 @@ async function deleteCard(id) {
   const res = await fetch(`${API}/models/${id}`, { method: 'DELETE' });
   if (!res.ok && res.status !== 404) throw new Error((await res.json().catch(() => ({}))).error || res.status);
 }
-async function stepHistory(dir) {
-  if (hist.busy || swiping || shuffling) return;
+async function stepHistory(dir, tries = 0) {
+  if (hist.busy) return;
+  // Mid-animation (a swipe or the deck re-dealing after a save): run once it ends
+  if (swiping || shuffling) { if (tries < 30) setTimeout(() => stepHistory(dir, tries + 1), 100); return; }
   const from = dir === 'undo' ? hist.past : hist.future;
   const to = dir === 'undo' ? hist.future : hist.past;
   const e = from[from.length - 1];
@@ -2896,7 +4168,7 @@ document.querySelectorAll('.modal-overlay').forEach(ov => {
 // Enter/Space on a focused card opens its details
 function cardKey(e, id) {
   if (e.target !== e.currentTarget) return;
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEditModal(id); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEditModal(id, e.currentTarget); }
 }
 
 // ── Round complete: glow the instructions button, point to it once per round ──
@@ -3044,8 +4316,166 @@ fetch(`${API}/version`).then(r => r.json()).then(v => {
   document.getElementById('footerVersion').textContent = v.version && v.version !== 'dev' ? `v${v.version.replace(/^v/, '')}` : '';
 }).catch(() => {});
 
+// ── "Server active" badge ──
+// Shown when the deck listens beyond this computer (--serve, the installed
+// service, Docker). Opens a small panel with the addresses and, on the
+// computer running it, the access key, ready to copy.
+(() => {
+  const wrap = document.getElementById('serverWrap'), btn = document.getElementById('serverBtn'), pop = document.getElementById('serverPop');
+  if (!wrap) return;
+  let net = null;
+  const store = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const isDot = () => { try { return localStorage.getItem('serverBadge') === 'dot'; } catch (e) { return false; } };
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    // The clipboard API needs https or localhost; LAN addresses use the old way
+    const back = document.activeElement, ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    pop.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    if (back && back.isConnected) back.focus();
+    return ok;
+  }
+  // The address to hand out: an IP works on every device; a bare host name may not.
+  function shareURL() {
+    const urls = net.urls || [];
+    const ip = urls.find(u => /^http:\/\/\d+\.\d+\.\d+\.\d+:/.test(u));
+    if (ip || urls[0]) return ip || urls[0];
+    return /^(localhost|127\.|\[::1\])/.test(location.hostname) ? '' : location.origin;
+  }
+  const row = (text, cls = '') => `<div class="sp-row"><code class="${cls}">${esc(text)}</code><button type="button" class="sp-copy" data-copy="${esc(text)}">${esc(t('server.copy'))}</button></div>`;
+
+  function render() {
+    const mode = { service: 'server.service', serve: 'server.serve', docker: 'server.docker' }[net.mode] || 'server.other';
+    let h = `<div class="sp-head"><span class="server-dot" aria-hidden="true"></span><strong id="serverPopTitle">${esc(t('server.badge'))}</strong>`
+      + `<button type="button" class="sp-x" aria-label="${esc(t('server.close'))}" title="${esc(t('server.close'))}">✕</button></div>`
+      + `<p>${t(mode)}</p>`;
+    const urls = net.urls || [];
+    if (urls.length) h += `<div class="sp-label">${esc(t('server.addresses'))}</div>` + urls.map(u => row(u)).join('');
+    else if (net.mode === 'docker') h += `<p>${esc(t('server.dockerAddr'))}</p>`;
+    if (!net.signin) h += `<p>${t('server.signinOff')}</p>`;
+    else if (net.key) h += `<div class="sp-label">${esc(t('tour.networkKey'))}</div>` + row(net.key, 'sp-key');
+    else {
+      h += `<p>${esc(t('server.keyHidden'))}</p>`;
+      if (net.mode === 'docker') h += row('docker compose exec llm-reviewer cat /data/access-key');
+    }
+    if (net.data_dir) h += `<div class="sp-label">${esc(t('server.dataDir'))}</div>` + row(net.data_dir);
+    h += '<div class="sp-actions">';
+    if (shareURL()) h += `<button type="button" class="btn primary sp-invite">${esc(t('server.invite'))}</button>`;
+    h += `<button type="button" class="btn sp-shrink">${esc(t(isDot() ? 'server.grow' : 'server.shrink'))}</button></div>`;
+    pop.innerHTML = h;
+  }
+  function open() {
+    render(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    if (typeof hideTip === 'function') hideTip(true);
+    (pop.querySelector('.sp-invite') || pop.querySelector('.sp-copy') || pop.querySelector('.sp-x')).focus();
+  }
+  function close(focusBtn) {
+    if (pop.hidden) return;
+    pop.hidden = true; btn.setAttribute('aria-expanded', 'false');
+    if (focusBtn) btn.focus();
+  }
+  btn.addEventListener('click', () => (pop.hidden ? open() : close(true)));
+  pop.addEventListener('click', async e => {
+    const c = e.target.closest('.sp-copy');
+    if (c) {
+      const ok = await copyText(c.dataset.copy);
+      if (!ok) { showToast(t('toast.copyFailed'), 3000); return; }
+      c.textContent = t('server.copied') + ' ✓';
+      setTimeout(() => { if (c.isConnected) c.textContent = t('server.copy'); }, 1400);
+      return;
+    }
+    if (e.target.closest('.sp-invite')) {
+      const lines = [t('server.inviteText', { url: shareURL() })];
+      if (net.key) lines.push(t('server.inviteKey', { key: net.key }));
+      showToast(t(await copyText(lines.join('\n')) ? 'server.inviteCopied' : 'toast.copyFailed'), 3000);
+      return;
+    }
+    if (e.target.closest('.sp-shrink')) {
+      const dot = !isDot();
+      store('serverBadge', dot ? 'dot' : undefined);
+      wrap.classList.toggle('dot', dot);
+      close(true);
+      return;
+    }
+    if (e.target.closest('.sp-x')) close(true);
+  });
+  pop.addEventListener('keydown', e => {
+    e.stopPropagation(); // keys here never reach the deck
+    if (e.key === 'Escape') { e.preventDefault(); close(true); }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); e.stopImmediatePropagation(); close(true); }
+  }, true);
+  document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.server-wrap')) close(false); });
+  if (window.i18n) i18n.onChange(() => { if (!pop.hidden) render(); });
+
+  fetch('/api/network', { cache: 'no-store' }).then(r => r.json()).then(d => {
+    if (!d || !d.network) return;
+    net = d;
+    wrap.classList.toggle('dot', isDot());
+    wrap.hidden = false;
+  }).catch(() => {});
+})();
+
+// ── Fit the header to the language ──
+// Breakpoints were tuned to English; longer words (es, fr, de, pt-BR) or
+// wider scripts can push the actions under the brand or crush the search
+// box. After any resize or language change, step down only as far as
+// needed: icon-only actions, then icon-only views, then a two-line toolbar.
+function fitHeader() {
+  const hud = document.querySelector('.hud');
+  if (!hud) return;
+  hud.classList.remove('fit-dot', 'fit-icons', 'fit-views', 'fit-wrap', 'fit-dots');
+  const sb = hud.querySelector('.scoreboard');
+  if (sb) {
+    sb.classList.remove('sb-stack');
+    // Each label must end before the next count starts (labels can spill out of their cell)
+    const cells = [...sb.querySelectorAll('.sb-cell')], edge = sb.getBoundingClientRect().right;
+    const spills = cells.some((c, i) => {
+      const r = c.querySelector('.sb-label').getBoundingClientRect(), next = cells[i + 1];
+      return r.right > (next ? next.getBoundingClientRect().left - 4 : edge);
+    });
+    if (phoneLayout.matches && spills) sb.classList.add('sb-stack');
+  }
+  if (phoneLayout.matches) { // phones have their own fixed layouts; only the filters may need to give way
+    const bar = hud.querySelector('.hud-bar');
+    if (bar.scrollWidth > bar.clientWidth + 1 || [...bar.querySelectorAll('.filter-tab')].some(b => b.scrollWidth > b.clientWidth + 1)) hud.classList.add('fit-dots');
+    return;
+  }
+  const brand = hud.querySelector('.brand'), actions = hud.querySelector('.hud-actions');
+  // Labelled actions may squeeze the tagline, never the name: if the name
+  // no longer fits beside them (or they wrapped), go icon-only
+  const name = brand.querySelector('.brand-name'), mark = brand.querySelector('.brand-mark');
+  const crowded = () => name.scrollWidth > brand.getBoundingClientRect().width - mark.getBoundingClientRect().width - 12 + 1
+    || actions.offsetTop >= brand.offsetTop + brand.offsetHeight - 4;
+  // First the "Server active" badge shrinks to its dot, then the actions go icon-only
+  if (crowded()) hud.classList.add('fit-dot');
+  if (crowded()) hud.classList.add('fit-icons');
+  const bar = hud.querySelector('.hud-bar'), search = hud.querySelector('.search-box');
+  const tight = () => bar.scrollWidth > bar.clientWidth + 1 || search.getBoundingClientRect().width < 220; // room to read what you type
+  if (tight()) hud.classList.add('fit-views');
+  if (tight()) hud.classList.add('fit-wrap');
+}
+let fitFrame = 0;
+const refit = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitHeader); };
+window.refitHeader = refit;
+// Any size change of these (window, translated labels, web fonts) refits.
+// Once the layout settles their sizes stop changing, so this can't loop.
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(refit);
+  ['.hud', '.brand', '.hud-actions', '.hud-bar', '.search-box'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
+} else addEventListener('resize', refit);
+if (window.i18n) i18n.onChange(refit);
+refit();
+
 // ── Go! ──
 init();
 </script>
+<script src="share.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>

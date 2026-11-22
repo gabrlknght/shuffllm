@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="login.pageTitle">Sign in · LLM Deckbuilder</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="i18n.js"></script>
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="footer.css">
+<style>
+  main { max-width: 26rem; padding-top: 12vh; }
+  .top { justify-content: center; }
+  h1 { text-align: center; }
+  .lede { text-align: center; color: var(--text-dim); font-size: 0.95rem; }
+  form { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+  label { font-size: 0.8rem; font-weight: 600; color: var(--text-dim); }
+  input {
+    font: 500 1.15rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.08em; text-align: center;
+    padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: 600 1rem 'Inter', sans-serif; padding: 0.75rem; border-radius: 8px; border: 0; cursor: pointer;
+    background: var(--accent); color: #fff;
+  }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .err { min-height: 1.4em; color: #f87171; font-size: 0.9rem; text-align: center; margin: 0; }
+  :root[data-theme="light"] .err { color: #c53030; }
+  .hint { font-size: 0.82rem; color: var(--text-dim); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <img src="logo.svg" alt="">
+    <span style="font: 900 1.05rem 'Orbitron', monospace">LLM Deckbuilder</span>
+  </div>
+  <h1 data-i18n="login.title">Sign in</h1>
+  <p class="lede" data-i18n="login.lede">This deck is shared on your network. Enter its access key to open it on this device.</p>
+  <form id="f">
+    <label for="key" data-i18n="login.label">Access key</label>
+    <input id="key" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx" required autofocus>
+    <button id="go" type="submit" data-i18n="login.submit">Open the deck</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+  <p class="hint" data-i18n-html="login.hint">The key is shown when LLM Deckbuilder starts, in its <strong>?</strong> tour on the machine it runs on, and in the <code>access-key</code> file in its data folder. In Docker: <code>docker compose exec llm-reviewer cat /data/access-key</code></p>
+</main>
+<script>
+  const t = (k, v) => window.i18n ? i18n.t(k, v) : k;
+  document.getElementById('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('go'), err = document.getElementById('err');
+    btn.disabled = true; err.textContent = '';
+    try {
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: document.getElementById('key').value }) });
+      if (r.ok) {
+        // Only ever back into this app: resolve the target and check its origin
+        // (a plain "starts with /" test lets /\evil.com through, which browsers
+        // read as //evil.com).
+        let next = '/';
+        try {
+          const u = new URL(new URLSearchParams(location.search).get('next') || '/', location.origin);
+          if (u.origin === location.origin) next = u.pathname + u.search + u.hash;
+        } catch (x) {}
+        location.replace(next);
+        return;
+      }
+      err.textContent = t(r.status === 429 ? 'login.wait' : 'login.wrong');
+    } catch (x) {
+      err.textContent = t('login.offline');
+    }
+    btn.disabled = false;
+  });
+</script>
+</body>
+</html>

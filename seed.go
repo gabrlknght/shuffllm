@@ -207,9 +207,14 @@ func insertCandidate(db *sql.DB, c Candidate) (bool, error) {
 	if c.Path != "" {
 		path = c.Path
 	}
-	_, err = db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,seed_key,model_path) VALUES(?,?,?,?,0,NULL,?,?,?,?,?)`,
-		c.Name, c.Provider, c.Quant, c.SizeGB, c.Notes, c.Category, categoryEmoji[c.Category], c.Key, path)
-	return err == nil, err
+	res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,seed_key,model_path) VALUES(?,?,?,?,0,NULL,?,?,?,?,?,?)`,
+		c.Name, c.Provider, c.Quant, c.SizeGB, c.Notes, c.Category, categoryEmoji[c.Category], joinCaps(detectCaps(c.Name, c.Category, c.Notes)), c.Key, path)
+	if err != nil {
+		return false, err
+	}
+	newID, _ := res.LastInsertId()
+	logHistory(db, newID, c.Name, "added", "import")
+	return true, nil
 }
 
 // rememberDeleted records an imported card's identity so Import skips it.

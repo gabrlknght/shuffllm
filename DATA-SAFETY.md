@@ -1,23 +1,23 @@
-# ⚠️ Data Safety Rules
+# Data safety rules
 
-## NEVER change storage paths without migrating data first
+## Never change a storage path without migrating the data
 
-**Lesson learned 2025-11-20:** Changed DB path from `./models.db` → `/data/models.db` during Docker development. The old data lived at a path hidden by the new volume mount and was permanently lost.
+On 2025-11-20 the database moved from `./models.db` to `/data/models.db` during Docker work. The new volume mount hid the old file, and that data was lost.
 
-### Rules going forward:
-1. **Pick a storage path once, document it, never change it** — if you must change it, write a migration step that copies old data to the new location before the first startup
-2. **Always test data persistence across rebuilds** — `docker compose down → docker compose up → verify data still there` before declaring something "done"
-3. **Volume mounts hide existing files** — if you change a volume mount point, any data at the old path is invisible and effectively lost unless you back it up first
-4. **Use absolute paths for persistent storage** — relative paths (`./models.db`) break when working directories or volume mounts change
+1. **Choose a storage path once and keep it.** If it must change, add a startup step that copies the old data to the new place first.
+2. **Test that data survives a rebuild.** Run `docker compose down`, then `up`, and check the deck is still there before calling a change done.
+3. **A volume mount hides whatever was at that path.** Back up before changing one.
+4. **Use absolute paths for stored data.** Relative paths break when the working directory or mounts change.
 
-### Migration pattern (if you MUST change a path):
+Migration pattern:
+
 ```go
-// At startup: check old location, copy to new if exists
+// At startup: if the old file exists, copy it to the new path once
 oldPath := "./models.db"
 newPath := "/data/models.db"
 if _, err := os.Stat(oldPath); err == nil {
     data, _ := os.ReadFile(oldPath)
-    os.WriteFile(newPath, data, 0644)
-    os.Rename(oldPath, oldPath+".migrated") // mark as migrated
+    os.WriteFile(newPath, data, 0600)
+    os.Rename(oldPath, oldPath+".migrated")
 }
 ```

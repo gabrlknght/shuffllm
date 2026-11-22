@@ -5,8 +5,8 @@
 <h1 align="center">LLM Deckbuilder</h1>
 
 <p align="center">
-  <b>Swipe, flip and rate your local LLMs like trading cards.</b><br>
-  Keep the models that earn a place, drop the ones that don't, then let an AI assistant tidy up the rest.
+  <b>Swipe, flip and rate your LLMs like trading cards.</b><br>
+  Keep the models that earn a place, drop the rest, then have an AI assistant clean them up.
 </p>
 
 <p align="center">
@@ -17,6 +17,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/Z8P22B24DK"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support LLM Deckbuilder on Ko-fi"></a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/deck-dark.png" width="860" alt="LLM Deckbuilder in the dark theme: a fanned hand of model cards with keep and drop buttons, a compact scoreboard and a toolbar">
 </p>
 
@@ -24,43 +28,87 @@
 
 ## Why
 
-New benchmarks arrive every week: leaderboards, indices and charts where models trade places by a fraction of a point. They can't tell you which models feel right for the work you do, on the machine you have.
+Benchmarks rank models by fractions of a point. They can't tell you which ones suit your work on your hardware.
 
-**LLM Deckbuilder takes a simpler, hands-on approach. It gathers the models you already run into a deck of cards, and you judge them the way you'd judge any tool: by using them.** It isn't a benchmark and doesn't try to be: just a light, fun way to find the models you enjoy and the ones that run well on your system.
+**LLM Deckbuilder takes a simpler, hands-on approach. It turns the models you already have into a deck of cards, and you judge them by using them.** It isn't a benchmark. It's a quick way to find the models you like and the ones your machine runs well.
 
 ## A quick tour
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>1 · Import your models</h3>
-      <p>One click pulls in everything your tools know about: Ollama, LM Studio, llama.cpp, <code>.gguf</code> files on disk and servers elsewhere on your network.</p>
-      <h3>2 · Swipe to judge</h3>
-      <p>Drag right to keep, left to drop, or press <kbd>←</kbd>&nbsp;<kbd>→</kbd>. Rate with stars and leave yourself a note. Changed your mind? <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      <h3>Import your models</h3>
+      <p>One click finds them in Ollama, LM Studio, llama.cpp, <code>.gguf</code> files on disk, and servers on other machines.</p>
+      <h3>Swipe to judge</h3>
+      <p>Drag right to keep, left to drop, or press <kbd>←</kbd>&nbsp;<kbd>→</kbd>. Add stars and a note. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</p>
     </td>
     <td width="50%"><img src="docs/screenshots/swipe-light.png" alt="A card mid-swipe to the right with a green LIKE stamp, in the light theme"></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/shuffle.gif" alt="Animation: changing the filter gathers the fanned cards into a pile and deals them back out, flipping face-up one by one"></td>
     <td width="50%" valign="top">
-      <h3>3 · Shuffle, filter, search</h3>
-      <p>Switch between everything, kept, dropped and not yet reviewed: the deck gathers up and deals the new hand. Search names, quants, providers and notes.</p>
-      <h3>4 · Browse the whole deck</h3>
-      <p>Flow view puts the centred card face-on with the rest angled away; Grid shows every card at once.</p>
+      <h3>Filter and search</h3>
+      <p>Show all, kept, dropped or unseen cards, and the deck reshuffles. Search covers names, quants, providers and notes.</p>
+      <h3>Browse the whole deck</h3>
+      <p>Flow scrolls through every card. Grid shows them all at once.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>5 · Clean up your setup</h3>
-      <p>When a round is done, <b>✦ Instructions</b> writes a prompt for the AI assistant of your choice that removes the models you dropped: per-model steps, your keepers marked off-limits, and safety rules.</p>
-      <h3>6 · Anywhere, either theme</h3>
-      <p>Light and dark themes, a flipping card-grid background you can dial up or down, and layouts for desktop, tablet and phone.</p>
+      <h3>Clean up</h3>
+      <p><b>✦ Instructions</b> writes a prompt for your AI assistant that removes the models you dropped, from your model servers and your coding tools, and leaves your keepers alone.</p>
+      <h3>Light or dark, any screen</h3>
+      <p>Both themes work on desktop, tablet and phone.</p>
     </td>
-    <td width="50%"><img src="docs/screenshots/instr-light.png" alt="The cleanup instructions dialog with options and a generated prompt"></td>
+    <td width="50%"><img src="docs/screenshots/instr-light.png" alt="The cleanup instructions dialog with options, coding tools to clean up, and a generated prompt"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/flip.gif" alt="Animation: a card lifts out of the deck, turns over to show its back, and grows into the edit form, then turns back into the deck"></td>
+    <td width="50%" valign="top">
+      <h3>Flip a card to edit it</h3>
+      <p>Double-click a card and it turns over. Its back is the edit form: status, capabilities, maker, emoji, rating and notes, and the card's battle record.</p>
+      <h3>See what each model can do</h3>
+      <p>Icons for vision, thinking, coding and reasoning sit under the quant. Import fills them in, and you can change them.</p>
+    </td>
   </tr>
 </table>
 
 <p align="center"><img src="docs/screenshots/leaderboard-dark.png" width="860" alt="Leaderboard: best winners on the left with gold, silver and bronze place tiles, biggest losers on the right, each with stars and a score"></p>
+
+### Stats and battle records
+
+**📊 Stats** shows your deck by maker: Qwen, Gemma, Llama, Mistral, DeepSeek, Liquid AI and 19 more, recognised from each model's name and shown as the card's art. It also charts what you added, kept and dropped each week, lists the models you changed your mind on most, and shows recent activity. Every card keeps a **battle record** on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count.
+
+### Share what you found
+
+**⤴ Share** turns your leaderboard, a hand-picked deck or a single card into an image for a phone, a square post or a desktop, or into a plain-text or Markdown list. Post it straight to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn.
+
+<p align="center"><img src="docs/screenshots/share-dark.png" width="860" alt="The Share dialog: options for what to share, size, theme and branding on the left, a live preview of a phone-sized leaderboard image on the right, with save, copy and post buttons"></p>
+
+<table>
+  <tr>
+    <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: the leaderboard with best winners and biggest losers, deck totals and LLM Deckbuilder branding"><br><sub>Phone · leaderboard</sub></td>
+    <td width="36%" align="center"><img src="docs/screenshots/share-deck-square.png" alt="A square share image: six kept models laid out as trading cards in the light theme"><br><sub>Square · deck</sub></td>
+    <td width="36%" align="center"><img src="docs/screenshots/share-card-desktop.png" alt="A desktop-sized share image: one card with its rank, score, details and note beside it"><br><sub>Desktop · one card</sub></td>
+  </tr>
+</table>
+
+### Help is always one key away
+
+Press <kbd>?</kbd> any time for Help: every feature, the keyboard shortcuts and fixes for common problems. A short tour walks through the toolbar on your first visit, and Help can start it again.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/help-dark.png" alt="The Help dialog in the dark theme, with sections for the flow, reviewing, cards, importing, cleanup instructions and sharing"></td>
+    <td width="50%"><img src="docs/screenshots/tour-light.png" alt="The quick tour in the light theme: the Share button is spotlighted and a card explains what it does"></td>
+  </tr>
+</table>
+
+### Open it from any device
+
+Run it as a service on a homelab box and open it from your laptop or phone. Other devices sign in once with an access key. See [Run it on your network](#run-it-on-your-network).
+
+<p align="center"><img src="docs/screenshots/signin-light.png" width="560" alt="The sign-in page other devices see: enter the access key to open the deck"></p>
 
 <table>
   <tr>
@@ -69,107 +117,86 @@ New benchmarks arrive every week: leaderboards, indices and charts where models 
   </tr>
 </table>
 
-## Contents
+## Get it
 
-- [Features](#features) · [Quick start](#quick-start) · [Importing your models](#importing-your-models) · [Reviewing](#reviewing) · [Cleanup instructions](#cleanup-instructions)
-- [Configuration](#configuration) · [Docker](#docker) · [Privacy & security](#privacy--security) · [Accessibility](#accessibility) · [API](#api) · [Development](#development) · [License](#license)
-
-## Features
-
-| | Feature | What it does |
-|---|---|---|
-| <img src="static/favicon.svg" width="20" alt=""> | **Deck** | A fanned hand of cards. Drag, swipe or press <kbd>←</kbd>/<kbd>→</kbd> to drop or keep the top card; click any fanned card to bring it to the top. |
-| 🌀 | **Flow** | Browse the whole deck with the centred card facing you, by drag, arrow keys, <kbd>Shift</kbd>+scroll or a scrubber. |
-| 📋 | **Grid** | Every card at once; a size slider packs more or fewer per row. |
-| ⟳ | **Import** | Builds cards from Ollama, LM Studio, llama.cpp, OpenAI-compatible servers and `.gguf` files, de-duplicated by name, alias and file. |
-| ⚙ | **Sources** | Save model servers on other machines (with API keys), test them, or scan your local network to find them. |
-| ✦ | **Cleanup instructions** | Turns your verdicts into a prompt that tells an AI assistant how to remove the models you dropped, safely. |
-| ↶ ↷ | **Undo / redo** | Step back and forth through keeps, drops, edits, deletes and added cards. |
-| 🏆 | **Leaderboard** | Your top 10 winners and bottom 10 losers, ranked from your keeps, drops and star ratings, on split-flap tiles. |
-| 🔢 | **Scoreboard** | Split-flap counters for kept, to review and dropped. |
-| 🔍 | **Search & filters** | Search names, quants, providers and notes; filter by kept, dropped or not yet reviewed. |
-| 🌐 | **7 languages** | English, Español, Français, Deutsch, Português (Brasil), 日本語 and 简体中文: picked from your browser, switchable from the header or footer. |
-| 🌗 | **Light & dark** | Cross-fading themes and an animated card-grid background whose strength you set with a dial. |
-| 📱 | **Responsive** | Desktop, tablet and phone, in portrait and landscape. |
-| ♿ | **Accessible** | Keyboard operable, screen-reader labelled, WCAG 2.2 AA contrast. |
-| 🔒 | **Local-first** | A single binary and a single SQLite file. No accounts, no telemetry, no outside requests. |
-
-## Quick start
+> [!IMPORTANT]
+> LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.
 
 | Method | Steps |
 |---|---|
-| **Download** (easiest) | Get the archive for your OS from [Releases](https://github.com/gabrlknght/llm-deckbuilder/releases), extract it and run `llm-deckbuilder`. Your browser opens to the app. macOS and Windows ask for a [one-time approval](#download). |
-| **Docker** | `docker compose up --build -d`, then open <http://localhost:9876> |
+| **Download** | Get your system's archive from [Releases](https://github.com/gabrlknght/llm-deckbuilder/releases), extract it and run it. It opens in its own window. |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/docker-dark.svg"><img src="docs/icons/docker-white.svg" width="16" height="16" alt="" align="top"></picture> **Docker** | `docker compose up --build -d`, then open <http://localhost:9876> |
 | **From source** | `go run .` (Go 1.26+, no C compiler needed) |
-
-### Download
-
-Get the archive for your system from [Releases](https://github.com/gabrlknght/llm-deckbuilder/releases):
 
 | System | Archive |
 |---|---|
-| Linux (x86-64 / ARM64) | `llm-deckbuilder-<version>-linux-amd64.tar.gz` / `-linux-arm64.tar.gz` |
-| macOS (Apple silicon / Intel) | `llm-deckbuilder-<version>-darwin-arm64.tar.gz` / `-darwin-amd64.tar.gz` |
-| Windows (x86-64 / ARM64) | `llm-deckbuilder-<version>-windows-amd64.zip` / `-windows-arm64.zip` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture> Linux (x86-64 / ARM64) | `llm-deckbuilder-<version>-linux-amd64.tar.gz` / `-linux-arm64.tar.gz` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture> macOS (Apple silicon / Intel) | `llm-deckbuilder-<version>-darwin-arm64.tar.gz` / `-darwin-amd64.tar.gz` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture> Windows (x86-64 / ARM64) | `llm-deckbuilder-<version>-windows-amd64.zip` / `-windows-arm64.zip` |
 
-Each archive holds one folder with the program and this README. Run it and your browser opens to the app. Launching it again just reopens your browser.
+The app opens in its own window, with no tabs or address bar, using your default browser with a separate profile. Your everyday browsing, history, sign-ins and extensions stay out of it. Close the window to quit. Links to other sites open in your normal browser. Starting the app again while it runs opens another window.
 
-- **From a terminal** it runs until you press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
-- **From its icon** (the Mac app, or the Linux app-menu entry) there's no terminal, so it quits by itself a few minutes after you close its last browser tab.
+| Your default browser | The app window |
+|---|---|
+| Chrome, Edge, Brave, Chromium, Vivaldi | An app window (`--app`) |
+| Firefox, Zen, LibreWolf, Floorp, Waterfox | A separate instance. Zen uses compact mode, and the others hide their tab strip and toolbars |
+| Anything else, such as Safari | An installed browser from the rows above, or else a tab |
+
+The default browser comes from `xdg-settings` on Linux (deb, tarball, Flatpak and Snap installs all work), the https handler on Windows, and LaunchServices on macOS.
+
+The window carries LLM Deckbuilder's own icon where the system allows:
+
+| System | Taskbar and Alt+Tab icon |
+|---|---|
+| Linux | LLM Deckbuilder's, with any supported browser. The window is named `llm-deckbuilder`, and a hidden launcher entry (`~/.local/share/applications/llm-deckbuilder-window.desktop`, plus the icon) ties that name to the icon, even if you never ran `--install`. Flatpak browsers get a second hidden entry, because desktops such as Cinnamon match Flatpak windows only against Flatpak entries. Snap browsers keep the browser's icon on Cinnamon, which matches Snap windows by app id |
+| Windows | Chrome and Edge app windows use the app's icon from its web manifest. Firefox-family windows show the browser's icon |
+| macOS | The browser's icon, because the window belongs to the browser |
+
+In a tab, started from a terminal, the app runs until <kbd>Ctrl</kbd>+<kbd>C</kbd>. Started from its icon, it quits a few minutes after you close its last tab. A tab left open from an earlier run reconnects and reloads, and the app reuses it instead of opening another. `--browser` always uses a tab, and `LLM_DECK_BROWSER` picks a specific browser for the window.
 
 <details open>
-<summary><b>🐧 Linux</b></summary>
+<summary><picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="18" height="18" alt="" align="top"></picture> <b>Linux</b></summary>
 
 ```bash
 tar -xzf llm-deckbuilder-v1.0.0-linux-amd64.tar.gz
-./llm-deckbuilder-v1.0.0-linux-amd64/llm-deckbuilder
+./llm-deckbuilder-v1.0.0-linux-amd64/llm-deckbuilder            # run it
+./llm-deckbuilder-v1.0.0-linux-amd64/llm-deckbuilder --install  # or add it to your app menu
 ```
-**Add it to your app menu** (with its icon) by running it once with `--install`:
-```bash
-./llm-deckbuilder-v1.0.0-linux-amd64/llm-deckbuilder --install
-```
-This copies the program to `~/.local/bin` and adds a launcher. No `sudo` needed. `llm-deckbuilder --uninstall` removes both and keeps your cards.
+`--install` copies the program to `~/.local/bin` and adds a launcher, no `sudo` needed. `--uninstall` removes both and keeps your cards.
 </details>
 
 <details open>
-<summary><b>🍎 macOS</b> — one-time approval</summary>
+<summary><picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="18" height="18" alt="" align="top"></picture> <b>macOS</b></summary>
 
-Double-click the archive, then drag **LLM Deckbuilder** (the app with the LLM card icon) into **Applications**. Opening it starts the app in the background and opens your browser. It has no Dock icon and quits by itself a few minutes after you close its last tab. The `llm-deckbuilder` file next to it is a shortcut to the same program for use in Terminal.
+Open the archive and drag **LLM Deckbuilder** into Applications. Its window belongs to the browser it uses, so the Dock shows that browser's icon. Safari can't make an app window, so with Safari as your default it uses Chrome, Edge, Brave, Firefox or Zen if you have one, or else a Safari tab. The `llm-deckbuilder` file beside it is the same program, for Terminal.
 
-The builds aren't signed with an Apple Developer ID yet, so macOS blocks the first launch ("Apple could not verify…"). Approve it once, either way:
+The app isn't signed with an Apple Developer ID yet, so macOS blocks the first launch. Approve it once:
 
-**System Settings:** open the app once and dismiss the warning. Then go to **System Settings → Privacy & Security**, scroll to **Security**, click **Open Anyway** next to LLM Deckbuilder, confirm, and open it again.
+- **System Settings.** Open the app and dismiss the warning. In **System Settings → Privacy & Security**, click **Open Anyway** next to LLM Deckbuilder.
+- **Terminal.** Run `xattr -dr com.apple.quarantine "/Applications/LLM Deckbuilder.app"`, then open the app.
 
-**Terminal:** clear the download flag, then open it:
-```bash
-xattr -dr com.apple.quarantine "/Applications/LLM Deckbuilder.app"
-open "/Applications/LLM Deckbuilder.app"
-```
-
-Control-click → **Open** no longer works for unsigned apps on macOS 15. Intel Macs use the `darwin-amd64` archive the same way.
+Control-click → Open no longer works for unsigned apps on macOS 15.
 </details>
 
 <details open>
-<summary><b>🪟 Windows</b> — SmartScreen</summary>
+<summary><picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="18" height="18" alt="" align="top"></picture> <b>Windows</b></summary>
 
-Right-click the zip → **Extract All**, then double-click `llm-deckbuilder.exe` (it has the LLM card icon). A console window shows it's running; close that window to quit. The build isn't code-signed yet, so the first launch shows **"Windows protected your PC"**: click **More info → Run anyway**.
-
-The app only listens on `127.0.0.1`, so Windows Firewall won't ask unless you set `HOST=0.0.0.0`.
+Extract the zip and double-click `llm-deckbuilder.exe`. It opens in an app window of your default browser, or of Edge if your default can't make one. Close that window, or the console window, to quit. The app isn't code-signed yet, so SmartScreen warns you the first time. Click **More info → Run anyway**.
 </details>
 
 <details>
 <summary><b>Verify your download</b></summary>
 
-Each release has a `SHA256SUMS` file. In the folder with your download:
+Each release includes a `SHA256SUMS` file. Run this in the download folder:
 
 | System | Command |
 |---|---|
 | Linux | `sha256sum -c SHA256SUMS --ignore-missing` |
 | macOS | `shasum -a 256 -c SHA256SUMS --ignore-missing` |
-| Windows (PowerShell) | `(Get-FileHash .\llm-deckbuilder-v1.0.0-windows-amd64.zip).Hash` and compare with the line in `SHA256SUMS` |
+| Windows (PowerShell) | `(Get-FileHash .\llm-deckbuilder-v1.0.0-windows-amd64.zip).Hash`, then compare with `SHA256SUMS` |
 </details>
 
-### Where your deck is stored
+### Where your deck lives
 
 | OS | Location |
 |---|---|
@@ -178,246 +205,295 @@ Each release has a `SHA256SUMS` file. In the folder with your download:
 | Windows | `%AppData%\llm-deckbuilder\models.db` |
 | Docker | the `llm-reviewer_model-data` volume (`/data/models.db`) |
 
-Override with `DB_DIR`. To start fresh, delete that folder.
+Set `DB_DIR` to move it. Delete the folder to start over.
 
-## Importing your models
+## Importing models
 
-Click **⟳ Import** to create cards for every model your tools know about. It runs automatically the first time, when your deck is empty. Import only **adds** missing cards: ratings, notes and edits are never touched, and the same model found by two tools gets one card.
+**⟳ Import** adds a card for every model your tools know about. It runs by itself the first time. It only adds missing cards, never changes your ratings or notes, and gives a model found by two tools one card.
 
 | Source | Found | Card details |
 |---|---|---|
-| **Ollama** | automatically, `localhost:11434` | quant, size, parameters, family |
-| **LM Studio** | automatically, `localhost:1234` | quant, context, architecture, vision |
-| **llama.cpp router** (`models.ini`) | automatically if `~/models.ini` exists | quant, size, context, MTP, vision |
-| **`.gguf` files** | `~/models`, LM Studio, Hugging Face cache, llama.cpp cache, Jan, GPT4All, plus `MODEL_DIRS` | name, quant, size, parameters, architecture, context, vision, read from the file header (never the weights) |
-| **Saved servers** | ⚙ Sources | llama.cpp, Ollama, LM Studio or any OpenAI-compatible server, on this or another machine |
-| **OpenAI-compatible** (vLLM, LocalAI, Jan, KoboldCpp…) | `OPENAI_ENDPOINTS` | name and quant; llama-server adds size, context and vision |
+| **Ollama** | `localhost:11434` | quant, size, parameters, family |
+| **LM Studio** | `localhost:1234` | quant, context, architecture, vision |
+| **llama.cpp router** | `~/models.ini` | quant, size, context, MTP, vision |
+| **`.gguf` files** | `~/models`, the LM Studio, Hugging Face, llama.cpp, Jan and GPT4All folders, `MODEL_DIRS` | read from the file header, never the weights |
+| **Saved servers** | ⚙ Sources | any of the above, or an OpenAI-compatible server, on any machine |
+| **OpenAI-compatible** (vLLM, LocalAI, KoboldCpp…) | `OPENAI_ENDPOINTS` | name and quant |
 
 <details>
 <summary><b>How duplicates are avoided</b></summary>
 
-- Cards are matched by import source, by resolved file path, and by name or alias (case-insensitive).
-- llama-server's aliases and launch arguments link its models to `models.ini` entries and files on disk; models it loads by Hugging Face repo name are matched to the cached file.
-- Two quants of the same model become two cards, e.g. `Qwen3.8 Flash Next (UD-IQ4_XS)`.
-- Paths from servers on other machines are qualified with their host, since the same path on two machines is two different files.
-- Deleting an imported card hides it from future imports. **Shift+click** Import to bring deleted cards back.
+- Cards match by import source, file path, and name or alias, ignoring case.
+- llama-server's aliases and launch arguments link its models to `models.ini` entries and files on disk.
+- Two quants of one model get two cards, e.g. `Qwen3.8 Flash Next (UD-IQ4_XS)`.
+- Paths from other machines include the host name, since one path on two machines is two files.
+- A deleted imported card stays deleted. <kbd>Shift</kbd>+click Import to bring them back.
 </details>
 
 ### Servers on other machines
 
-Open **⚙ Sources** to add a llama.cpp rig, an Ollama box or any OpenAI-compatible server elsewhere on your network:
+In **⚙ Sources**, enter an address like `192.168.1.20:8080` and an API key if needed. **Test** shows what's there ("✓ llama.cpp · 14 models"). **Save** brings in its models right away, and every Import checks it from then on.
 
-1. Enter its address (`192.168.1.20:8080`) and an API key if it needs one. The type is detected automatically.
-2. **Test** shows what it finds, e.g. "✓ llama.cpp · 14 models" or "🔑 needs an API key".
-3. **Save & import**. Saved servers are included in every Import.
-
-Or click **📡 Scan my network**: it checks the usual model-server ports (11434, 1234, 8080, 8000, 5001, 1337) on your own private /24 network, confirms what answers, and lists hostnames, types and model counts. It runs only when you click, and only on private address ranges.
+**📡 Scan my network** checks the usual model-server ports on your own private /24 and lists what answers. Click **Add** on a result and its models arrive straight away. The scan only runs when you click it.
 
 > [!NOTE]
-> A server must listen on `0.0.0.0` (not `127.0.0.1`) to be reachable from other machines. API keys are stored in the app's database and never returned by its API. Files on other machines can't be measured, so those cards show no size.
+> A server must listen on `0.0.0.0`, not `127.0.0.1`, for other machines to reach it. Cards from other machines show no file size.
 
 ## Reviewing
 
-| View | Best for |
+| View | Use it for |
 |---|---|
-| <img src="static/favicon.svg" width="18" alt="" align="top"> **Deck** | Working through new models one at a time |
-| 🌀 **Flow** | Browsing everything and reviewing in place (✕ and ✓ move to the next card) |
-| 📋 **Grid** | An overview, comparing ratings, editing |
-| 🏆 **Leaderboard** | Seeing your best and worst at a glance |
+| <img src="static/favicon.svg" width="18" alt="" align="top"> **Deck** | Judging new models one at a time |
+| 🌀 **Flow** | Scrolling through everything, with ✕ and ✓ on each card |
+| 📋 **Grid** | Comparing and editing |
+| 🏆 **Leaderboard** | Your 10 best and 10 worst |
+| 📊 **Stats** | Your deck by maker, your choices week by week, and the models you changed your mind on |
 
-**How the leaderboard ranks:** a keep is worth 50 points, plus 10 per star, so kept models score 50–100 and dropped ones 0–50. Best winners are your kept models, highest first; biggest losers are your dropped models, lowest first (up to 10 each, ties alphabetical). Models you haven't reviewed aren't ranked, and the board follows your search.
+The leaderboard scores 50 points per keep plus 10 per star. Unreviewed models aren't ranked.
 
-Click or tap a card for its details: name, provider, category, emoji, quant, size, a 1–5 star rating and notes. Cards can be deleted from the same dialog.
+### Sharing
 
-### Keyboard shortcuts
+**⤴ Share** turns your deck into something to post:
+
+| Share | Image |
+|---|---|
+| 🏆 **Leaderboard** | Your top 3, 5 or 10, with the biggest losers if you like |
+| 🃏 **Deck** | Up to 12 cards you pick, laid out as trading cards |
+| 🂠 **One card** | A single card, with its rank and score |
+
+Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and desktop (1920 × 1080), in the dark or light theme. Save it as JPG or PNG, or copy it. Under **As text**, the same list comes as plain text or Markdown, to copy or save.
+
+The X, Bluesky, Mastodon, Reddit, Threads and LinkedIn buttons copy the image, then open that site's post box with a short list filled in. Paste the image into the post. Sites don't accept images through a link.
+
+Branding along the bottom has three settings. **Large** shows the logo, the GitHub link and the Made by Harbinger badge. **Small** is one line. **Off** removes it from both the image and the text. Provider details and deck totals can be switched off, and notes stay out unless you tick them. The image is drawn in the app and goes nowhere until you save, copy or post it.
+
+Double-click a card, or click its ✎ icon, to flip it over and edit its details, status, rating and notes, or to delete it.
+
+Keeping, dropping, adding and deleting a card each play a short sound. The speaker button in the header mutes them, and the app remembers your choice.
+
+Icons under the quant show what a model can do: vision, thinking, coding and reasoning. Import fills them in from what it detects (a vision projector, names like "coder" or "-r1"), and you can change them in the edit form. Search finds them too, so typing "vision" lists your vision models.
 
 | Keys | Action |
 |---|---|
-| <kbd>←</kbd> / <kbd>→</kbd> | Deck: drop / keep the top card · Flow: previous / next card |
-| <kbd>Home</kbd> / <kbd>End</kbd> · <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Flow: first / last card · back / forward 5 |
-| <kbd>Enter</kbd> | Open the focused or centred card |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo |
+| <kbd>←</kbd> / <kbd>→</kbd> | Deck: drop / keep. Flow: previous / next |
+| <kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd> | Flow: first, last, back 5, forward 5 |
+| <kbd>Enter</kbd> | Open the focused card |
+| <kbd>R</kbd> | Deck: bring up a random card 🎲 |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Undo / redo |
 | <kbd>/</kbd> | Search |
-| <kbd>Esc</kbd> | Close a tooltip or dialog, or clear the search |
+| <kbd>?</kbd> | Open or close Help |
+| <kbd>Esc</kbd> | Close or clear |
 
-On macOS, <kbd>⌘</kbd> works in place of <kbd>Ctrl</kbd>. Shortcuts never fire while you're typing.
+<kbd>⌘</kbd> replaces <kbd>Ctrl</kbd> on macOS.
 
 ## Cleanup instructions
 
-After a round of reviewing, **✦ Instructions** glows. It writes a prompt for the AI assistant of your choice (an agent with shell access, or a chat assistant that gives you steps to run) that removes the models you dropped:
+After a round, **✦ Instructions** glows. It writes a prompt for an AI agent with shell access, or for a chat assistant that tells you what to run. The prompt:
 
-| Part of the prompt | What it covers |
-|---|---|
-| **Per-model steps** | From where each card came from: the `models.ini` section to delete (and llama-server to reload), `ollama rm`, LM Studio, the Hugging Face cache repo, every part of a split `.gguf`, commands to run on another machine, or "find it first" for cards added by hand |
-| **Keep list** | Your kept models, marked off-limits, with a guard for the same file appearing under two names |
-| **Safety rules** | Check before changing anything, confirm each change, back up configs, no `sudo`, finish with a summary and the space freed |
-| **Options** | Delete files or only unregister them; agent or step-by-step; include or leave out the keep list |
+- gives removal steps for each dropped model, based on where it came from (`models.ini`, `ollama rm`, LM Studio, the Hugging Face cache, split `.gguf` files, other machines)
+- lists your kept models as off-limits
+- tells the assistant to check first, confirm each change, back up configs and skip `sudo`
+- optionally covers the coding tools you tick: Aider, Claude Code, Cline, Codex CLI, Continue, Cursor, Goose, Kilo Code, Open WebUI, OpenCode, Pi, Roo Code and Zed, with each tool's config locations and docs links
 
-Copy it, or download it as Markdown. The prompt is built in your browser and goes nowhere unless you paste it somewhere.
+You can choose to delete files or only unregister them. The prompt is built in your browser. Copy it or download it as Markdown.
+
+The prompt can delete files and change settings, so it stays hidden until you tick a box acknowledging that you review and run it at your own risk. The box resets each time you open the dialog. The prompt also ends with a disclaimer, and asks your assistant to show it to you and wait for you to reply "I accept" before it changes anything.
 
 ## Languages
 
-The interface is available in **English, Español, Français, Deutsch, Português (Brasil), 日本語 and 简体中文**. It follows your browser's language the first time; switch any time with **🌐** in the header or the menu next to the version in the footer, and your choice is remembered.
+English, Español, Français, Deutsch, Português (Brasil), 日本語 and 简体中文. The app follows your browser's language. Switch with **🌐** in the header or the menu in the footer.
 
-- Model names, notes and messages from model servers aren't translated.
-- **Privacy & terms** stays in English so its legal wording is exact; other languages show a short note saying so.
-- The cleanup prompt is written in English, which AI assistants follow most reliably, with an option to ask the assistant to reply in your language.
-- Translations live in `static/i18n/<code>.json`. Improvements from native speakers are very welcome: copy `en.json`, translate the values (keep `{placeholders}` and HTML tags), and open a pull request.
+Model names and notes stay as you wrote them. Privacy & terms stays in English so the legal wording is exact. The cleanup prompt is in English, which assistants follow best, and can ask for replies in your language.
+
+To improve a translation, copy `static/i18n/en.json`, translate the values (keep `{placeholders}` and HTML tags) and open a pull request.
 
 ## Configuration
 
-Everything works without configuration. These settings are environment variables:
+Nothing needs configuring. These environment variables change the defaults:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `9876` | Port to listen on |
-| `HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` exposes the app to your network, and it has no login |
-| `DB_DIR` | per-OS data folder | Where the database lives |
-| `NO_BROWSER` | — | Set to `1` to skip opening a browser |
+| `PORT` | `9876` | Port |
+| `HOST` | `127.0.0.1` (`0.0.0.0` with `--serve`) | Listen address. Any address other than loopback turns on the access key |
+| `ACCESS_KEY` | made on first start | The key other devices sign in with, 8 characters or more. `off` turns sign-in off |
+| `DB_DIR` | per-OS folder | Database folder |
+| `NO_BROWSER` | | `1` skips opening a browser |
+| `APP_WINDOW` | on | `0` opens a tab instead of the app window |
+| `LLM_DECK_BROWSER` | your default | The browser for the app window, as a path or command name. Chromium- or Firefox-based |
 | `OLLAMA_URL` | `http://localhost:11434` | Ollama address, or `off` |
 | `LMSTUDIO_URL` | `http://localhost:1234` | LM Studio address, or `off` |
-| `OPENAI_ENDPOINTS` | — | Extra servers: `label\|url[\|apikey]`, comma-separated |
-| `SEED_INI` | `~/models.ini` | llama.cpp router preset to import |
-| `MODEL_DIRS` | — | Extra folders to scan for `.gguf` files (`:`-separated; `;` on Windows) |
-| `GGUF_SCAN` | on | `off` disables the folder scan |
-| `HF_HUB_CACHE`, `HF_HOME`, `LLAMA_CACHE` | standard locations | Hugging Face and llama.cpp cache folders |
-| `SCAN_SUBNETS` | your /24 | Networks to scan (private, `/22` or smaller); required in Docker |
-| `SCAN_PORTS` | `11434,1234,8080,8000,5001,1337` | Ports the network scan tries |
-| `ALLOWED_HOSTS` | — | Extra host names you use to reach the app (comma-separated). IP addresses, `localhost`, single-word names and `.lan` / `.local` / `.home.arpa` / `.internal` names are always accepted |
+| `OPENAI_ENDPOINTS` | | Extra servers: `label\|url[\|apikey]`, comma-separated |
+| `SEED_INI` | `~/models.ini` | llama.cpp router config to import |
+| `MODEL_DIRS` | | More `.gguf` folders, `:`-separated (`;` on Windows) |
+| `GGUF_SCAN` | on | `off` skips the folder scan |
+| `HF_HUB_CACHE`, `HF_HOME`, `LLAMA_CACHE` | standard | Hugging Face and llama.cpp caches |
+| `SCAN_SUBNETS` | your /24 | Networks to scan, private and `/22` or smaller. Required in Docker |
+| `SCAN_PORTS` | `11434,1234,8080,8000,5001,1337` | Ports to scan |
+| `ALLOWED_HOSTS` | | Extra host names for reaching the app. IPs, `localhost`, one-word names and `.lan`, `.local`, `.home.arpa` and `.internal` names always work |
 
 | Flag | Purpose |
 |---|---|
-| `--no-browser` | Don't open a browser window |
-| `--version` | Print the version |
-| `--help` | List flags and settings |
+| `--no-browser` | Don't open a browser or window |
+| `--browser` | Open a tab in your default browser instead of the app window |
+| `--serve` | Serve your network: no window, listen on all addresses, other devices sign in with the access key |
+| `--install-service`, `--uninstall-service` | Run in the background at login and serve your network, or stop that (all systems, no sudo) |
+| `--app` | In a browser tab: quit a few minutes after the last tab closes. Automatic for the macOS app |
+| `--install`, `--uninstall` | Linux: add to or remove from the app menu |
+| `--version`, `--help` | Print the version, or all flags and settings |
+
+## Run it on your network
+
+Keep one deck running on a homelab box and open it from your laptop, phone or anything else on your network:
+
+```bash
+llm-deckbuilder --install-service     # run in the background, start at login (no sudo)
+llm-deckbuilder --uninstall-service   # remove it again (keeps your cards)
+```
+
+| System | Installs |
+|---|---|
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture> Linux | A systemd user service. For a headless box, also run `loginctl enable-linger $USER` so it keeps running while you're logged out |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture> macOS | A LaunchAgent. Logs go to `~/Library/Logs/llm-deckbuilder.log` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture> Windows | A Task Scheduler task that starts at logon, with no console window. Allow it on private networks when Windows asks |
+
+The service keeps the settings you had when you installed it (`PORT`, `MODEL_DIRS` and the rest). To change them, set them and install again. It prints the addresses other devices can use and the access key. To run it in the foreground instead, or from your own init system, use `llm-deckbuilder --serve`.
+
+**Access key.** Other devices sign in once with the access key, and that browser stays signed in for a year. A browser on the machine running the app never needs the key, but anything arriving through a reverse proxy does, even a proxy on the same machine. The key is made on first start and saved as `access-key` in the data folder. The **?** tour shows it on that machine. Set your own with `ACCESS_KEY`, or turn sign-in off with `ACCESS_KEY=off` if everyone on your network may edit the deck. Failed sign-ins are limited to 10 a minute per device and 60 a minute in all.
+
+**HTTPS.** The app speaks plain HTTP, which is fine on a home network you trust. To reach it from outside your home, put it behind a reverse proxy with HTTPS (Caddy, Traefik, nginx) or a private network such as Tailscale, and add that host name to `ALLOWED_HOSTS`. Don't forward the port to the internet. Copying a share image to the clipboard needs HTTPS or `localhost`. Saving the image works everywhere.
+
+Docker works too. See below.
 
 ## Docker
 
 ```bash
-docker compose up --build -d     # start in the background
-docker compose logs -f           # follow the logs
-docker compose down              # stop (your deck is kept; never add -v)
+docker compose up --build -d     # start
+docker compose logs -f           # logs
+docker compose down              # stop (keeps your deck; never add -v)
 ```
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `REVIEWER_PORT` | `9876` | Port on your machine |
-| `REVIEWER_BIND` | `127.0.0.1` | Set `0.0.0.0` to reach it from other devices |
+`REVIEWER_PORT` (default `9876`) sets the port. `REVIEWER_BIND=0.0.0.0` makes it reachable from other devices. Put both in `.env`, as in `.env.example`.
 
-Put these in a `.env` file next to `docker-compose.yml` (see `.env.example`).
+In Docker, every browser signs in once with the access key, because the container can't tell your own machine from others. `docker compose up -d` runs in the background, so it doesn't print the key. Read it with either of these:
+
+```bash
+docker compose logs llm-reviewer | grep "Access key"
+docker compose exec llm-reviewer cat /data/access-key
+```
+
+The key is made on the first start and kept on the data volume, so rebuilds and restarts keep it. For a key you choose and know, set `ACCESS_KEY` in `.env` (8 characters or more). `ACCESS_KEY=off` turns sign-in off.
+
+The app never runs as root in the container. Set `APP_UID` and `APP_GID` in `.env` to your own `id -u` and `id -g` to run it as your user, or leave them unset to use the image's `llm-reviewer` user. On start, the container hands `/data` to that user, then drops root before the app starts.
 
 <details>
-<summary><b>Reading model files and <code>models.ini</code> from Docker</b></summary>
+<summary><b>Model files and <code>models.ini</code> in Docker</b></summary>
 
-Copy `docker-compose.override.example.yml` to `docker-compose.override.yml` and adjust the mounts. It mounts `~/models.ini` and `~/models` read-only at the same paths and sets `MODEL_DIRS`.
+Copy `docker-compose.override.example.yml` to `docker-compose.override.yml`. It mounts `~/models.ini` and `~/models` read-only.
 
-On Linux, Ollama and LM Studio listen on `127.0.0.1` by default, which containers can't reach. Start Ollama with `OLLAMA_HOST=0.0.0.0` (LM Studio: enable **Serve on Local Network**), add them as saved servers, or use the native binary, which reaches `localhost` directly.
+Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OLLAMA_HOST=0.0.0.0` or turn on LM Studio's **Serve on Local Network**, then add them as saved servers. Or use the native app.
 </details>
 
 ## Privacy & security
 
-- Runs on your computer and listens on `127.0.0.1` only, unless you change `HOST`.
-- Your deck stays in one local SQLite file. No accounts, no telemetry, no update checks, no analytics.
-- No outside requests: fonts and everything else are built in. The only network traffic is to model servers you configure or choose to scan.
-- Import reads `.gguf` headers and sizes only, and never modifies, moves or uploads model files.
-- API keys are never returned by the API. They are stored as plain text in the database, which is readable only by your user account.
-- Other websites can't drive the app: requests from another site are refused, request bodies must be JSON, and requests addressed to unknown domains (DNS rebinding) are rejected.
-- Every page is served with a strict Content-Security-Policy, and the app can't be embedded in other sites.
-
-The app's **Privacy & terms** page has the details.
+- It listens on `127.0.0.1` only, unless you change `HOST` or use `--serve`. On your network, other devices must sign in with the access key (HttpOnly, SameSite=Strict cookie), and failed sign-ins are rate-limited.
+- Your deck is one local SQLite file. There are no accounts, telemetry, analytics or update checks.
+- It makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan.
+- The app window's browser profile is kept beside your deck in `window-<browser>/`. Snap and Flatpak browsers keep it in their own folders, as `llm-deckbuilder-window` under `~/snap/<name>/common/` or `~/.var/app/<id>/`. Background services, telemetry and first-run pages are turned off, since the window only shows this local page.
+- Share images and text are drawn in the app. Nothing goes to a social site unless you post it there yourself.
+- Import reads `.gguf` headers and sizes. It never changes, moves or uploads model files.
+- The API never returns saved API keys. The database stores them as plain text, readable only by your user account.
+- The app refuses requests from other websites, non-JSON request bodies and unknown host names (DNS rebinding). Pages carry a strict Content-Security-Policy and can't be embedded.
 
 ## Accessibility
 
-Built to WCAG 2.2 AA:
+The app targets WCAG 2.2 AA. Everything works by keyboard with visible focus. Every control has a tooltip that also shows on focus. Labels, live announcements and dialog focus follow standard practice. Both themes meet AA contrast, and `prefers-reduced-motion` turns off the animations.
 
-- Fully keyboard operable with visible focus, including cards, the star rating, the background dial and every dialog.
-- Accessible tooltips on every control: they appear on hover and keyboard focus, stay while hovered and close with <kbd>Esc</kbd>.
-- Labelled controls, linked form labels, live notifications, and dialogs that manage focus.
-- AA contrast in both themes; `prefers-reduced-motion` turns off flips, deals and the background animation.
-
-Found something that doesn't work with your assistive technology? Please open an issue.
+If something doesn't work with your assistive technology, please open an issue.
 
 ## API
 
-The app is a small JSON API on `http://localhost:9876/api`.
+JSON on `http://localhost:9876/api`:
 
-| Method | Path | Description |
+| Method | Path | Does |
 |---|---|---|
-| `GET` | `/api/models` | All cards |
-| `POST` | `/api/models` | Add a card |
-| `GET` · `PUT` · `DELETE` | `/api/models/:id` | Get, update or delete a card (deleted imports stay hidden from Import) |
-| `POST` | `/api/models/restore` | Re-create a deleted card exactly (used by undo) |
-| `POST` | `/api/seed` | Import from every source; `?restore=1` also brings back deleted imports |
-| `GET` · `POST` | `/api/sources` | List saved servers (keys never returned) · add one |
+| `GET` · `POST` | `/api/models` | List cards · add one |
+| `GET` · `PUT` · `DELETE` | `/api/models/:id` | Get, update or delete a card |
+| `POST` | `/api/models/restore` | Re-create a deleted card (undo) |
+| `POST` | `/api/seed` | Import. `?restore=1` brings back deleted imports |
+| `GET` · `POST` | `/api/sources` | List saved servers, without keys · add one |
 | `PUT` · `DELETE` | `/api/sources/:id` | Update or remove a saved server |
-| `POST` | `/api/sources/test` | Probe an address: type, model count, needs a key |
-| `POST` | `/api/sources/scan` | Scan the local network for model servers |
-| `GET` | `/api/stats` | Kept, dropped and unreviewed counts |
-| `GET` | `/api/version` | App name and version |
+| `POST` | `/api/sources/test` | Probe an address |
+| `POST` | `/api/sources/scan` | Scan the local network |
+| `GET` | `/api/stats` · `/api/version` | Counts · app version |
+| `GET` | `/api/history` | Every card's battle record, oldest first. `?model=:id` for one card |
+| `POST` | `/api/show` · `/api/open` | From this computer: open another window · open a link in your normal browser (app window only) |
+| `POST` · `GET` | `/api/login` · `/api/network` | Sign in with the access key · how the app is reachable (the key only on this machine) |
+| `GET` | `/api/events` | One open connection per page. Carries this run's id, so pages reload into a new run |
 
 ## Development
 
 ```bash
-go run .              # run from source at http://localhost:9876
-go test ./...         # unit tests
-make build            # local binary
-make release          # all six platforms into dist/ (archives + SHA256SUMS)
-make icons            # redo the app icons after editing static/icon.svg (needs Inkscape + Pillow)
+go run .                            # run from source
+go test ./...                       # unit tests
+make release VERSION=v1.0.0-rc1     # all six archives into dist/
+make smoke VERSION=v1.0.0-rc1       # run this machine's archive end to end
+python3 scripts/check-arch.py dist  # check every archive's CPU, layout, signature and icon
+make icons                          # redo app icons from static/icon.svg (needs Inkscape, Pillow)
 ```
 
-| Path | What's there |
+| Path | Contents |
 |---|---|
-| `main.go` | Server, storage, card API, startup |
-| `seed.go` · `importers.go` · `gguf.go` | Import engine, HTTP sources, `.gguf` header parser and folder scan |
-| `sources.go` · `scan.go` | Saved servers and network scan |
-| `launcher.go` · `appmode.go` · `install.go` | Browser launch, single-instance handling, quitting when started from an icon, Linux `--install` |
-| `static/` | The interface, built into the binary: `index.html`, `bg-cards.js`, `i18n.js` + `i18n/` (translations), About and Privacy pages, fonts, badges, logo and icons (`icon.svg`, `favicon.svg`) |
-| `assets/` | App icons for each system (`icons/`, made by `icons/generate.py`) and the macOS `Info.plist` |
-| `docs/screenshots/` | Images used in this README |
-| `.github/workflows/release.yml` | Checks on every platform, then the release |
-| `scripts/` | `smoke.sh` (run a release archive end to end), `check-arch.py` (archive checks), `winres.py` (Windows icon and version details) |
-| `DATA-SAFETY.md` | Rules for changing storage paths without losing anyone's deck |
+| `main.go` | Server, storage, card API |
+| `seed.go`, `importers.go`, `gguf.go` | Import |
+| `sources.go`, `scan.go` | Saved servers, network scan |
+| `window.go`, `browsers.go` | The app window: default-browser detection, Chromium and Firefox-family launch |
+| `launcher.go`, `appmode.go`, `install.go` | Browser launch, single instance, auto-quit, Linux install |
+| `static/` | The interface, built into the binary |
+| `assets/` | App icons and the macOS `Info.plist` |
+| `scripts/` | Smoke test, archive checks, Windows resources |
+| `static/agents.json` | Where each coding tool keeps its model settings, with sources and the date checked |
+| `scripts/browser-sources.json` | The browser flags and prefs the app window relies on, with their upstream sources |
+| `DATA-SAFETY.md` | Rules for changing storage without losing anyone's deck |
 
-### Testing a build
+Coding tools and browsers change. A monthly workflow (`.github/workflows/agent-docs.yml`) runs `scripts/check-agent-docs.py` and opens an issue listing anything that changed:
 
-```bash
-make release VERSION=v1.0.0-rc1     # build all six archives
-make smoke VERSION=v1.0.0-rc1       # run this machine's archive through the smoke test
-python3 scripts/check-arch.py dist  # OS, CPU, executable bit, Mac .app contents, Windows icon
-```
+- **Coding tools:** each docs page in `static/agents.json`, compared as a whole.
+- **Browsers:** each flag and pref the app window uses (Chromium switches, Firefox command-line options and prefs, Zen's compact-mode prefs), listed in `scripts/browser-sources.json`. Only the lines that define them are compared, so unrelated upstream edits don't raise an alarm. A line that disappears is reported as missing.
 
-`scripts/smoke.sh <archive>` unpacks a release archive the way a user would, then checks the program runs (`--version`), starts the server, serves the page, fonts and translations, sends its security headers, adds a card through the API, refuses a cross-site write, and runs an import.
+Re-check what's listed and update `static/agents.json` or `window.go`/`browsers.go`. Then run `scripts/check-agent-docs.py --update` and commit, so the fix ships in the next release. `--add-new` records only entries that haven't been saved yet.
 
-### Releasing
+To release, push a tag such as `v1.0.0`. A tag with a hyphen, such as `v1.1.0-rc1`, becomes a pre-release. CI runs vet, tests and `govulncheck`, checks every archive, and smoke-tests the real archive on Linux x86-64 and ARM64, macOS Apple silicon and Intel, and Windows. It publishes only if everything passes. **Actions → Release → Run workflow** runs the same checks without publishing.
 
-Push a version tag. Nothing is published unless every check passes:
+## Support
 
-| Check | Where |
-|---|---|
-| `go vet`, unit tests, `govulncheck` (known vulnerabilities) | Linux |
-| Every archive: right OS and CPU, executable bit kept, Windows icon and version details | Linux |
-| Mac archives built here so `LLM Deckbuilder.app` is signed as a whole; signature verified | macOS |
-| Windows reads the `.exe`'s version details and icon | Windows |
-| Smoke test of the real archive | Linux x86-64 · Linux ARM64 (emulated) · macOS Apple silicon · macOS Intel (Rosetta 2) · Windows x86-64 |
+LLM Deckbuilder is free and open source, and it stays that way. If it keeps your homelab tidy or just makes trying models more fun, you can buy me a coffee on Ko-fi. It helps keep the app maintained, translated and up to date with new runtimes and coding tools.
 
-```bash
-git tag v1.0.0 && git push origin v1.0.0     # a hyphenated tag (v1.1.0-rc1) is marked as a pre-release
-```
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z8P22B24DK)
 
-The same checks run on pull requests and from **Actions → Release → Run workflow** (leave the tag empty to test without publishing).
+Bug reports, translations and ideas help just as much. Open an issue or a pull request.
 
 ## License
 
-LLM Deckbuilder is free software, released under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`).
+[GPL-3.0-only](LICENSE). You can use, study, change and share it. If you distribute it or a modified version, include the source and keep it under GPLv3.
 
-| You can | If you distribute it or a modified version, you must |
-|---|---|
-| Use it for any purpose | Keep the copyright and license notices |
-| Study and change the code | Provide the source code |
-| Share copies | License your changes under GPLv3 too |
+**No warranty, no liability.** LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.
 
-It comes with no warranty. The Harbinger Industries name and logo aren't covered by the license. The bundled Inter and Orbitron fonts are licensed separately under the SIL Open Font License 1.1 (`static/fonts/`).
+The Harbinger Industries name and logo aren't covered by the license. The bundled Inter and Orbitron fonts use the SIL Open Font License 1.1.
+
+The coding-tool logos in `static/tool-icons` are their owners' trademarks. They're shown only to identify each tool in the cleanup dialog. Each comes from the tool's own repository or site, Simple Icons (CC0) or LobeHub Icons (MIT), and `static/agents.json` records the source of each one as `icon_source`.
+
+The maker logos in `static/makers` come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) and are used under the MIT License (`static/makers/LICENSE.txt`). They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them.
+
+The sound effects in `static/sounds` come from [Pixabay](https://pixabay.com) and are used under the [Pixabay Content License](https://pixabay.com/service/license-summary/): free to use in apps like this one, with no attribution required. They're credited anyway, and they aren't covered by the GPL. The About page credits them in the app too:
+
+| Sound | Plays when | By |
+|---|---|---|
+| [Sample confirm success 04](https://pixabay.com/sound-effects/film-special-effects-sample-confirm-success04-kofi-by-miraclei-360152/) | You keep a model | [MiraclEI](https://pixabay.com/users/miraclei-45186201/) |
+| [Sample error fail 03](https://pixabay.com/sound-effects/film-special-effects-sample-error-fail03-kofi-by-miraclei-360130/) | You drop a model | [MiraclEI](https://pixabay.com/users/miraclei-45186201/) |
+| [New notification 3](https://pixabay.com/sound-effects/film-special-effects-new-notification-3-398649/) | A card is added or imported | [DRAGON-STUDIO](https://pixabay.com/users/dragon-studio-38165424/) |
+| [Bamboo whoosh](https://pixabay.com/sound-effects/film-special-effects-bamboo-whoosh-429156/) | A card is deleted | [denielcz](https://pixabay.com/users/denielcz-50993549/) |
+
+Most of these sounds are by **MiraclEI**. Thank you! Find more of their work at https://pixabay.com/users/miraclei-45186201/
 
 ---
 

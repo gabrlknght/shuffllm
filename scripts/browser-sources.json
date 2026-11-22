@@ -1,0 +1,72 @@
+{
+ "about": "Browser behaviour the app window relies on (window.go, browsers.go). scripts/check-agent-docs.py fingerprints only the lines listed under 'match' (plus the line after each, for definitions split over two lines), so unrelated edits to these big files don't raise an alarm. A change or a missing line means: re-check that flag or pref, update window.go, then run scripts/check-agent-docs.py --update.",
+ "verified": "2026-11-21",
+ "sources": [
+  {
+   "name": "Chromium switches",
+   "uses": "--app, --user-data-dir, --no-first-run, --no-default-browser-check, --hide-crash-restore-bubble, --window-size, --disable-background-networking, --class",
+   "url": "https://github.com/chromium/chromium/blob/main/chrome/common/chrome_switches.h",
+   "match": ["kApp[] =", "kUserDataDir[] =", "kNoFirstRun[] =", "kNoDefaultBrowserCheck[] =", "kHideCrashRestoreBubble[] =", "kWindowSize[] =", "kDisableBackgroundNetworking[] =", "kWmClass[] ="]
+  },
+  {
+   "name": "Chromium sync switch",
+   "uses": "--disable-sync",
+   "url": "https://github.com/chromium/chromium/blob/main/components/sync/base/command_line_switches.h",
+   "match": ["kDisableSync[] ="]
+  },
+  {
+   "name": "Chromium base switches",
+   "uses": "--disable-features",
+   "url": "https://github.com/chromium/chromium/blob/main/base/base_switches.h",
+   "match": ["kDisableFeatures[] ="]
+  },
+  {
+   "name": "Firefox command line",
+   "uses": "--new-instance, --profile",
+   "url": "https://github.com/mozilla-firefox/firefox/blob/main/toolkit/xre/nsAppRunner.cpp",
+   "match": ["--profile <path>", "--new-instance     ", "CheckArg(\"new-instance\")"]
+  },
+  {
+   "name": "Firefox new window",
+   "uses": "--new-window (a second launch while the window is open)",
+   "url": "https://github.com/mozilla-firefox/firefox/blob/main/browser/components/BrowserContentHandler.sys.mjs",
+   "match": ["--new-window <url>"]
+  },
+  {
+   "name": "Firefox default prefs",
+   "uses": "user.js: browser.shell.checkDefaultBrowser, browser.aboutwelcome.enabled",
+   "url": "https://github.com/mozilla-firefox/firefox/blob/main/browser/app/profile/firefox.js",
+   "match": ["\"browser.shell.checkDefaultBrowser\"", "\"browser.aboutwelcome.enabled\""]
+  },
+  {
+   "name": "Firefox static prefs",
+   "uses": "user.js: browser.tabs.inTitlebar (system title bar, so the window keeps its close button)",
+   "url": "https://github.com/mozilla-firefox/firefox/blob/main/modules/libpref/init/StaticPrefList.yaml",
+   "match": ["name: browser.tabs.inTitlebar"]
+  },
+  {
+   "name": "Firefox userChrome switch",
+   "uses": "user.js: toolkit.legacyUserProfileCustomizations.stylesheets (lets userChrome.css hide the toolbars)",
+   "url": "https://github.com/mozilla-firefox/firefox/blob/main/modules/libpref/init/all.js",
+   "match": ["\"toolkit.legacyUserProfileCustomizations.stylesheets\""]
+  },
+  {
+   "name": "Firefox toolbar ids",
+   "uses": "userChrome.css: #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar",
+   "url": "https://github.com/mozilla-firefox/firefox/blob/main/browser/base/content/navigator-toolbox.inc.xhtml",
+   "match": ["id=\"TabsToolbar\"", "id=\"nav-bar\"", "id=\"PersonalToolbar\"", "id=\"toolbar-menubar\""]
+  },
+  {
+   "name": "Zen compact mode",
+   "uses": "user.js: zen.view.compact.* (hides Zen's sidebar and toolbar)",
+   "url": "https://github.com/zen-browser/desktop/blob/dev/prefs/zen/compact-mode.yaml",
+   "match": ["name: zen.view.compact.enable-at-startup", "name: zen.view.compact.hide-tabbar", "name: zen.view.compact.hide-toolbar", "name: zen.view.compact.show-sidebar-and-toolbar-on-hover", "name: zen.view.compact.show-background-tab-toast"]
+  },
+  {
+   "name": "Zen welcome screen",
+   "uses": "user.js: zen.welcome-screen.seen",
+   "url": "https://github.com/zen-browser/desktop/blob/dev/prefs/zen/welcome.yaml",
+   "match": ["name: zen.welcome-screen.seen"]
+  }
+ ]
+}

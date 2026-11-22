@@ -21,3 +21,9 @@ docker-compose.override.yml
 
 # Windows resources, generated per build by scripts/winres.py
 /rsrc_windows_*.syso
+
+# Python caches
+__pycache__/
+
+# Local agent notes (kept on this machine, not in the repo)
+/.pi/

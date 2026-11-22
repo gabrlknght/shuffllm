@@ -16,13 +16,14 @@ const desktopFile = `[Desktop Entry]
 Type=Application
 Name=LLM Deckbuilder
 GenericName=LLM model rating
-Comment=Rate and sort your local LLMs like trading cards
+Comment=Rate and sort your LLMs like trading cards
 Exec="%s" --app
-Icon=llm-deckbuilder
+Icon=%s
 Terminal=false
 Categories=Development;
 Keywords=LLM;AI;models;llama;ollama;
 StartupNotify=false
+StartupWMClass=llm-deckbuilder
 `
 
 func dataHome() string {
@@ -48,38 +49,8 @@ func installPaths() (bin, desktop string, icons map[string]string) {
 func installDesktop() error {
 	bin, desktop, icons := installPaths()
 
-	// Copy the program (via a temp file, so a running copy can be replaced)
-	self, err := os.Executable()
-	if err != nil {
+	if err := copySelf(bin); err != nil {
 		return err
-	}
-	if self, err = filepath.EvalSymlinks(self); err != nil {
-		return err
-	}
-	if target, _ := filepath.EvalSymlinks(bin); target != self {
-		if err := os.MkdirAll(filepath.Dir(bin), 0755); err != nil {
-			return err
-		}
-		src, err := os.Open(self)
-		if err != nil {
-			return err
-		}
-		defer src.Close()
-		tmp := bin + ".new"
-		dst, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0755)
-		if err != nil {
-			return err
-		}
-		if _, err := io.Copy(dst, src); err != nil {
-			dst.Close()
-			return err
-		}
-		if err := dst.Close(); err != nil {
-			return err
-		}
-		if err := os.Rename(tmp, bin); err != nil {
-			return err
-		}
 	}
 
 	for name, dest := range icons {
@@ -97,21 +68,22 @@ func installDesktop() error {
 	if err := os.MkdirAll(filepath.Dir(desktop), 0755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(desktop, []byte(fmt.Sprintf(desktopFile, bin)), 0644); err != nil {
+	if err := os.WriteFile(desktop, []byte(fmt.Sprintf(desktopFile, bin, icons["icon-512.png"])), 0644); err != nil {
 		return err
 	}
+	os.Remove(windowEntryPath()) // the full entry replaces the window's hidden one
 	fmt.Println("✓ Installed LLM Deckbuilder", version)
 	fmt.Println("  program:  ", bin)
 	fmt.Println("  app menu: ", desktop)
-	fmt.Println("  Find it in your app menu (it may take a moment to appear). Started from there,")
-	fmt.Println("  it quits by itself a few minutes after you close its last browser tab.")
-	fmt.Println("  To remove:  llm-deckbuilder --uninstall   (your cards are kept)")
+	fmt.Println("  It may take a moment to appear in your app menu. Started from there, it opens")
+	fmt.Println("  in its own window and quits when you close it.")
+	fmt.Println("  To remove it: llm-deckbuilder --uninstall (keeps your cards)")
 	return nil
 }
 
 func uninstallDesktop() error {
 	bin, desktop, icons := installPaths()
-	paths := []string{desktop, bin}
+	paths := []string{desktop, windowEntryPath(), flatpakEntryPath(), filepath.Join(flatpakShimDir(), "llm-deckbuilder"), flatpakShimDir(), bin}
 	for _, p := range icons {
 		paths = append(paths, p)
 	}
@@ -124,4 +96,132 @@ func uninstallDesktop() error {
 	}
 	fmt.Println("✓ LLM Deckbuilder removed from the app menu. Your cards are kept in", defaultDataDir())
 	return nil
+}
+
+// copySelf copies this program to bin (via a temp file, so a running copy
+// can be replaced). Nothing to do if bin already is this program.
+func copySelf(bin string) error {
+	self, err := selfPath()
+	if err != nil {
+		return err
+	}
+	if target, _ := filepath.EvalSymlinks(bin); target == self {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(bin), 0755); err != nil {
+		return err
+	}
+	src, err := os.Open(self)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	tmp := bin + ".new"
+	dst, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0755)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(dst, src); err != nil {
+		dst.Close()
+		return err
+	}
+	if err := dst.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, bin)
+}
+
+// The app window's own launcher entry, for when --install hasn't been run:
+// hidden from the app menu (NoDisplay), it only tells the desktop which
+// icon belongs to windows with our class, so the taskbar and Alt+Tab show
+// LLM Deckbuilder rather than the browser or a blank icon. --install
+// replaces it with the full entry; --uninstall removes both.
+const windowEntryFile = `[Desktop Entry]
+Type=Application
+Name=LLM Deckbuilder
+Comment=Rate and sort your LLMs like trading cards
+Exec="%s"
+Icon=%s
+Terminal=false
+NoDisplay=true
+Categories=Development;
+StartupWMClass=llm-deckbuilder
+`
+
+func windowEntryPath() string {
+	return filepath.Join(dataHome(), "applications", "llm-deckbuilder-window.desktop")
+}
+
+// ensureWindowEntry writes the icons and the hidden entry if the full
+// launcher entry isn't installed. Best effort: a failure only costs the icon.
+func ensureWindowEntry(flatpakBrowser bool) {
+	bin, desktop, icons := installPaths()
+	if flatpakBrowser {
+		ensureFlatpakWindowEntry(icons["icon-512.png"])
+	}
+	for name, dest := range icons {
+		if isFile(dest) {
+			continue
+		}
+		if data, err := staticFiles.ReadFile("static/" + name); err == nil && os.MkdirAll(filepath.Dir(dest), 0755) == nil {
+			os.WriteFile(dest, data, 0644)
+		}
+	}
+	if old, err := os.ReadFile(desktop); err == nil {
+		// Installed with --install. Entries from before the window had a
+		// class don't name it, so nothing would claim our windows: bring
+		// the entry up to date (same program path) and drop the hidden one.
+		want := fmt.Sprintf(desktopFile, bin, icons["icon-512.png"])
+		if string(old) != want {
+			os.WriteFile(desktop, []byte(want), 0644)
+		}
+		os.Remove(windowEntryPath())
+		return
+	}
+	self, err := selfPath()
+	if err != nil {
+		return
+	}
+	entry := fmt.Sprintf(windowEntryFile, self, icons["icon-512.png"])
+	path := windowEntryPath()
+	if old, err := os.ReadFile(path); err == nil && string(old) == entry {
+		return
+	}
+	if os.MkdirAll(filepath.Dir(path), 0755) == nil {
+		os.WriteFile(path, []byte(entry), 0644)
+	}
+}
+
+// Cinnamon matches a Flatpak app's window (Zen from Flathub, say) only
+// against entries it considers Flatpak entries, under "<class>:flatpak";
+// it decides that from the Exec program's path containing "flatpak"
+// (cinnamon-menus gmenu-desktopappinfo.c, cinnamon-window-tracker.c).
+// So for a Flatpak browser, a second hidden entry runs this program
+// through a link whose path says "flatpak". It still opens LLM
+// Deckbuilder, so pinning the window to the panel works.
+func flatpakShimDir() string { return filepath.Join(dataHome(), "llm-deckbuilder-flatpak-window") }
+func flatpakEntryPath() string {
+	return filepath.Join(dataHome(), "applications", "llm-deckbuilder-flatpak-window.desktop")
+}
+
+func ensureFlatpakWindowEntry(icon string) {
+	self, err := selfPath()
+	if err != nil {
+		return
+	}
+	link := filepath.Join(flatpakShimDir(), "llm-deckbuilder")
+	if cur, err := os.Readlink(link); err != nil || cur != self {
+		os.MkdirAll(flatpakShimDir(), 0755)
+		os.Remove(link)
+		if os.Symlink(self, link) != nil {
+			return
+		}
+	}
+	entry := fmt.Sprintf(windowEntryFile, link, icon)
+	if old, err := os.ReadFile(flatpakEntryPath()); err == nil && string(old) == entry {
+		return
+	}
+	if os.MkdirAll(filepath.Dir(flatpakEntryPath()), 0755) == nil {
+		os.WriteFile(flatpakEntryPath(), []byte(entry), 0644)
+	}
 }

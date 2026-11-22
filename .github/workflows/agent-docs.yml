@@ -1,0 +1,54 @@
+# Monthly check of the upstream sources the app depends on:
+#   - coding-tool docs behind static/agents.json (cleanup instructions)
+#   - browser flags and prefs behind the app window, listed in
+#     scripts/browser-sources.json (Chromium switches, Firefox command line
+#     and prefs, Zen compact mode)
+# If any changed, open (or update) one issue listing them. It never edits the
+# app itself: a person re-checks each one, updates static/agents.json or
+# window.go / browsers.go, then runs
+#   scripts/check-agent-docs.py --update
+# and commits it all with scripts/agent-docs.lock.json for the next release.
+name: Upstream docs and browser check
+
+on:
+  schedule:
+    - cron: "17 6 1 * *" # 06:17 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare sources with saved fingerprints
+        id: check
+        run: |
+          set +e
+          python3 scripts/check-agent-docs.py | tee report.txt
+          echo "changed=$([ ${PIPESTATUS[0]} -ne 0 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - name: Open or update the tracking issue
+        if: steps.check.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Upstream sources changed: re-check coding-tool steps or app-window flags"
+          {
+            echo "The monthly check found upstream sources that changed (or couldn't be read) since the last verification."
+            echo
+            echo '```'
+            cat report.txt
+            echo '```'
+            echo
+            echo "- **Coding tool**: re-read the page, then update that tool's steps and \`verified\` date in \`static/agents.json\`."
+            echo "- **Browser**: a flag or pref the app window uses changed or is missing. Re-check it, then update"
+            echo "  \`window.go\` / \`browsers.go\` and the \`verified\` date in \`scripts/browser-sources.json\`."
+            echo
+            echo "Then run \`scripts/check-agent-docs.py --update\` and commit, so the fix ships in the next release."
+          } > body.md
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md; fi

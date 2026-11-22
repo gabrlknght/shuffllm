@@ -8,6 +8,7 @@ package main
 // open never makes it quit early. Started any other way, nothing changes.
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -21,10 +22,36 @@ const appIdleQuit = 3 * time.Minute
 
 var lastAlive atomic.Int64 // unix nanoseconds of the latest ping; 0 = none yet
 
+// A page sends ?bye when it closes. In the app window, if no page pings
+// again soon after (a reload or a link to another page does), the window was
+// closed: quit. This matters on macOS, where closing a browser's last window
+// leaves the browser running, so openAppWindow never sees it exit.
+var byeGrace = 6 * time.Second
+
+var quitApp func() // set by main once the server is up
+
 func handleAlive(w http.ResponseWriter, r *http.Request) {
-	lastAlive.Store(time.Now().UnixNano())
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusNoContent)
+	if _, bye := r.URL.Query()["bye"]; !bye {
+		lastAlive.Store(time.Now().UnixNano())
+		return
+	}
+	// Only a POST (the page's sendBeacon) may close the window's app: the
+	// cross-site check covers POSTs, so another website can't quit it.
+	if r.Method != http.MethodPost {
+		return
+	}
+	if !windowOpen.Load() || !localRequest(r) || quitApp == nil || serving {
+		return
+	}
+	at := time.Now().UnixNano()
+	time.AfterFunc(byeGrace, func() {
+		if lastAlive.Load() < at {
+			log.Println("app window closed, quitting")
+			quitApp()
+		}
+	})
 }
 
 // inAppBundle reports whether this binary runs from inside a macOS .app.
@@ -38,9 +65,40 @@ func quitWhenIdle(cleanup func()) {
 	for range time.Tick(15 * time.Second) {
 		last := lastAlive.Load()
 		if last != 0 && time.Since(time.Unix(0, last)) > appIdleQuit {
-			log.Printf("no LLM Deckbuilder page open for %v — quitting", appIdleQuit)
+			log.Printf("no LLM Deckbuilder page open for %v, quitting", appIdleQuit)
 			cleanup()
 			os.Exit(0)
+		}
+	}
+}
+
+// handleEvents keeps one connection open per page (Server-Sent Events). It
+// sends this run's id, so a page left open across a restart notices the new
+// run and reloads. The browser reconnects by itself within 2 seconds after
+// the app stops, which is how a new run finds a tab it can reuse. An open
+// connection also counts as a page being open.
+func handleEvents(w http.ResponseWriter, r *http.Request) {
+	f, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/event-stream")
+	h.Set("Cache-Control", "no-store")
+	lastAlive.Store(time.Now().UnixNano())
+	fmt.Fprintf(w, "retry: 2000\ndata: %s\n\n", bootID)
+	f.Flush()
+	tick := time.NewTicker(25 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-tick.C:
+			lastAlive.Store(time.Now().UnixNano())
+			fmt.Fprint(w, ": still here\n\n")
+			f.Flush()
 		}
 	}
 }
