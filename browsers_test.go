@@ -88,3 +88,13 @@ func TestMacHTTPSHandler(t *testing.T) {
 		t.Errorf("mac handler = %v", m)
 	}
 }
+
+func TestSameApp(t *testing.T) {
+	chrome := "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+	if !sameApp(chrome, "/Applications/Google Chrome.app/Contents/MacOS/other") {
+		t.Error("same bundle not matched")
+	}
+	if sameApp(chrome, "/Applications/Zen.app/Contents/MacOS/zen") {
+		t.Error("different bundles matched")
+	}
+}

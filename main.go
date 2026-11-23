@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"mime"
@@ -217,6 +218,7 @@ func openDB() *sql.DB {
 	migrateSeedKeys(db)
 	backfillCaps(db)
 	migrateSources(db)
+	fixIPLabels(db)
 	migrateHistory(db)
 	// Imported cards you delete are remembered so Import doesn't bring them back.
 	db.Exec(`CREATE TABLE IF NOT EXISTS deleted_imports (key TEXT PRIMARY KEY, name TEXT, deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`)
@@ -361,8 +363,15 @@ func handleModel(db *sql.DB) http.HandlerFunc {
 				writeJSON(w, 500, map[string]string{"error": err.Error()})
 				return
 			}
-			rememberDeleted(db, name, seedKey, modelPath)
-			logHistory(db, id, name, "deleted", "")
+			// ?gone=1: removed because its model is gone from the system, so
+			// don't hide it from Import: reinstalling it brings the card back
+			detail := ""
+			if r.URL.Query().Get("gone") == "1" {
+				detail = "gone"
+			} else {
+				rememberDeleted(db, name, seedKey, modelPath)
+			}
+			logHistory(db, id, name, "deleted", detail)
 			writeJSON(w, 200, map[string]string{"status": "deleted"})
 
 		default:
@@ -505,6 +514,9 @@ func main() {
 		backgroundService()
 	}
 	appMode := (*appFlag || inAppBundle()) && !*serve
+	if appMode {
+		startAppLog()
+	}
 
 	// Local-only by default. Docker sets HOST=0.0.0.0 inside the container
 	// (compose still publishes the port on 127.0.0.1 only).
@@ -525,26 +537,39 @@ func main() {
 	}
 	url := "http://localhost:" + publicPort
 	openUI := shouldOpenBrowser(*noBrowser) && !*serve
+	// macOS opens the window only in a browser you don't browse with (see
+	// findAppBrowser); with none installed, a tab.
 	appURL, useWindow = url, !*useBrowser && os.Getenv("APP_WINDOW") != "0"
+	if useWindow && openUI && findAppBrowser() == nil {
+		useWindow = false // a tab: app mode watches its pages instead
+	}
 	serving = *serve
 
 	// Claim the port before touching the database. If it's taken by another
 	// copy of this app (e.g. launched twice), just show that one.
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, port))
 	if err != nil {
-		if running, ok := runningVersion("http://127.0.0.1:" + port); ok {
-			if running == version {
-				fmt.Printf("LLM Deckbuilder is already running at %s\n", url)
-				base := "http://127.0.0.1:" + port
-				if openUI {
-					if runningServes(base) { // the service: open a window from here, it has none
-						openWindowFor(url)
-					} else if !askRunningToShow(base) {
-						openBrowser(url)
-					}
+		base := "http://127.0.0.1:" + port
+		running, ok := runningVersion(base)
+		if ok && running == version {
+			fmt.Printf("LLM Deckbuilder is already running at %s\n", url)
+			if openUI {
+				if runningServes(base) { // the service: open a window from here, it has none
+					openWindowFor(url)
+				} else if !askRunningToShow(base) {
+					openBrowser(url)
 				}
-				return
 			}
+			return
+		}
+		// Started from its icon after an upgrade: the old copy has no
+		// terminal to quit from, and this one's warning would go unseen. Ask
+		// it to step aside, then start in its place (its open tab reloads
+		// into this version).
+		if ok && appMode && takeOver(base, port, running) {
+			ln, err = net.Listen("tcp", net.JoinHostPort(host, port))
+		}
+		if err != nil && ok {
 			// Don't silently show the other version (e.g. right after an upgrade).
 			who := "LLM Deckbuilder " + running
 			if running == "an older version" {
@@ -554,12 +579,14 @@ func main() {
 			if n, err := strconv.Atoi(port); err == nil {
 				next = strconv.Itoa(n + 1)
 			}
-			fmt.Fprintf(os.Stderr, "⚠  %s is already running on port %s, so this copy (%s) didn't start.\n", who, port, version)
+			log.Printf("⚠  %s is already running on port %s, so this copy (%s) didn't start.", who, port, version)
 			fmt.Fprintf(os.Stderr, "   Quit it (Ctrl+C in its terminal, or pkill -f llm-deckbuilder) and try again,\n")
 			fmt.Fprintf(os.Stderr, "   or run both at once:  PORT=%s %s\n", next, os.Args[0])
 			os.Exit(1)
 		}
-		log.Fatalf("can't listen on %s:%s (%v). Is something else using it? Try PORT=9877", host, port, err)
+		if err != nil {
+			log.Fatalf("can't listen on %s:%s (%v). Is something else using it? Try PORT=9877", host, port, err)
+		}
 	}
 
 	db := openDB()
@@ -604,7 +631,7 @@ func main() {
 	go func() { // Ctrl+C or a shutdown: close the app window too
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
-		<-sig
+		log.Printf("quitting (%v)", <-sig)
 		quit()
 	}()
 	fmt.Printf("LLM Deckbuilder %s at %s\n", version, url)
@@ -626,6 +653,8 @@ func main() {
 		switch {
 		case useWindow && findAppBrowser() != nil:
 			fmt.Println("   Opening the app window. Close it to quit (or press Ctrl+C here).")
+		case appMode && runtime.GOOS == "darwin":
+			fmt.Println("   Opening your browser. Quits a few seconds after you close the tab.")
 		case appMode:
 			fmt.Println("   Opening your browser. Quits a few minutes after you close the last tab.")
 		default:
@@ -634,6 +663,9 @@ func main() {
 	}
 	if appMode {
 		go quitWhenIdle(func() { closeAppWindow(); db.Close() })
+		if runtime.GOOS == "darwin" {
+			go watchWindowPages(10 * time.Second) // the window or, by default on macOS, the tab
+		}
 	}
 	log.Fatal(http.Serve(ln, secure(http.DefaultServeMux)))
 }
@@ -652,19 +684,58 @@ func handleMiddleware(db *sql.DB) http.Handler {
 			handleRestore(db, w, r)
 		} else if strings.HasPrefix(path, "/api/models/") {
 			handleModel(db)(w, r)
+		} else if path == "/api/missing" && r.Method == "GET" {
+			// Read-only: cards whose models are gone, and models with no card yet
+			ch := checkChanges(db)
+			writeJSON(w, 200, map[string]any{"missing": ch.Missing, "new": ch.New})
+		} else if path == "/api/seed/restore" && r.Method == "POST" {
+			// Bring back chosen cards you deleted earlier: forget those
+			// deletions, then import again
+			var req struct {
+				Keys []string `json:"keys"`
+			}
+			if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+				writeJSON(w, 400, map[string]string{"error": "bad request"})
+				return
+			}
+			for _, k := range req.Keys {
+				if strings.HasPrefix(k, "key:") || strings.HasPrefix(k, "path:") {
+					db.Exec(`DELETE FROM deleted_imports WHERE key=?`, k)
+				}
+			}
+			writeJSON(w, 200, importModels(db))
 		} else if path == "/api/seed" && r.Method == "POST" {
 			// ?restore=1 forgets deleted imports first, so they come back
 			if r.URL.Query().Get("restore") == "1" {
 				db.Exec("DELETE FROM deleted_imports")
+			}
+			// {"only": [keys]} adds just those models (the page's "new models" prompt)
+			var req struct {
+				Only []string `json:"only"`
+			}
+			json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
+			if req.Only != nil {
+				only := map[string]bool{}
+				for _, k := range req.Only {
+					only[k] = true
+				}
+				writeJSON(w, 200, importModelsWith(db, importOpts{only: only}))
+				return
 			}
 			writeJSON(w, 200, importModels(db))
 		} else if path == "/api/sources" || strings.HasPrefix(path, "/api/sources/") {
 			handleSources(db)(w, r)
 		} else if path == "/api/version" {
 			// window: this page is in the app window, so outside links go through /api/open
-			writeJSON(w, 200, map[string]interface{}{"app": "llm-deckbuilder", "version": version, "window": windowOpen.Load() && localRequest(r), "boot": bootID})
+			v := map[string]interface{}{"app": "llm-deckbuilder", "version": version, "window": windowOpen.Load() && localRequest(r), "boot": bootID, "os": runtime.GOOS}
+			if localRequest(r) { // this computer's own names, so the cleanup prompt can tell "here" from another machine
+				v["self"] = selfAddrs()
+			}
+			writeJSON(w, 200, v)
 		} else if path == "/api/open" {
 			handleOpen(w, r)
+		} else if path == "/api/quit" {
+			handleQuit(w, r)
 		} else if path == "/api/show" {
 			handleShow(w, r)
 		} else if path == "/api/stats" {

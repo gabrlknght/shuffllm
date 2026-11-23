@@ -166,6 +166,26 @@ func (ggufSource) List(ctx context.Context) ([]Candidate, error) {
 	return out, ctx.Err()
 }
 
+// sharesWord: do two names have a word of 3+ letters in common (case-insensitive)?
+func sharesWord(a, b string) bool {
+	words := func(s string) map[string]bool {
+		out := map[string]bool{}
+		for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !(r >= 'a' && r <= 'z') }) {
+			if len(w) >= 3 {
+				out[w] = true
+			}
+		}
+		return out
+	}
+	bw := words(b)
+	for w := range words(a) {
+		if bw[w] {
+			return true
+		}
+	}
+	return false
+}
+
 func ggufCandidate(path string, root scanRoot) (Candidate, bool) {
 	base := filepath.Base(path)
 	lower := strings.ToLower(base)
@@ -185,16 +205,21 @@ func ggufCandidate(path string, root scanRoot) (Candidate, bool) {
 		return Candidate{}, false
 	}
 
+	// Filename minus shard suffix, quant and extension
+	stem := strings.TrimSuffix(shardRe.ReplaceAllString(base, ".gguf"), ".gguf")
+	if loc := quantRe.FindStringIndex(strings.ReplaceAll(stem, ".", "-")); loc != nil {
+		stem = stem[:loc[0]]
+	}
+	stem = strings.Trim(stem, "-_. ")
 	name := strings.TrimSpace(meta.Name)
 	if name == "" {
 		name = strings.TrimSpace(strings.TrimSpace(meta.Basename + " " + meta.SizeLabel))
 	}
-	if name == "" { // filename minus shard suffix, quant and extension
-		stem := strings.TrimSuffix(shardRe.ReplaceAllString(base, ".gguf"), ".gguf")
-		if loc := quantRe.FindStringIndex(strings.ReplaceAll(stem, ".", "-")); loc != nil {
-			stem = stem[:loc[0]]
-		}
-		name = strings.Trim(stem, "-_. ")
+	// Some converters leave junk in general.name ("Lmstudio Community_Nn" in
+	// NVIDIA-Nemotron-3-Nano-4B-Q4_K_M.gguf). A name that shares no word with
+	// the filename isn't this model's name, so the filename wins.
+	if name == "" || (stem != "" && !sharesWord(name, stem)) {
+		name = stem
 	}
 	quant := detectQuant(base) // filename is more specific (UD-Q4_K_XL vs Q4_K_M)
 	if quant == "" {

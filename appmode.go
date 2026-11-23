@@ -9,9 +9,12 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -46,12 +49,76 @@ func handleAlive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	at := time.Now().UnixNano()
+	log.Printf("app window: page closed; quitting in %v unless a page comes back", byeGrace)
 	time.AfterFunc(byeGrace, func() {
 		if lastAlive.Load() < at {
 			log.Println("app window closed, quitting")
 			quitApp()
+		} else {
+			log.Println("app window: a page came back (reload), staying")
 		}
 	})
+}
+
+// appLogPath: started from an icon there's no terminal to show the log, so
+// it goes to a file (macOS: Console.app lists it under Log Reports).
+func appLogPath() string {
+	if home, err := os.UserHomeDir(); err == nil && runtime.GOOS == "darwin" {
+		return filepath.Join(home, "Library", "Logs", "llm-deckbuilder-app.log")
+	}
+	return filepath.Join(ensureDataDir(), "app.log")
+}
+
+// startAppLog sends the log to appLogPath as well as stderr, starting the
+// file afresh once it passes 1 MB.
+func startAppLog() {
+	p := appLogPath()
+	os.MkdirAll(filepath.Dir(p), 0700)
+	flags := os.O_CREATE | os.O_APPEND | os.O_WRONLY
+	if fi, err := os.Stat(p); err == nil && fi.Size() > 1<<20 {
+		flags |= os.O_TRUNC
+	}
+	f, err := os.OpenFile(p, flags, 0600)
+	if err != nil {
+		return
+	}
+	log.SetOutput(io.MultiWriter(os.Stderr, f))
+	log.Printf("── LLM Deckbuilder %s starting (%s/%s, pid %d)", version, runtime.GOOS, runtime.GOARCH, os.Getpid())
+}
+
+// watchWindowPages quits once no page has been open for a while (macOS).
+// In the app window: closing a browser's last window leaves the browser
+// running, and the page's "bye" may never arrive. In a tab (the macOS
+// default): the app has no Dock icon, and opening it again while it runs
+// does nothing, so it shouldn't linger after the tab closes. The page's
+// event stream is a sturdy sign: it drops whenever the page goes, however
+// that happens. A reload reconnects within a second or two, well inside the
+// grace period.
+func watchWindowPages(grace time.Duration) {
+	seen := false
+	var emptySince time.Time
+	for range time.Tick(time.Second) {
+		if serving || quitApp == nil || (useWindow && !windowOpen.Load()) {
+			continue
+		}
+		if localPages.Load() > 0 {
+			seen, emptySince = true, time.Time{}
+			continue
+		}
+		if !seen {
+			continue // the window hasn't shown the page yet
+		}
+		if emptySince.IsZero() {
+			emptySince = time.Now()
+			log.Printf("no page open; quitting in %v unless one comes back", grace)
+			continue
+		}
+		if time.Since(emptySince) >= grace {
+			log.Println("still no page open, quitting")
+			quitApp()
+			return
+		}
+	}
 }
 
 // inAppBundle reports whether this binary runs from inside a macOS .app.
@@ -77,6 +144,10 @@ func quitWhenIdle(cleanup func()) {
 // run and reloads. The browser reconnects by itself within 2 seconds after
 // the app stops, which is how a new run finds a tab it can reuse. An open
 // connection also counts as a page being open.
+// localPages counts pages open on this computer right now (each holds an
+// event stream), so the app knows whether its window is showing.
+var localPages atomic.Int32
+
 func handleEvents(w http.ResponseWriter, r *http.Request) {
 	f, ok := w.(http.Flusher)
 	if !ok {
@@ -86,6 +157,10 @@ func handleEvents(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "text/event-stream")
 	h.Set("Cache-Control", "no-store")
+	if localRequest(r) { // pages open on this computer, e.g. the app window
+		localPages.Add(1)
+		defer localPages.Add(-1)
+	}
 	lastAlive.Store(time.Now().UnixNano())
 	fmt.Fprintf(w, "retry: 2000\ndata: %s\n\n", bootID)
 	f.Flush()

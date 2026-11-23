@@ -3,7 +3,7 @@
  "brand.tagline": "Wischen, bewerten und die besten lokalen Modelle behalten.",
  "dial.label": "Kartenraster im Hintergrund",
  "act.instructions": "Anleitung",
- "act.importTip": "Fügt Modelle aus Ollama, LM Studio, llama.cpp und deinen gespeicherten Servern hinzu. Umschalt+Klick holt auch gelöschte Karten zurück.",
+ "act.importTip": "Fügt Modelle aus Ollama, LM Studio, llama.cpp und deinen gespeicherten Servern hinzu. Findet es Modelle, deren Karten du gelöscht hast, fragt es, ob sie zurückkommen sollen.",
  "act.import": "Importieren",
  "act.sourcesTip": "Modellserver auf anderen Rechnern",
  "act.sources": "Quellen",
@@ -197,11 +197,53 @@
   "other": "{n} Modelle importiert"
  },
  "import.none": "Keine neuen Modelle",
- "import.hidden": {
-  "one": "{n} gelöschte Karte bleibt ausgeblendet (Umschalt+Klick auf Importieren zum Wiederherstellen)",
-  "other": "{n} gelöschte Karten bleiben ausgeblendet (Umschalt+Klick auf Importieren zum Wiederherstellen)"
- },
  "import.error": "Import fehlgeschlagen: {error}",
+ "gone.title": "Modelle nicht mehr auf deinem System",
+ "gone.intro": {
+  "one": "Das Modell von {n} Karte ist nicht mehr auf deinem System. Karte aus dem Deck entfernen?",
+  "other": "Die Modelle von {n} Karten sind nicht mehr auf deinem System. Karten aus dem Deck entfernen?"
+ },
+ "gone.note": "Nur angehakte Karten werden entfernt. Installierst du ein Modell später wieder, holt Importieren seine Karte zurück.",
+ "gone.keep": "Karten behalten",
+ "gone.remove": {
+  "one": "{n} Karte entfernen",
+  "other": "{n} Karten entfernen"
+ },
+ "gone.removed": {
+  "one": "{n} Karte entfernt. Strg+Z zum Rückgängigmachen",
+  "other": "{n} Karten entfernt. Strg+Z zum Rückgängigmachen"
+ },
+ "back.title": "Früher gelöschte Karten",
+ "back.intro": {
+  "one": "Importieren hat {n} Modell gefunden, dessen Karte du gelöscht hast. Wieder ins Deck aufnehmen?",
+  "other": "Importieren hat {n} Modelle gefunden, deren Karten du gelöscht hast. Wieder ins Deck aufnehmen?"
+ },
+ "back.note": "Sie kommen als neue Karten zurück. Mit „Nicht jetzt“ wirst du zu diesen nicht mehr gefragt.",
+ "back.keep": "Nicht jetzt",
+ "back.add": {
+  "one": "{n} Karte zurückholen",
+  "other": "{n} Karten zurückholen"
+ },
+ "back.added": {
+  "one": "{n} Karte zurückgeholt",
+  "other": "{n} Karten zurückgeholt"
+ },
+ "new.title": "Neue Modelle gefunden",
+ "new.intro": {
+  "one": "{n} Modell auf deinem System hat noch keine Karte. Ins Deck aufnehmen?",
+  "other": "{n} Modelle auf deinem System haben noch keine Karten. Ins Deck aufnehmen?"
+ },
+ "new.note": "Mit „Nicht jetzt“ wirst du zu diesen nicht mehr gefragt. Importieren fügt sie jederzeit hinzu.",
+ "new.keep": "Nicht jetzt",
+ "new.add": {
+  "one": "{n} Karte hinzufügen",
+  "other": "{n} Karten hinzufügen"
+ },
+ "new.added": {
+  "one": "{n} neue Karte hinzugefügt",
+  "other": "{n} neue Karten hinzugefügt"
+ },
+ "deck.reshuffled": "Deck mit deinen Änderungen neu gemischt",
  "instr.tip": {
   "one": "Einen Prompt schreiben, der einem KI-Assistenten erklärt, wie das {n} aussortierte Modell entfernt wird",
   "other": "Einen Prompt schreiben, der einem KI-Assistenten erklärt, wie die {n} aussortierten Modelle entfernt werden"
@@ -236,15 +278,15 @@
   "other": "Du hast {n} Modelle bewertet: {kept} behalten, {dropped} aussortiert. ✦ Anleitung kann einen Prompt schreiben, mit dem dein KI-Assistent die aussortierten Modelle entfernt."
  },
  "about.pageTitle": "Über · LLM Deckbuilder",
- "about.why1": "Jede Woche erscheinen neue Benchmarks, und Modelle tauschen die Plätze um Zehntelpunkte. Keiner sagt dir, welche Modelle zu deiner Arbeit auf deiner Hardware passen.",
+ "about.why1": "Jede Woche erscheinen neue Benchmarks, und Modelle tauschen die Plätze um Zehntelpunkte. Die Diagramme stecken voller Daten, aber mir fiel es schwer, ihnen zu folgen, und sie waren mir etwas zu viel. Auf der Ankündigungsseite eines neuen Modells konnte ich nicht erkennen, wie gut es auf meiner eigenen Hardware laufen würde.",
  "about.audit": "Wenn du fertig bist, schreibt <strong>✦ Anleitung</strong> einen Prompt für deinen KI-Assistenten. Er nennt die Schritte zum Entfernen jedes aussortierten Modells, schützt die behaltenen und weist den Assistenten an, vor jeder Änderung zu prüfen. Am Ende hast du ein aufgeräumtes System statt einer Festplatte voller ungenutzter Modelle.",
  "about.what1": "Ein kleines Programm, das einen privaten Webserver auf deinem Rechner startet und die App in einem eigenen Fenster öffnet. Dafür nutzt es deinen Standardbrowser (Chrome, Edge, Brave, Firefox, Zen und andere) mit einem eigenen Profil, oder öffnet einen Tab, wenn dein Browser kein Fenster erzeugen kann. Es lauscht nur auf <code>127.0.0.1</code>, Port 9876, andere Geräte kommen also nicht heran. Alles, was es braucht, Schriften inklusive, ist eingebaut.",
  "about.title": "Über",
  "about.lede": "LLM Deckbuilder macht aus den Sprachmodellen auf deinem Rechner einen Kartenstapel zum Wischen, Bewerten und Sortieren.",
  "about.summary": "Es läuft auf deinem Computer und speichert deinen Stapel dort in einer Datei. Keine Konten, kein Tracking, keine Analysen. Deine Modelle, Notizen, Bewertungen und Schlüssel gehen nie an Harbinger Industries oder sonst jemanden.",
- "about.whyTitle": "Warum es diese App gibt",
- "about.why2": "<strong>LLM Deckbuilder geht einen einfacheren, praktischen Weg. Es macht aus deinen vorhandenen Modellen einen Kartenstapel, und du beurteilst sie, indem du sie benutzt. Behalte die, die sich ihren Platz verdienen, sortiere den Rest aus und notiere, warum.</strong>",
- "about.why3": "Es ist kein Benchmark. Es ist ein schneller, unterhaltsamer Weg, die Modelle zu finden, die dir gefallen und die auf deinem Rechner gut laufen.",
+ "about.whyTitle": "Warum ich sie gebaut habe",
+ "about.why2": "Also habe ich einfach Modelle installiert und ausprobiert. Manche waren gut. Viele nicht. Mit der Zeit hatte ich zu viele installiert und verlor den Überblick, welche ich weiter nutzen wollte. Deshalb habe ich LLM Deckbuilder gebaut, mein eigenes Bewertungstool, um mein lokales Setup zu prüfen und es mit der Zeit in Form zu halten.",
+ "about.why3": "LLM Deckbuilder setzt auf die Praxis. Deine eigene Erfahrung und dein eigenes Urteil entscheiden, was bleibt. Wenn du dein Deck sortiert hast, macht die Schaltfläche ✦ Anleitung aus deinem Behalten und Verwerfen Aufräumschritte für jede Laufzeit, jeden Ordner und jedes Coding-Tool, in dem ein Modell steckt. Führ sie auf deinem eigenen Setup aus, und dein KI-Labor bleibt schlank, während deine Sammlung wächst.",
  "about.auditTitle": "Danach aufräumen",
  "about.whatTitle": "Was es ist",
  "about.what2": "<a href=\"privacy.html\">Datenschutz &amp; Bedingungen</a> zeigt genau, was es liest, speichert und nie sendet.",
@@ -265,8 +307,28 @@
  "act.random": "Zufällige Karte",
  "deck.randomTip": "Eine zufällige Karte zeigen (R)",
  "card.editTip": "Bearbeiten (oder Karte doppelklicken)",
+ "card.holdDelete": "Gedrückt halten, um diese Karte zu löschen",
+ "grid.select": "Auswählen",
+ "grid.selectTip": "Karten auswählen, um mehrere auf einmal zu löschen (oder Strg/⌘+Klick auf eine Karte)",
+ "grid.selected": {
+  "one": "{n} ausgewählt",
+  "other": "{n} ausgewählt"
+ },
+ "grid.selectAll": "Alle auswählen",
+ "grid.cancel": "Abbrechen",
+ "grid.delete": {
+  "one": "{n} Karte löschen",
+  "other": "{n} Karten löschen"
+ },
+ "grid.deleted": {
+  "one": "🗑 {n} Karte gelöscht. Strg+Z macht es rückgängig",
+  "other": "🗑 {n} Karten gelöscht. Strg+Z holt alle zurück"
+ },
  "instr.tools": "Auch diese Coding-Tools bereinigen",
  "instr.toolsNote": "Herdr startet diese Agenten, hat aber keine eigenen Modelleinstellungen. Wähle die Agenten aus, die du darin nutzt.",
+ "instr.machine": "Welcher Computer aufgeräumt wird",
+ "instr.thisComputer": "Dieser Computer",
+ "instr.machineNote": "Jeder Prompt gilt für einen Computer. Führe ihn dort aus und wähle dann den nächsten.",
  "instr.discontinued": "eingestellt",
  "instr.lines": {
   "one": "{n} Zeile",
@@ -324,6 +386,7 @@
  "share.imgSub": "Von Hand bewertet auf meiner eigenen Hardware · {date}",
  "share.madeWith": "Erstellt mit LLM Deckbuilder",
  "share.rankLine": "{status} · Platz {place} von {n} · {score} Punkte",
+ "share.pts": "Pkt.",
  "share.trimmed": "{shown} von {n} sichtbar. Versuche die Größe Handy oder weniger Zeilen.",
  "share.empty": "Füge zuerst ein paar Modelle hinzu.",
  "share.saved": "In deinen Downloads gespeichert",
@@ -334,7 +397,6 @@
  "share.postCopied": "Bild kopiert. Füge es in deinen {site}-Post ein.",
  "share.postSave": "Speichere das Bild und hänge es an deinen {site}-Post an.",
  "footer.gpl": "GNU General Public License v3",
- "about.why4": "<strong>Außerdem hält sie dein Setup aufgeräumt.</strong> Modelle sammeln sich an: eines zum Ausprobieren in Ollama geladen, ein GGUF für llama.cpp, eine Kopie in LM Studio, jedes an ein oder zwei Coding-Tools angebunden. Dein eigenes Urteil zeigt am besten, was den Speicherplatz verdient. Jedes Behalten und Verwerfen fließt in die Aufräumanleitung, die jede Laufzeit, jeden Ordner und jedes Coding-Tool abdeckt, in dem ein Modell steckt. So bleibt dein Homelab schlank, während deine Sammlung wächst, und die Entscheidung bleibt deine.",
  "about.shareTitle": "Dein Deck teilen",
  "about.share": "<strong>⤴ Teilen</strong> macht aus deiner Bestenliste, einem selbst gewählten Deck oder einer einzelnen Karte ein Bild im Format Handy, Quadrat oder Desktop, oder eine Liste als einfacher Text oder Markdown. Es wird auf deinem Computer gezeichnet. Das Branding ist optional und lässt sich verkleinern oder abschalten. Notizen erscheinen nur, wenn du sie hinzufügst.",
  "tour.button": "Kurze Tour",
@@ -388,17 +450,17 @@
  "help.flowT": "Der Ablauf",
  "help.flow": "Arbeite oben von links nach rechts. <strong>⚙ Quellen</strong> fügt Modellserver auf anderen Rechnern hinzu, <strong>⟳ Importieren</strong> holt deine Modelle, dann bewertest du sie. <strong>✦ Anleitung</strong> räumt Verworfenes auf und <strong>⤴ Teilen</strong> zeigt, was du behalten hast. <strong>＋ Modell hinzufügen</strong> legt eins von Hand an.",
  "help.reviewT": "Bewerten",
- "help.review": "<strong>Deck</strong>: Wisch die oberste Karte nach rechts zum Behalten, nach links zum Verwerfen, oder nutze ✓ und ✕. 🎲 holt eine zufällige Karte. <strong>Flow</strong> blättert durchs ganze Deck, <strong>Raster</strong> zeigt alle Karten und <strong>🏆 Bestenliste</strong> reiht deine besten und schlechtesten (50 Punkte fürs Behalten, plus 10 pro Stern). Filtere nach Behalten, Verworfen oder Ungesehen und suche nach Namen, Quantisierung, Notizen und Fähigkeiten.",
+ "help.review": "<strong>Deck</strong>: Wisch die oberste Karte nach rechts zum Behalten, nach links zum Verwerfen, oder nutze ✓ und ✕. 🎲 holt eine zufällige Karte. <strong>Flow</strong> blättert durchs ganze Deck, <strong>Raster</strong> zeigt alle Karten und <strong>🏆 Bestenliste</strong> reiht deine besten und schlechtesten (50 Punkte fürs Behalten, plus 10 pro Stern). Filtere nach Behalten, Verworfen oder Ungesehen und suche nach Namen, Quantisierung, Notizen und Fähigkeiten. Im <strong>Raster</strong> löschst du eine Karte, indem du ihr ✕ gedrückt hältst. Mit ☑ Auswählen (oder Strg/⌘+Klick) wählst du mehrere aus und löschst sie zusammen. Strg+Z holt sie zurück.",
  "help.cardsT": "Karten",
  "help.cards": "Doppelklick auf eine Karte oder ihr ✎ dreht sie um. Auf der Rückseite änderst du Name, Status, Sterne, Notizen, Kategorie, Emoji und Fähigkeiten (Vision, Denken, Coding, Reasoning) oder löschst sie. ↶ und ↷ machen jede Änderung dieser Sitzung rückgängig oder wieder.",
  "help.importT": "Importieren",
- "help.import": "Importieren liest die <code>models.ini</code> von llama.cpp, <code>.gguf</code>-Dateien in den üblichen Ordnern, Ollama und LM Studio, wenn sie laufen, und deine gespeicherten Server. Modelldateien werden nie verändert oder hochgeladen. Umschalt+Klick auf Importieren holt gelöschte Karten zurück. Unter Quellen fügst du Server auf anderen Rechnern hinzu oder suchst sie im Netzwerk.",
+ "help.import": "Importieren liest die <code>models.ini</code> von llama.cpp, <code>.gguf</code>-Dateien in den üblichen Ordnern, Ollama und LM Studio, wenn sie laufen, und deine gespeicherten Server. Modelldateien werden nie verändert oder hochgeladen. Findet es Modelle, deren Karten du gelöscht hast, fragt es, ob sie zurückkommen sollen (mit „Nicht jetzt“ fragt es nicht mehr; Umschalt+Klick auf Importieren holt alle zurück). Beim Öffnen prüft die App außerdem, ob Modelle von Karten verschwunden sind, etwa nach einer Bereinigung, und bietet an, diese Karten zu entfernen; aussortierte sind schon angehakt. Ein ausgeschalteter Server zählt nie als verschwunden. Unter Quellen fügst du Server auf anderen Rechnern hinzu oder suchst sie im Netzwerk. Der Name jedes Servers steht auf seinen Karten: Benenne ihn unter Quellen um, und die Karten ziehen mit.",
  "help.instrT": "Aufräumanleitung",
- "help.instr": "Nach einer Runde schreibt ✦ Anleitung einen Prompt für deinen KI-Assistenten: wie jedes verworfene Modell samt Konfigurationseinträgen verschwindet, welche Modelle tabu sind und welche Coding-Tools zu prüfen sind. Hak die Tools an, die du nutzt; häufig gewählte bleiben vorne angeheftet. Kopier den Prompt oder speicher ihn als Markdown.",
+ "help.instr": "Nach einer Runde schreibt ✦ Anleitung einen Prompt für deinen KI-Assistenten: wie jedes verworfene Modell samt Konfigurationseinträgen verschwindet, welche Modelle tabu sind und welche Coding-Tools zu prüfen sind. Hak die Tools an, die du nutzt; häufig gewählte bleiben vorne angeheftet. Kopier den Prompt oder speicher ihn als Markdown. Liegen deine aussortierten Modelle auf mehreren Computern, wähle einen aus: Jeder Prompt gilt für einen Computer und läuft dort. Starte für jedes Aufräumen einen neuen Chat.",
  "help.shareT": "Teilen",
  "help.share": "⤴ Teilen macht ein Bild deiner Bestenliste, eines gewählten Decks oder einer Karte, im Format Handy, Quadrat oder Desktop, dunkel oder hell. Speicher es, kopier es oder poste es auf X, Bluesky, Mastodon, Reddit, Threads oder LinkedIn: Das Bild wird vorher kopiert, bereit zum Einfügen. Dieselbe Liste gibt es als Text oder Markdown. Das Branding kann groß, klein oder aus sein, Notizen erscheinen nur, wenn du sie anhakst.",
  "help.displayT": "Aussehen und Ton",
- "help.display": "Oben stellt der Drehregler ein, wie stark das Kartenraster im Hintergrund zu sehen ist; Sonne oder Mond wechselt das Design, der Lautsprecher schaltet die Töne stumm und 🌐 wechselt die Sprache. Der Regler neben den Ansichten bestimmt die Kartengröße.",
+ "help.display": "Oben stellt der Drehregler ein, wie stark das Kartenraster im Hintergrund zu sehen ist; Sonne oder Mond wechselt das Design, der Lautsprecher schaltet die Töne stumm und 🌐 wechselt die Sprache. Der Regler am Ende der Werkzeugleiste bestimmt die Kartengröße.",
  "help.networkT": "Dein Netzwerk",
  "help.network": "Mit <code>llm-deckbuilder --install-service</code> läuft sie im Hintergrund weiter und du öffnest sie von Handy oder Laptop; <code>--serve</code> startet sie im Terminal. Andere Geräte melden sich einmal mit dem Zugangsschlüssel an, den die Tour auf dem Rechner zeigt, auf dem sie läuft. Docker geht auch. Siehe <em>Run it on your network</em> in der README.",
  "help.keysT": "Tastatur",
@@ -485,5 +547,9 @@
  "help.statsT": "Statistik und Kampfbilanzen",
  "help.stats": "<strong>📊 Statistik</strong> zeigt dein Deck nach Hersteller, was du pro Woche hinzugefügt, behalten und aussortiert hast, die Karten, bei denen du dich am häufigsten umentschieden hast, und die letzte Aktivität. Jede Karte führt auf ihrer Rückseite eine <strong>Kampfbilanz</strong>: wann sie hinzugefügt, behalten, aussortiert und neu bewertet wurde. Ein Wischen, das du sofort rückgängig machst, zählt nicht. Auf der Rückseite kannst du auch den Hersteller der Karte angeben, wenn ihr Name ihn nicht verrät, und ihr Bild wählen: das Logo des Herstellers oder das Emoji.",
  "about.makersTitle": "Hersteller-Logos",
- "about.makers": "Die Hersteller-Logos stammen von <a href=\"https://github.com/lobehub/lobe-icons\" target=\"_blank\" rel=\"noopener\">LobeHub Icons</a> und werden unter der MIT-Lizenz verwendet. Sie sind Marken ihrer Inhaber und zeigen nur, wer welches Modell gemacht hat. LLM Deckbuilder ist mit keinem von ihnen verbunden und wird von keinem von ihnen unterstützt."
+ "about.makers": "Die Hersteller-Logos stammen von <a href=\"https://github.com/lobehub/lobe-icons\" target=\"_blank\" rel=\"noopener\">LobeHub Icons</a> und werden unter der MIT-Lizenz verwendet. Sie sind Marken ihrer Inhaber und zeigen nur, wer welches Modell gemacht hat. LLM Deckbuilder ist mit keinem von ihnen verbunden und wird von keinem von ihnen unterstützt.",
+ "about.builtTitle": "Wie ich sie gebaut habe",
+ "about.built": "Ich habe LLM Deckbuilder mit einer Mischung aus lokaler KI und Frontier-KI gebaut. Der erste Entwurf stammte von Qwen3.6:35b, das auf meinem eigenen Rechner lief, was gut zu einer App über lokale Modelle passt. Danach bin ich zu Claude gewechselt, dem Frontier-Modell von Anthropic, in Claude Code, um sie zu überarbeiten und zu erweitern.",
+ "about.built2": "Ich habe entschieden, was die App können soll und wie sie aussieht, klingt und sich anfühlt, und ich habe sie in jeder Phase selbst benutzt. Jeder Build lief erst auf meinen eigenen Rechnern und mit meiner eigenen Modellsammlung, bevor die nächste Änderung kam, und was nicht funktionierte oder sich nicht richtig anfühlte, ging zurück. Claude hat den größten Teil des heutigen Codes geschrieben, dazu die Tests und die Übersetzungen, und vor der Veröffentlichung haben wir eine Sicherheitsprüfung gemacht und behoben, was sie gefunden hat. Claude steht in diesen Commits als Mitautor, du kannst es also in der Historie sehen.",
+ "about.built3": "Die ganze App ist Open Source unter der GPLv3. Du kannst jede Zeile lesen und selbst urteilen. Die App selbst nutzt keine KI. Sie schickt deine Modelle, Bewertungen und Notizen nie an einen KI-Dienst. Die Aufräumanleitung ist ein Prompt, den du in deinen eigenen Assistenten kopierst, wenn du willst."
 }

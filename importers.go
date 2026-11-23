@@ -224,6 +224,13 @@ func (s ollamaSource) List(ctx context.Context) ([]Candidate, error) {
 	if err := getJSON(ctx, s.base+"/api/tags", s.apiKey, &resp); err != nil {
 		return nil, err
 	}
+	// FastFlowLM speaks Ollama's API, but its list is its whole catalogue:
+	// models it can download as well as the ones it has, with no sizes.
+	provider, note := s.provider, ""
+	if isFastFlowLM(ctx, s.base, s.apiKey) {
+		provider = "FastFlowLM" + strings.TrimPrefix(provider, "Ollama")
+		note = "listed by FastFlowLM, may not be downloaded"
+	}
 	var out []Candidate
 	for _, m := range resp.Models {
 		if isEmbedding(m.Name) || m.Details.Family == "nomic-bert" || m.Details.Family == "bert" {
@@ -231,12 +238,21 @@ func (s ollamaSource) List(ctx context.Context) ([]Candidate, error) {
 		}
 		name := strings.TrimSuffix(m.Name, ":latest")
 		out = append(out, Candidate{
-			Key: s.keyPrefix + m.Name, Name: name, Provider: s.provider,
+			Key: s.keyPrefix + m.Name, Name: name, Provider: provider,
 			Quant: m.Details.QuantizationLevel, SizeGB: bytesToGB(m.Size),
-			Notes: joinNotes(m.Details.ParameterSize, m.Details.Family),
+			Notes: joinNotes(m.Details.ParameterSize, m.Details.Family, note),
 		})
 	}
 	return out, nil
+}
+
+// isFastFlowLM: the server's OpenAI-style model list says who owns its models.
+func isFastFlowLM(ctx context.Context, base, apiKey string) bool {
+	var r openaiModels
+	if err := getJSON(ctx, base+"/v1/models", apiKey, &r); err != nil || len(r.Data) == 0 {
+		return false
+	}
+	return strings.EqualFold(r.Data[0].OwnedBy, "FastFlowLM")
 }
 
 // ── LM Studio ──

@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -45,6 +46,39 @@ func migrateSources(db *sql.DB) {
 		enabled INTEGER NOT NULL DEFAULT 1,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	)`)
+}
+
+// fixIPLabels renames servers that an older scan saved under the first part
+// of their IP address ("192" for 192.168.50.50), and the cards that show it,
+// to the whole address. Rename them under Sources to something friendlier.
+func fixIPLabels(db *sql.DB) {
+	for _, src := range loadSources(db, false) {
+		u, err := url.Parse(src.URL)
+		if err != nil {
+			continue
+		}
+		host := u.Hostname()
+		ip := net.ParseIP(host)
+		if ip == nil || ip.To4() == nil || src.Label != strings.SplitN(host, ".", 2)[0] {
+			continue
+		}
+		if _, err := db.Exec(`UPDATE sources SET label=? WHERE id=?`, host, src.ID); err == nil {
+			relabelSourceCards(db, src.URL, src.Label, host)
+		}
+	}
+}
+
+// relabelSourceCards changes "Kind @ old" to "Kind @ new" on the cards that
+// came from the server at base, so renaming a server renames its cards.
+func relabelSourceCards(db *sql.DB, base, oldLabel, newLabel string) {
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" || oldLabel == newLabel {
+		return
+	}
+	prefix, oldEnd := "remote:"+u.Host+":", " @ "+oldLabel
+	db.Exec(`UPDATE models SET provider = substr(provider, 1, length(provider) - length(?)) || ?
+		WHERE substr(seed_key, 1, length(?)) = ? AND length(provider) > length(?) AND substr(provider, -length(?)) = ?`,
+		oldEnd, " @ "+newLabel, prefix, prefix, oldEnd, oldEnd, oldEnd)
 }
 
 func loadSources(db *sql.DB, withKeys bool) []savedSource {
@@ -160,7 +194,11 @@ func probeServer(ctx context.Context, base, apiKey, kind string) probeResult {
 		}
 		err := getJSON(ctx, base+"/api/tags", apiKey, &r)
 		if err == nil && r.Models != nil {
-			return res("ollama", len(r.Models))
+			pr := res("ollama", len(r.Models))
+			if isFastFlowLM(ctx, base, apiKey) {
+				pr.KindName = "FastFlowLM" // speaks Ollama's API; saved as an Ollama server
+			}
+			return pr
 		}
 		if isAuthErr(err) || !auto {
 			return fail(orErr(err, "not an Ollama server"))
@@ -329,6 +367,8 @@ func saveSource(db *sql.DB, w http.ResponseWriter, r *http.Request, id int64) {
 	} else if _, err := db.Exec(`UPDATE sources SET label=?, kind=?, url=?, api_key=?, enabled=? WHERE id=?`, label, kind, base, key, enabled, id); err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
+	} else {
+		relabelSourceCards(db, existing.URL, existing.Label, label)
 	}
 	saved, _ := getSource(db, id)
 	saved.apiKey = ""

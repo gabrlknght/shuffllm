@@ -3,7 +3,7 @@
  "brand.tagline": "Swipe, rate and keep the best local models.",
  "dial.label": "Background card grid",
  "act.instructions": "Instructions",
- "act.importTip": "Add models from Ollama, LM Studio, llama.cpp and your saved servers. Shift+click also brings back cards you deleted.",
+ "act.importTip": "Add models from Ollama, LM Studio, llama.cpp and your saved servers. If it finds models whose cards you deleted, it asks whether to add them back.",
  "act.import": "Import",
  "act.sourcesTip": "Model servers on other machines",
  "act.sources": "Sources",
@@ -197,11 +197,53 @@
   "other": "Imported {n} models"
  },
  "import.none": "No new models",
- "import.hidden": {
-  "one": "{n} you deleted stays hidden (Shift+click Import to restore)",
-  "other": "{n} you deleted stay hidden (Shift+click Import to restore)"
- },
  "import.error": "Import failed: {error}",
+ "gone.title": "Models gone from your system",
+ "gone.intro": {
+  "one": "{n} of your cards is for a model that isn't on your system anymore. Remove it from your deck?",
+  "other": "{n} of your cards are for models that aren't on your system anymore. Remove them from your deck?"
+ },
+ "gone.note": "Only the ticked cards go. If you reinstall a model later, Import brings its card back.",
+ "gone.keep": "Keep the cards",
+ "gone.remove": {
+  "one": "Remove {n} card",
+  "other": "Remove {n} cards"
+ },
+ "gone.removed": {
+  "one": "Removed {n} card. Ctrl+Z to undo",
+  "other": "Removed {n} cards. Ctrl+Z to undo"
+ },
+ "back.title": "Cards you deleted earlier",
+ "back.intro": {
+  "one": "Import found {n} model whose card you deleted. Add it back to your deck?",
+  "other": "Import found {n} models whose cards you deleted. Add them back to your deck?"
+ },
+ "back.note": "They come back as new cards. Choose Not now and you won't be asked about these again.",
+ "back.keep": "Not now",
+ "back.add": {
+  "one": "Add {n} card back",
+  "other": "Add {n} cards back"
+ },
+ "back.added": {
+  "one": "Added {n} card back",
+  "other": "Added {n} cards back"
+ },
+ "new.title": "New models found",
+ "new.intro": {
+  "one": "{n} model on your system doesn't have a card yet. Add it to your deck?",
+  "other": "{n} models on your system don't have cards yet. Add them to your deck?"
+ },
+ "new.note": "Choose Not now and you won't be asked about these again. Import adds them any time.",
+ "new.keep": "Not now",
+ "new.add": {
+  "one": "Add {n} card",
+  "other": "Add {n} cards"
+ },
+ "new.added": {
+  "one": "Added {n} new card",
+  "other": "Added {n} new cards"
+ },
+ "deck.reshuffled": "Deck reshuffled with your changes",
  "instr.tip": {
   "one": "Write a prompt that tells an AI assistant how to remove the {n} model you dropped",
   "other": "Write a prompt that tells an AI assistant how to remove the {n} models you dropped"
@@ -236,15 +278,15 @@
   "other": "You've reviewed {n} models: {kept} kept, {dropped} dropped. ✦ Instructions can write a prompt that has your AI assistant remove the ones you dropped."
  },
  "about.pageTitle": "About · LLM Deckbuilder",
- "about.why1": "New benchmarks arrive every week, and models trade places by fractions of a point. None of them can tell you which models suit your work on your hardware.",
+ "about.why1": "New benchmarks come out every week, and models swap places by fractions of a point. The charts come packed with data, but I found them hard to follow and a bit overwhelming. I couldn't tell from a new model's announcement page how well it would run on my own hardware.",
  "about.audit": "When you're done, <strong>✦ Instructions</strong> writes a prompt for your AI assistant. It gives removal steps for each model you dropped, protects the ones you kept, and tells the assistant to check before it changes anything. You end up with a tidy setup instead of a disk full of models you never use.",
  "about.what1": "A small program that runs a private web server on your machine and opens the app in its own window. It uses your default browser (Chrome, Edge, Brave, Firefox, Zen and others) with a separate profile, or opens a tab if your browser can't make a window. It listens only on <code>127.0.0.1</code>, port 9876, so other devices can't reach it. Everything it needs, fonts included, is built in.",
  "about.title": "About",
  "about.lede": "LLM Deckbuilder turns the language models on your machine into a deck of cards you swipe, rate and sort.",
  "about.summary": "It runs on your computer and keeps your deck in a file there. There are no accounts, tracking or analytics. Your models, notes, ratings and keys never go to Harbinger Industries or anyone else.",
- "about.whyTitle": "Why this app was made",
- "about.why2": "<strong>LLM Deckbuilder takes a simpler, hands-on approach. It turns the models you already have into a deck of cards, and you judge them by using them. Keep the ones that earn a place, drop the rest, and note why.</strong>",
- "about.why3": "It isn't a benchmark. It's a quick, fun way to find the models you like and the ones your machine runs well.",
+ "about.whyTitle": "Why I made this",
+ "about.why2": "So I just installed models and tried them. Some were good. Many weren't. Over time I had too many installed and lost track of the ones I wanted to keep using. That's why I built LLM Deckbuilder, my own review tool for vetting my local setup and keeping it in shape over time.",
+ "about.why3": "LLM Deckbuilder keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.",
  "about.auditTitle": "Clean up afterwards",
  "about.whatTitle": "What it is",
  "about.what2": "<a href=\"privacy.html\">Privacy &amp; terms</a> lists exactly what it reads, stores and never sends.",
@@ -265,8 +307,28 @@
  "act.random": "Random card",
  "deck.randomTip": "Show a random card (R)",
  "card.editTip": "Edit (or double-click the card)",
+ "card.holdDelete": "Hold to delete this card",
+ "grid.select": "Select",
+ "grid.selectTip": "Pick cards to delete several at once (or Ctrl/⌘+click a card)",
+ "grid.selected": {
+  "one": "{n} selected",
+  "other": "{n} selected"
+ },
+ "grid.selectAll": "Select all",
+ "grid.cancel": "Cancel",
+ "grid.delete": {
+  "one": "Delete {n} card",
+  "other": "Delete {n} cards"
+ },
+ "grid.deleted": {
+  "one": "🗑 Deleted {n} card. Ctrl+Z to undo",
+  "other": "🗑 Deleted {n} cards. Ctrl+Z brings them all back"
+ },
  "instr.tools": "Also clean up these coding tools",
  "instr.toolsNote": "Herdr runs these agents but has no model settings of its own. Tick the agents you use in it.",
+ "instr.machine": "Which computer to clean up",
+ "instr.thisComputer": "This computer",
+ "instr.machineNote": "Each prompt covers one computer. Run it on that computer, then pick the next one.",
  "instr.discontinued": "discontinued",
  "instr.lines": {
   "one": "{n} line",
@@ -324,6 +386,7 @@
  "share.imgSub": "Rated by hand on my own hardware · {date}",
  "share.madeWith": "Made with LLM Deckbuilder",
  "share.rankLine": "{status} · #{place} of {n} · {score} points",
+ "share.pts": "pts",
  "share.trimmed": "Showing {shown} of {n}. Try the Phone size or fewer rows.",
  "share.empty": "Add some models first.",
  "share.saved": "Saved to your downloads",
@@ -334,7 +397,6 @@
  "share.postCopied": "Image copied. Paste it into your {site} post.",
  "share.postSave": "Save the image, then attach it to your {site} post.",
  "footer.gpl": "GNU General Public License v3",
- "about.why4": "<strong>It keeps your setup tidy, too.</strong> Models pile up over time: one pulled into Ollama to try, a GGUF for llama.cpp, a copy in LM Studio, each wired into a coding tool or two. Your own verdicts are the best guide to what deserves the disk space. Every keep and drop you make feeds the cleanup instructions, which cover every runtime, folder and coding tool where a model lives. Your homelab stays lean as your collection grows, and it stays your decision.",
  "about.shareTitle": "Share your deck",
  "about.share": "<strong>⤴ Share</strong> turns your leaderboard, a deck you pick, or a single card into an image sized for a phone, a square post or a desktop, or into a plain or Markdown list. It's drawn on your computer. Branding is optional and can be made small or turned off. Notes stay out unless you add them.",
  "tour.button": "Quick tour",
@@ -388,17 +450,17 @@
  "help.flowT": "The flow",
  "help.flow": "Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.",
  "help.reviewT": "Reviewing",
- "help.review": "<strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Leaderboard</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or Unseen, and search names, quants, notes and capabilities.",
+ "help.review": "<strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Leaderboard</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or Unseen, and search names, quants, notes and capabilities. In <strong>Grid</strong>, hold a card's ✕ to delete it, or use ☑ Select (or Ctrl/⌘+click) to pick several and delete them together. Ctrl+Z brings them back.",
  "help.cardsT": "Cards",
  "help.cards": "Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.",
  "help.importT": "Importing",
- "help.import": "Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. Shift+click Import to bring back cards you deleted. Under Sources you can add servers on other machines or scan your network for them.",
+ "help.import": "Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. If it finds models whose cards you deleted, it asks whether to add them back (choose Not now and it won't ask again; Shift+click Import brings them all back). When the app opens it also checks for cards whose model is gone, after a cleanup say, and offers to remove them, with the ones you dropped ticked. A server that's off never counts as gone. Under Sources you can add servers on other machines or scan your network for them. Each server's name shows on its cards: rename it under Sources and its cards follow.",
  "help.instrT": "Cleanup instructions",
- "help.instr": "After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown.",
+ "help.instr": "After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown. If your dropped models are on more than one computer, pick one: each prompt covers one computer and runs there. Start a new chat for each cleanup.",
  "help.shareT": "Sharing",
  "help.share": "⤴ Share makes an image of your leaderboard, a deck you pick or one card, sized for a phone, a square post or a desktop, in dark or light. Save it, copy it, or post it to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn: the image is copied first, ready to paste. The same list comes as text or Markdown. Branding can be large, small or off, and notes stay out unless you tick them.",
  "help.displayT": "Look and sound",
- "help.display": "In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider beside the views sets the card size.",
+ "help.display": "In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider at the end of the toolbar sets the card size.",
  "help.networkT": "Your network",
  "help.network": "Run <code>llm-deckbuilder --install-service</code> to keep it running in the background and open it from your phone or laptop, or <code>--serve</code> to run it in a terminal. Other devices sign in once with the access key, which the tour shows on the machine running the app. Docker works too. See <em>Run it on your network</em> in the README.",
  "help.keysT": "Keyboard",
@@ -485,5 +547,9 @@
  "help.statsT": "Stats and battle records",
  "help.stats": "<strong>📊 Stats</strong> shows your deck by maker, what you added, kept and dropped each week, the cards you changed your mind on most, and recent activity. Each card keeps a <strong>battle record</strong> on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count. On the back you can also set the card's maker, if its name didn't give it away, and choose its art: the maker's logo or the emoji.",
  "about.makersTitle": "Maker logos",
- "about.makers": "The maker logos come from <a href=\"https://github.com/lobehub/lobe-icons\" target=\"_blank\" rel=\"noopener\">LobeHub Icons</a> and are used under the MIT License. They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them."
+ "about.makers": "The maker logos come from <a href=\"https://github.com/lobehub/lobe-icons\" target=\"_blank\" rel=\"noopener\">LobeHub Icons</a> and are used under the MIT License. They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them.",
+ "about.builtTitle": "How I built it",
+ "about.built": "I built LLM Deckbuilder with a mix of local and frontier AI. The first draft came from Qwen3.6:35b running on my own machine, which felt right for an app about local models. From there I moved to Claude, Anthropic's frontier model, in Claude Code, to rework and extend it.",
+ "about.built2": "I decided what the app should do and how it should look, sound and feel, and I dogfooded it at every stage. Each build went onto my own machines and my own model collection before the next change, and anything that didn't work or didn't feel right went back. Claude wrote most of the code as it stands today, along with the tests and the translations, and before release we ran a security review and fixed what it found. Claude is credited as a co-author on those commits, so you can see it in the history.",
+ "about.built3": "The whole app is open source under the GPLv3, so you can read every line and judge it for yourself. The app itself doesn't use AI. It never sends your models, ratings or notes to an AI service. The cleanup instructions are a prompt you copy into your own assistant, if you want to."
 }

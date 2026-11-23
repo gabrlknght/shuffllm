@@ -11,6 +11,13 @@ package main
 // If the default browser is neither (Safari, say), an installed browser of
 // either family is used. Failing that, the app opens as a tab in the default
 // browser. LLM_DECK_BROWSER overrides all of this.
+//
+// macOS is different: the window must not come from the browser you browse
+// with. The Dock gives each app one icon, so a second copy of your own
+// browser would catch your Dock clicks and links. There the window comes
+// from an installed Chromium-family browser that isn't your default (say,
+// Chrome when you browse with Zen or Safari), and failing that the app
+// opens as a tab. APP_WINDOW=1 brings back the old rule.
 
 import (
 	"bufio"
@@ -109,6 +116,9 @@ func findAppBrowser() *appBrowser {
 			return b
 		}
 	}
+	if runtime.GOOS == "darwin" && os.Getenv("APP_WINDOW") != "1" {
+		return macWindowBrowser()
+	}
 	if b := defaultBrowser(); b != nil && b.Family != "" {
 		return b
 	}
@@ -118,6 +128,34 @@ func findAppBrowser() *appBrowser {
 		}
 	}
 	return nil
+}
+
+// macWindowBrowser: an installed Chromium-family browser other than the
+// default one (see the top of this file), or nil.
+func macWindowBrowser() *appBrowser {
+	def := defaultBrowser()
+	for _, cmd := range installedBrowsers() {
+		b := newBrowser(cmd, "")
+		if b == nil || b.Family != "chromium" {
+			continue
+		}
+		if def != nil && (sameApp(def.Cmd[0], cmd[0]) || def.Name == b.Name) {
+			continue
+		}
+		return b
+	}
+	return nil
+}
+
+// sameApp: two executable paths inside the same .app bundle.
+func sameApp(a, b string) bool {
+	app := func(p string) string {
+		if i := strings.Index(p, ".app/"); i >= 0 {
+			return strings.ToLower(p[:i+4])
+		}
+		return strings.ToLower(p)
+	}
+	return app(a) == app(b)
 }
 
 // defaultBrowser reports the person's default web browser, or nil.

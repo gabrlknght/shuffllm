@@ -22,6 +22,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -29,6 +30,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -126,6 +128,9 @@ func appWindowArgs(b *appBrowser, appURL string, again bool) []string {
 	if firstRun {
 		args = append(args, "--window-size=1360,900") // later runs keep the size you leave it at
 	}
+	if runtime.GOOS == "darwin" {
+		args = append(args, "--use-mock-keychain") // no Keychain prompt: the window stores no passwords
+	}
 	if runtime.GOOS == "linux" {
 		args = append(args, "--class="+windowClass) // matches StartupWMClass in the launcher entry
 	}
@@ -195,6 +200,13 @@ func prepareFirefoxProfile(dir string, zen, firstRun bool) error {
 // person closes it. It reports false if no window could be opened, so the
 // caller can fall back to a browser tab.
 func openAppWindow(b *appBrowser, appURL string, onClose func()) bool {
+	return openAppWindowTry(b, appURL, onClose, 1)
+}
+
+func openAppWindowTry(b *appBrowser, appURL string, onClose func(), attempt int) bool {
+	if macFirefoxFamily(b) {
+		clearStaleWindowBrowser(b)
+	}
 	cmd := appWindowCmd(b, appURL, false)
 	cmd.Stdout, cmd.Stderr = nil, nil // browsers are chatty on stderr
 	started := time.Now()
@@ -209,9 +221,21 @@ func openAppWindow(b *appBrowser, appURL string, onClose func()) bool {
 	windowOpen.Store(true)
 
 	err := cmd.Wait()
+	log.Printf("app window: %s exited after %v (%v); pages open: %d", b.Name, time.Since(started).Round(time.Second), err, localPages.Load())
 	windowMu.Lock()
 	windowCmd = nil
 	windowMu.Unlock()
+	if replacingWindow.Swap(false) {
+		return true // showApp replaced it with a fresh window: not a close
+	}
+	// On macOS a Firefox-family browser that can't get its profile (another
+	// copy holds it) shows "already open" and exits. If the page never
+	// loaded, that was a failed start, not someone closing the window.
+	pageLoaded := lastAlive.Load() > started.UnixNano()
+	if macFirefoxFamily(b) && !pageLoaded && time.Since(started) < 20*time.Second && attempt == 1 {
+		log.Printf("app window: %s exited after %v before the page loaded (%v); clearing its profile and trying again", b.Name, time.Since(started).Round(time.Second), err)
+		return openAppWindowTry(b, appURL, onClose, 2)
+	}
 	if time.Since(started) >= handoffWindow {
 		onClose()
 		return true
@@ -241,6 +265,25 @@ func showApp(starting bool) {
 			windowMu.Lock()
 			busy := windowCmd != nil
 			windowMu.Unlock()
+			if busy && runtime.GOOS == "darwin" {
+				if localPages.Load() > 0 { // the window is showing: bring it forward
+					windowMu.Lock()
+					pid := 0
+					if windowCmd != nil && windowCmd.Process != nil {
+						pid = windowCmd.Process.Pid
+					}
+					windowMu.Unlock()
+					if pid > 0 {
+						bringToFront(pid)
+					}
+					return
+				}
+				// Running with no window (macOS keeps apps open): start afresh
+				if macFirefoxFamily(b) {
+					replaceWindowBrowser()
+					busy = false
+				}
+			}
 			if busy { // a window is open: its browser opens another and this launch exits
 				cmd := appWindowCmd(b, appURL, true)
 				if cmd.Start() == nil {
@@ -303,6 +346,9 @@ func runningServes(base string) bool {
 func openWindowFor(url string) {
 	if useWindow {
 		if b := findAppBrowser(); b != nil {
+			if macFirefoxFamily(b) {
+				clearStaleWindowBrowser(b) // macOS: a running copy would only say it's already open
+			}
 			if appWindowCmd(b, url, false).Start() == nil {
 				return
 			}
@@ -317,6 +363,7 @@ func handleShow(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "local POST only"})
 		return
 	}
+	log.Printf("app window: another launch asked to show the window (pages open: %d)", localPages.Load())
 	go showApp(false)
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -338,10 +385,139 @@ func closeAppWindow() {
 	windowMu.Lock()
 	defer windowMu.Unlock()
 	if windowCmd != nil && windowCmd.Process != nil {
-		terminate(windowCmd.Process)
+		endProcess(windowCmd.Process)
 	}
 	for _, c := range extraCmds {
-		terminate(c.Process) // harmless if it already exited
+		endProcess(c.Process) // harmless if it already exited
+	}
+}
+
+// endProcess asks a browser to quit, and ends it outright if it's still
+// running 3 seconds later (a Firefox-family browser on macOS can stay
+// running with no window, holding the window profile).
+func endProcess(p *os.Process) {
+	if p == nil {
+		return
+	}
+	terminate(p)
+	if runtime.GOOS == "windows" {
+		return // terminate already ended it
+	}
+	for i := 0; i < 30; i++ {
+		if p.Signal(syscall.Signal(0)) != nil {
+			return // gone
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	p.Kill()
+}
+
+// replacingWindow is set while showApp swaps a windowless browser for a
+// fresh one, so the old one's exit doesn't count as the window closing.
+var replacingWindow atomic.Bool
+
+func replaceWindowBrowser() {
+	windowMu.Lock()
+	var p *os.Process
+	if windowCmd != nil {
+		p = windowCmd.Process
+	}
+	windowMu.Unlock()
+	if p == nil {
+		return
+	}
+	replacingWindow.Store(true)
+	endProcess(p)
+	for i := 0; i < 30; i++ { // let openAppWindow see it go
+		windowMu.Lock()
+		gone := windowCmd == nil
+		windowMu.Unlock()
+		if gone {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// macFirefoxFamily: on macOS, a Firefox-family browser can't be handed a
+// URL by a second launch on the same profile; it only says it's already
+// open. So there the app never relies on that hand-off.
+func macFirefoxFamily(b *appBrowser) bool {
+	return runtime.GOOS == "darwin" && b.Family == "firefox"
+}
+
+// windowProfilePattern matches the command line of a browser running on the
+// app window's own profile (never the person's everyday profile).
+func windowProfilePattern(b *appBrowser) string {
+	return "--profile " + regexp.QuoteMeta(windowProfileDir(b))
+}
+
+// clearStaleWindowBrowser ends a copy of the browser left running on the app
+// window's profile, e.g. with no window after an earlier run, so a new
+// window can start. Uses pgrep/pkill, which macOS and Linux have.
+func clearStaleWindowBrowser(b *appBrowser) {
+	pids := staleWindowPIDs(b)
+	if len(pids) == 0 {
+		return
+	}
+	log.Printf("app window: closing %s left running on the window's profile (pid %v)", b.Name, pids)
+	for _, pid := range pids {
+		if p, err := os.FindProcess(pid); err == nil {
+			p.Signal(syscall.SIGTERM)
+		}
+	}
+	for i := 0; i < 30 && len(staleWindowPIDs(b)) > 0; i++ {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if left := staleWindowPIDs(b); len(left) > 0 {
+		log.Printf("app window: %v didn't quit, ending it", left)
+		for _, pid := range left {
+			if p, err := os.FindProcess(pid); err == nil {
+				p.Kill()
+			}
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+}
+
+// staleWindowPIDs lists processes using the app window's profile: whoever
+// holds its lock file (a Firefox-family browser locks .parentlock while it
+// runs; lsof finds the holder whatever its command line says), plus any
+// process whose command line names the profile. Never this process.
+func staleWindowPIDs(b *appBrowser) []int {
+	profile := windowProfileDir(b)
+	seen := map[int]bool{}
+	var pids []int
+	add := func(out []byte) {
+		for _, f := range strings.Fields(string(out)) {
+			if pid, err := strconv.Atoi(f); err == nil && pid > 1 && pid != os.Getpid() && !seen[pid] {
+				seen[pid] = true
+				pids = append(pids, pid)
+			}
+		}
+	}
+	for _, lock := range []string{".parentlock", "parent.lock"} {
+		if p := filepath.Join(profile, lock); fileExists(p) {
+			out, _ := exec.Command("lsof", "-t", "--", p).Output()
+			add(out)
+		}
+	}
+	out, _ := exec.Command("pgrep", "-f", "--", windowProfilePattern(b)).Output()
+	add(out)
+	return pids
+}
+
+func fileExists(p string) bool {
+	_, err := os.Lstat(p)
+	return err == nil
+}
+
+// bringToFront activates the app with this process id (macOS). It goes
+// through AppKit, so it needs no permission prompt.
+func bringToFront(pid int) {
+	js := fmt.Sprintf(`ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier(%d).activateWithOptions(3)`, pid)
+	if err := exec.Command("osascript", "-l", "JavaScript", "-e", js).Run(); err != nil {
+		log.Printf("app window: couldn't bring the window forward (%v)", err)
 	}
 }
 

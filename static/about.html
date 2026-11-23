@@ -36,11 +36,15 @@
     <p data-i18n="about.summary">It runs on your computer and keeps your deck in a file there. There are no accounts, tracking or analytics. Your models, notes, ratings and keys never go to Harbinger Industries or anyone else.</p>
   </div>
 
-  <h2 data-i18n="about.whyTitle">Why this app was made</h2>
-  <p data-i18n="about.why1">New benchmarks arrive every week, and models trade places by fractions of a point. None of them can tell you which models suit your work on your hardware.</p>
-  <p data-i18n-html="about.why2"><strong>LLM Deckbuilder takes a simpler, hands-on approach. It turns the models you already have into a deck of cards, and you judge them by using them. Keep the ones that earn a place, drop the rest, and note why.</strong></p>
-  <p data-i18n-html="about.why4"><strong>It keeps your setup tidy, too.</strong> Models pile up over time: one pulled into Ollama to try, a GGUF for llama.cpp, a copy in LM Studio, each wired into a coding tool or two. Your own verdicts are the best guide to what deserves the disk space. Every keep and drop you make feeds the cleanup instructions, which cover every runtime, folder and coding tool where a model lives. Your homelab stays lean as your collection grows, and it stays your decision.</p>
-  <p data-i18n="about.why3">It isn't a benchmark. It's a quick, fun way to find the models you like and the ones your machine runs well.</p>
+  <h2 data-i18n="about.whyTitle">Why I made this</h2>
+  <p data-i18n="about.why1">New benchmarks come out every week, and models swap places by fractions of a point. The charts come packed with data, but I found them hard to follow and a bit overwhelming. I couldn't tell from a new model's announcement page how well it would run on my own hardware.</p>
+  <p data-i18n="about.why2">So I just installed models and tried them. Some were good. Many weren't. Over time I had too many installed and lost track of the ones I wanted to keep using. That's why I built LLM Deckbuilder, my own review tool for vetting my local setup and keeping it in shape over time.</p>
+  <p data-i18n="about.why3">LLM Deckbuilder keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.</p>
+
+  <h2 data-i18n="about.builtTitle">How I built it</h2>
+  <p data-i18n="about.built">I built LLM Deckbuilder with a mix of local and frontier AI. The first draft came from Qwen3.6:35b running on my own machine, which felt right for an app about local models. From there I moved to Claude, Anthropic's frontier model, in Claude Code, to rework and extend it.</p>
+  <p data-i18n="about.built2">I decided what the app should do and how it should look, sound and feel, and I dogfooded it at every stage. Each build went onto my own machines and my own model collection before the next change, and anything that didn't work or didn't feel right went back. Claude wrote most of the code as it stands today, along with the tests and the translations, and before release we ran a security review and fixed what it found. Claude is credited as a co-author on those commits, so you can see it in the history.</p>
+  <p data-i18n="about.built3">The whole app is open source under the GPLv3, so you can read every line and judge it for yourself. The app itself doesn't use AI. It never sends your models, ratings or notes to an AI service. The cleanup instructions are a prompt you copy into your own assistant, if you want to.</p>
 
   <h2 data-i18n="about.auditTitle">Clean up afterwards</h2>
   <p data-i18n-html="about.audit">When you're done, <strong>✦ Instructions</strong> writes a prompt for your AI assistant. It gives removal steps for each model you dropped, protects the ones you kept, and tells the assistant to check before it changes anything. You end up with a tidy setup instead of a disk full of models you never use.</p>

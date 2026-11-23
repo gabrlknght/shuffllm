@@ -60,20 +60,61 @@ type ImportResult struct {
 	Added   []string       `json:"added"`
 	Hidden  int            `json:"hidden"`
 	Sources []SourceReport `json:"sources"`
+	Missing []MissingCard  `json:"missing"`
+	// HiddenCards: found again, but you deleted their cards earlier. Keys
+	// are what /api/seed/restore takes to bring them back.
+	HiddenCards []HiddenCard `json:"hidden_cards"`
+	// New: models a dry run found that would become new cards
+	New []NewCard `json:"new,omitempty"`
 }
 
-var errDeletedByUser = fmt.Errorf("deleted by user")
+// NewCard is a model a source lists that has no card yet (a dry run).
+type NewCard struct {
+	Key      string  `json:"key"`
+	Name     string  `json:"name"`
+	Provider string  `json:"provider"`
+	SizeGB   float64 `json:"size_gb"`
+}
 
-var errNotConfigured = fmt.Errorf("not configured")
+// importOpts: dryRun inserts nothing and reports what would be added (New);
+// only, when set, limits inserts to candidates with these keys.
+type importOpts struct {
+	dryRun bool
+	only   map[string]bool
+}
 
-// importModels queries every source in parallel, then inserts missing cards.
-func importModels(db *sql.DB) ImportResult {
-	sources := configuredSources(db)
-	type res struct {
-		cands []Candidate
-		err   error
-	}
-	results := make([]res, len(sources))
+type HiddenCard struct {
+	Name     string   `json:"name"`
+	Provider string   `json:"provider"`
+	Keys     []string `json:"keys"`
+}
+
+// MissingCard is an imported card whose model its source no longer lists,
+// for example after the cleanup prompt removed it.
+type MissingCard struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Provider string `json:"provider"`
+	Approved *bool  `json:"approved"`
+	Source   string `json:"source"`
+}
+
+// keyPrefixer: the seed_key prefix a source's cards carry, so a card can be
+// checked against the source it came from.
+type keyPrefixer interface{ KeyPrefix() string }
+
+func (iniSource) KeyPrefix() string  { return "llamacpp:" }
+func (ggufSource) KeyPrefix() string { return "gguf:" }
+func (e endpoint) KeyPrefix() string { return e.keyPrefix }
+
+type listResult struct {
+	cands []Candidate
+	err   error
+}
+
+// listSources asks every source for its models, in parallel.
+func listSources(sources []Source) []listResult {
+	results := make([]listResult, len(sources))
 	var wg sync.WaitGroup
 	for i, s := range sources {
 		wg.Add(1)
@@ -86,10 +127,98 @@ func importModels(db *sql.DB) ImportResult {
 			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			c, err := s.List(ctx)
-			results[i] = res{c, err}
+			results[i] = listResult{c, err}
 		}(i, s)
 	}
 	wg.Wait()
+	return results
+}
+
+// findMissing lists imported cards whose model is gone. Only sources that
+// answered count: a server that's down or switched off says nothing about
+// its models. A card also counts as present if any source that answered
+// lists the same file or the same name (one model, two sources).
+func findMissing(db *sql.DB, sources []Source, results []listResult) []MissingCard {
+	var prefixes []string
+	keys, names, paths := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for i, s := range sources {
+		if results[i].err != nil {
+			continue
+		}
+		if kp, ok := s.(keyPrefixer); ok && kp.KeyPrefix() != "" {
+			prefixes = append(prefixes, kp.KeyPrefix())
+		}
+		for _, c := range results[i].cands {
+			keys[c.Key] = true
+			names[strings.ToLower(c.Name)] = true
+			for _, a := range c.AltNames {
+				names[strings.ToLower(a)] = true
+			}
+			if c.Path != "" {
+				paths[c.Path] = true
+			}
+		}
+	}
+	out := []MissingCard{}
+	if len(prefixes) == 0 {
+		return out
+	}
+	rows, err := db.Query(`SELECT id, name, COALESCE(provider,''), approved, seed_key, COALESCE(model_path,'')
+		FROM models WHERE seed_key IS NOT NULL AND seed_key != '' ORDER BY id`)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var m MissingCard
+		var approved sql.NullBool
+		var key, path string
+		if rows.Scan(&m.ID, &m.Name, &m.Provider, &approved, &key, &path) != nil {
+			continue
+		}
+		owner := ""
+		for _, p := range prefixes {
+			if strings.HasPrefix(key, p) && len(p) > len(owner) {
+				owner = p
+			}
+		}
+		if owner == "" || keys[key] || paths[path] || names[strings.ToLower(m.Name)] || names[strings.ToLower(strings.TrimPrefix(key, owner))] {
+			continue
+		}
+		if approved.Valid {
+			b := approved.Bool
+			m.Approved = &b
+		}
+		m.Source = strings.TrimSuffix(owner, ":")
+		out = append(out, m)
+	}
+	return out
+}
+
+// checkMissing: cards whose models are gone (read-only).
+func checkMissing(db *sql.DB) []MissingCard {
+	sources := configuredSources(db)
+	return findMissing(db, sources, listSources(sources))
+}
+
+// checkChanges: the read-only check the page runs when it opens: cards whose
+// models are gone, and models that have no card yet.
+func checkChanges(db *sql.DB) ImportResult {
+	return importModelsWith(db, importOpts{dryRun: true})
+}
+
+var errDeletedByUser = fmt.Errorf("deleted by user")
+
+var errNotConfigured = fmt.Errorf("not configured")
+
+// importModels queries every source in parallel, then inserts missing cards.
+func importModels(db *sql.DB) ImportResult { return importModelsWith(db, importOpts{}) }
+
+func importModelsWith(db *sql.DB, opt importOpts) ImportResult {
+	sources := configuredSources(db)
+	results := listSources(sources)
+	// Before anything is filtered or inserted: everything each source listed
+	missing := findMissing(db, sources, results)
 
 	// LM Studio's API doesn't report file paths, so if it answered, skip
 	// scanning its model folder (those files would duplicate its cards).
@@ -102,8 +231,10 @@ func importModels(db *sql.DB) ImportResult {
 
 	// Insert in source order: models.ini / APIs first (they know paths and
 	// nicer names), folder scan last so it only adds what nothing else knew.
-	out := ImportResult{Added: []string{}, Sources: []SourceReport{}}
-	hidden := map[string]bool{} // one deleted model may be found by several sources
+	out := ImportResult{Added: []string{}, Sources: []SourceReport{}, HiddenCards: []HiddenCard{}}
+	hidden := map[string]bool{}  // one deleted model may be found by several sources
+	seenNew := map[string]bool{} // dry run: one new model may be found by several sources
+	out.New = []NewCard{}
 	for i, s := range sources {
 		r := results[i]
 		if lmstudioOK {
@@ -126,12 +257,27 @@ func importModels(db *sql.DB) ImportResult {
 			continue
 		}
 		for _, c := range r.cands {
-			ok, err := insertCandidate(db, c)
+			// Cards imported before FastFlowLM was recognised say "Ollama",
+			// so their cleanup steps used ollama commands. Fix the label
+			// the app wrote itself (never one you changed), even in a dry
+			// run: it's a correction, not a change to your deck.
+			relabelFastFlowLM(db, c)
+			if opt.only != nil && !opt.only[c.Key] {
+				continue
+			}
+			ok, err := insertCandidateWith(db, c, opt.dryRun)
 			if err == errDeletedByUser {
 				rep.Hidden++
 				id := c.Path
 				if id == "" {
 					id = c.Key
+				}
+				if !hidden[id] {
+					keys := []string{"key:" + c.Key}
+					if c.Path != "" {
+						keys = append(keys, "path:"+c.Path)
+					}
+					out.HiddenCards = append(out.HiddenCards, HiddenCard{Name: c.Name, Provider: c.Provider, Keys: keys})
 				}
 				hidden[id] = true
 				continue
@@ -140,7 +286,16 @@ func importModels(db *sql.DB) ImportResult {
 				rep.Status, rep.Error = "error", err.Error()
 				break
 			}
-			if ok {
+			if ok && opt.dryRun {
+				name := strings.ToLower(c.Name)
+				if !seenNew[name] && (c.Path == "" || !seenNew["path:"+c.Path]) {
+					out.New = append(out.New, NewCard{Key: c.Key, Name: c.Name, Provider: c.Provider, SizeGB: c.SizeGB})
+				}
+				seenNew[name] = true
+				if c.Path != "" {
+					seenNew["path:"+c.Path] = true
+				}
+			} else if ok {
 				rep.Added++
 				out.Added = append(out.Added, c.Name)
 			}
@@ -148,14 +303,26 @@ func importModels(db *sql.DB) ImportResult {
 		out.Sources = append(out.Sources, rep)
 	}
 	out.Hidden = len(hidden)
+	out.Missing = missing
 	return out
+}
+
+// relabelFastFlowLM corrects an "Ollama" label the app gave a FastFlowLM
+// model before it could tell them apart. A label you edited stays.
+func relabelFastFlowLM(db *sql.DB, c Candidate) {
+	if rest, ok := strings.CutPrefix(c.Provider, "FastFlowLM"); ok {
+		db.Exec(`UPDATE models SET provider=? WHERE seed_key=? AND provider=?`, c.Provider, c.Key, "Ollama"+rest)
+	}
 }
 
 // insertCandidate adds a card unless one with the same seed_key, or the same
 // name/alias (case-insensitive), already exists. Same name from two vendors
 // (e.g. Ollama and llama.cpp both serving "qwen2.5-coder:7b") is treated as
 // the same model: one card to rate.
-func insertCandidate(db *sql.DB, c Candidate) (bool, error) {
+func insertCandidate(db *sql.DB, c Candidate) (bool, error) { return insertCandidateWith(db, c, false) }
+
+// insertCandidateWith: dry reports whether it would insert, changing nothing.
+func insertCandidateWith(db *sql.DB, c Candidate, dry bool) (bool, error) {
 	// 0. You deleted this one before → leave it out.
 	var gone int
 	db.QueryRow(`SELECT COUNT(*) FROM deleted_imports WHERE key IN (?, ?)`, "key:"+c.Key, "path:"+c.Path).Scan(&gone)
@@ -169,7 +336,9 @@ func insertCandidate(db *sql.DB, c Candidate) (bool, error) {
 	err := db.QueryRow(`SELECT id, COALESCE(model_path,'') FROM models
 		WHERE seed_key=? OR (?<>'' AND model_path=?) LIMIT 1`, c.Key, c.Path, c.Path).Scan(&id, &havePath)
 	if err == nil {
-		backfillPath(db, id, havePath, c.Path)
+		if !dry {
+			backfillPath(db, id, havePath, c.Path)
+		}
 		return false, nil
 	} else if err != sql.ErrNoRows {
 		return false, err
@@ -194,11 +363,16 @@ func insertCandidate(db *sql.DB, c Candidate) (bool, error) {
 			return false, err
 		}
 		if havePath == "" || c.Path == "" || havePath == c.Path || c.Quant == "" || attempt == 1 {
-			backfillPath(db, id, havePath, c.Path)
+			if !dry {
+				backfillPath(db, id, havePath, c.Path)
+			}
 			return false, nil
 		}
 		c.Name = c.Name + " (" + c.Quant + ")"
 		c.AltNames = nil
+	}
+	if dry {
+		return true, nil
 	}
 	if c.Category == "" {
 		c.Category = detectCategory(c.Name)

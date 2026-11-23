@@ -1,0 +1,123 @@
+# Cleanup trial on a clean Windows machine. Started by hand (Actions → Run workflow).
+#
+# Installs Ollama with three tiny models, puts a .gguf in %USERPROFILE%\models
+# with a models.ini entry, runs the real Windows build, drops some models and
+# generates the cleanup prompt the way a user would (scripts/cleanup-trial.mjs).
+# Then it checks the prompt, runs its `ollama rm` commands, and confirms that
+# exactly the dropped models are gone. The prompt and before/after lists are
+# uploaded as the "cleanup-trial" artifact for review.
+name: Windows cleanup trial
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the Windows app
+        run: go build -o llm-deckbuilder.exe .
+
+      - name: Install Ollama and pull three tiny models
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'OllamaSetup.exe'
+          Invoke-WebRequest https://ollama.com/download/OllamaSetup.exe -OutFile $setup
+          Start-Process -Wait $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
+          $ollama = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
+          "$(Split-Path $ollama)" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          $up = $false
+          foreach ($i in 1..10) { try { Invoke-RestMethod http://127.0.0.1:11434/api/tags | Out-Null; $up = $true; break } catch { Start-Sleep 2 } }
+          if (-not $up) { Start-Process $ollama -ArgumentList 'serve' -WindowStyle Hidden; Start-Sleep 5 }
+          & $ollama pull smollm2:135m
+          & $ollama pull qwen3:0.6b
+          & $ollama pull gemma3:270m
+          & $ollama list | Tee-Object before-ollama.txt
+
+      - name: A .gguf in %USERPROFILE%\models, listed in models.ini
+        run: |
+          # Ollama's model blobs are GGUF files: reuse the smallest real one
+          $blob = Get-ChildItem "$env:USERPROFILE\.ollama\models\blobs" -File | Where-Object Length -gt 50MB | Sort-Object Length | Select-Object -First 1
+          $dir = New-Item -ItemType Directory -Force "$env:USERPROFILE\models\smol-test"
+          $gguf = Join-Path $dir 'smol-test-Q8_0.gguf'
+          Copy-Item $blob.FullName $gguf
+          "[smol-test]`nmodel = $gguf`nctx-size = 4096`n" | Out-File -Encoding utf8 "$env:USERPROFILE\models.ini"
+          Get-Content "$env:USERPROFILE\models.ini"
+
+      - name: Run the app, import, drop three models and keep one
+        run: |
+          $env:NO_BROWSER = '1'
+          Start-Process .\llm-deckbuilder.exe -RedirectStandardOutput app.log -RedirectStandardError app-err.log -WindowStyle Hidden
+          foreach ($i in 1..30) { try { Invoke-RestMethod http://127.0.0.1:9876/api/version | Out-Null; break } catch { Start-Sleep 1 } }
+          Invoke-RestMethod -Method Post http://127.0.0.1:9876/api/seed | ConvertTo-Json -Depth 4
+          $verdict = @{ 'smollm2:135m' = $false; 'gemma3:270m' = $false; 'smol-test' = $false; 'qwen3:0.6b' = $true }
+          $cards = Invoke-RestMethod http://127.0.0.1:9876/api/models
+          $cards | Select-Object name, provider, quant, model_path | Format-Table -AutoSize | Out-String -Width 220 | Tee-Object cards.txt
+          foreach ($c in $cards) {
+            if ($verdict.ContainsKey($c.name)) {
+              $c.approved = $verdict[$c.name]
+              Invoke-RestMethod -Method Put "http://127.0.0.1:9876/api/models/$($c.id)" -ContentType 'application/json' -Body ($c | ConvertTo-Json -Depth 4) | Out-Null
+            }
+          }
+          $missing = $verdict.Keys | Where-Object { $_ -notin $cards.name }
+          if ($missing) { throw "import is missing: $($missing -join ', ')" }
+
+      - name: Generate the cleanup prompt
+        run: node scripts/cleanup-trial.mjs http://127.0.0.1:9876 prompt.md continue,claude-code,opencode
+
+      - name: Check the prompt
+        run: |
+          $p = Get-Content prompt.md -Raw
+          $remove = $p.Substring($p.IndexOf('## Remove'), $p.IndexOf('## Keep') - $p.IndexOf('## Remove'))
+          $keep = $p.Substring($p.IndexOf('## Keep'), $p.IndexOf('## Coding tools') - $p.IndexOf('## Keep'))
+          $checks = [ordered]@{
+            'ollama rm smollm2:135m'           = $remove.Contains('ollama rm smollm2:135m')
+            'ollama rm gemma3:270m'            = $remove.Contains('ollama rm gemma3:270m')
+            'models.ini section [smol-test]'   = $remove.Contains('[smol-test]')
+            'the .gguf path as Windows writes it' = $remove.Contains("$env:USERPROFILE\models\smol-test\smol-test-Q8_0.gguf")
+            'qwen3:0.6b under Keep'            = $keep.Contains('qwen3:0.6b')
+            'qwen3:0.6b not under Remove'      = -not $remove.Contains('qwen3:0.6b')
+            'disclaimer and "I accept"'        = $p.Contains('I accept')
+          }
+          $checks.GetEnumerator() | ForEach-Object { '{0,-40} {1}' -f $_.Key, $(if ($_.Value) { 'ok' } else { 'FAIL' }) }
+          if ($checks.Values -contains $false) { throw 'the prompt is missing something' }
+
+      - name: Run the prompt's ollama rm commands, then check what's left
+        run: |
+          $p = Get-Content prompt.md -Raw
+          $remove = $p.Substring($p.IndexOf('## Remove'), $p.IndexOf('## Keep') - $p.IndexOf('## Remove'))
+          $cmds = [regex]::Matches($remove, '`(ollama rm [^`]+)`') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+          foreach ($c in $cmds) { "> $c"; Invoke-Expression $c }
+          $after = (& ollama list) | Tee-Object after-ollama.txt | Out-String
+          $after
+          if ($after -notmatch 'qwen3:0\.6b') { throw 'the kept model is gone' }
+          if ($after -match 'smollm2:135m|gemma3:270m') { throw 'a dropped model is still there' }
+          'Ollama: dropped models removed, the kept model untouched.'
+
+      - name: Upload the prompt and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleanup-trial
+          path: |
+            prompt.md
+            cards.txt
+            before-ollama.txt
+            after-ollama.txt
+            app.log
+            app-err.log
+          retention-days: 14

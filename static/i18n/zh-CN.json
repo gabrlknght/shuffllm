@@ -3,7 +3,7 @@
  "brand.tagline": "滑动、评分，留下最好的本地模型。",
  "dial.label": "背景卡片网格",
  "act.instructions": "清理说明",
- "act.importTip": "从 Ollama、LM Studio、llama.cpp 和已保存的服务器添加模型。按住 Shift 点击还会找回已删除的卡片。",
+ "act.importTip": "从 Ollama、LM Studio、llama.cpp 和已保存的服务器添加模型。如果找到你删除过卡片的模型，会询问是否加回来。",
  "act.import": "导入",
  "act.sourcesTip": "其他机器上的模型服务器",
  "act.sources": "来源",
@@ -193,10 +193,44 @@
   "other": "已导入 {n} 个模型"
  },
  "import.none": "没有新模型",
- "import.hidden": {
-  "other": "你删除的 {n} 个仍保持隐藏（按住 Shift 点击“导入”可恢复）"
- },
  "import.error": "导入失败：{error}",
+ "gone.title": "已从系统中移除的模型",
+ "gone.intro": {
+  "other": "{n} 张卡牌的模型已不在你的系统中。要从牌组中移除这些卡牌吗？"
+ },
+ "gone.note": "只会移除勾选的卡牌。以后重新安装某个模型时，“导入”会把它的卡牌找回来。",
+ "gone.keep": "保留卡牌",
+ "gone.remove": {
+  "other": "移除 {n} 张卡牌"
+ },
+ "gone.removed": {
+  "other": "已移除 {n} 张卡牌。按 Ctrl+Z 撤销"
+ },
+ "back.title": "之前删除的卡片",
+ "back.intro": {
+  "other": "导入找到了 {n} 个你删除过卡片的模型。要把它们加回牌组吗？"
+ },
+ "back.note": "它们会作为新卡片回来。选“以后再说”，以后不会再问这些卡片。",
+ "back.keep": "以后再说",
+ "back.add": {
+  "other": "加回 {n} 张卡片"
+ },
+ "back.added": {
+  "other": "已加回 {n} 张卡片"
+ },
+ "new.title": "发现新模型",
+ "new.intro": {
+  "other": "你系统上有 {n} 个模型还没有卡牌。要添加到卡组吗？"
+ },
+ "new.note": "选择“暂不”后不会再询问这些模型。随时可以用“导入”添加。",
+ "new.keep": "暂不",
+ "new.add": {
+  "other": "添加 {n} 张卡牌"
+ },
+ "new.added": {
+  "other": "已添加 {n} 张新卡牌"
+ },
+ "deck.reshuffled": "已按你的更改重新洗牌",
  "instr.tip": {
   "other": "生成一段提示词，告诉 AI 助手如何删除你淘汰的 {n} 个模型"
  },
@@ -227,15 +261,15 @@
   "other": "你已评估 {n} 个模型：保留 {kept} 个，淘汰 {dropped} 个。✦ 清理说明可以生成提示词，让你的 AI 助手删除被淘汰的模型。"
  },
  "about.pageTitle": "关于 · LLM Deckbuilder",
- "about.why1": "每周都有新的基准测试，模型的排名常常只差零点几分。但没有哪一个能告诉你，哪些模型适合你的工作和你的硬件。",
+ "about.why1": "每周都有新的基准测试，模型的排名常常只差零点几分。图表里塞满了数据，可我总觉得难以看懂，甚至有点应接不暇。看一个新模型的发布页面，我也没法知道它在我自己的硬件上能跑得怎样。",
  "about.audit": "评完之后，<strong>✦ 清理说明</strong> 会为你的 AI 助手写一段提示词。它列出每个被淘汰模型的删除步骤，保护你保留的模型，并要求助手在改动前先检查。最后你得到的是整洁的环境，而不是塞满闲置模型的硬盘。",
  "about.what1": "一个小程序，在你的电脑上运行一个私有 Web 服务器，并在独立窗口中打开应用。它使用你的默认浏览器（Chrome、Edge、Brave、Firefox、Zen 等）和单独的配置文件；如果浏览器无法创建窗口，则打开一个标签页。它只监听 <code>127.0.0.1</code> 的 9876 端口，其他设备无法访问。它所需的一切（包括字体）都已内置。",
  "about.title": "关于",
  "about.lede": "LLM Deckbuilder 把你电脑上的语言模型变成一副可以滑动、评分和整理的卡牌。",
  "about.summary": "它在你的电脑上运行，牌组保存在本机的一个文件里。没有账户、跟踪或统计分析。你的模型、备注、评分和密钥绝不会发送给 Harbinger Industries 或任何人。",
- "about.whyTitle": "为什么做这个应用",
- "about.why2": "<strong>LLM Deckbuilder 采用一种更简单、更实际的方式。它把你已有的模型变成一副卡牌，你通过亲自使用来评价它们。留下值得留下的，淘汰其余的，并记下原因。</strong>",
- "about.why3": "它不是基准测试，而是一种轻松有趣的方式，帮你找到喜欢的模型，以及在你的电脑上跑得好的模型。",
+ "about.whyTitle": "我为什么做了它",
+ "about.why2": "于是我干脆把模型装上，挨个试用。有的不错，很多却不行。时间一长，装的模型越来越多，我已经记不清哪些是想继续用的。所以我做了 LLM Deckbuilder，一个属于我自己的评测工具，用来审视本地环境，并让它长期保持在良好状态。",
+ "about.why3": "LLM Deckbuilder 注重亲手实践。留下什么，由你自己的使用体验和判断决定。整理完牌组后，✦ 清理说明会把你的保留和淘汰结果变成清理步骤，覆盖模型所在的每个运行时、文件夹和编程工具。在自己的环境里执行这些步骤，收藏越来越多，你的 AI 实验室依然精简。",
  "about.auditTitle": "评完后清理",
  "about.whatTitle": "它是什么",
  "about.what2": "它读取什么、保存什么、绝不发送什么，详见 <a href=\"privacy.html\">隐私与条款</a>。",
@@ -256,8 +290,25 @@
  "act.random": "随机卡片",
  "deck.randomTip": "随机显示一张卡片 (R)",
  "card.editTip": "编辑（或双击卡片）",
+ "card.holdDelete": "按住以删除这张卡牌",
+ "grid.select": "选择",
+ "grid.selectTip": "选择卡牌一次删除多张（或 Ctrl/⌘+点击卡牌）",
+ "grid.selected": {
+  "other": "已选 {n} 张"
+ },
+ "grid.selectAll": "全选",
+ "grid.cancel": "取消",
+ "grid.delete": {
+  "other": "删除 {n} 张卡牌"
+ },
+ "grid.deleted": {
+  "other": "🗑 已删除 {n} 张卡牌。Ctrl+Z 可全部恢复"
+ },
  "instr.tools": "同时清理这些编程工具",
  "instr.toolsNote": "Herdr 用来运行这些智能体，本身没有模型设置。请勾选你在其中使用的智能体。",
+ "instr.machine": "清理哪台电脑",
+ "instr.thisComputer": "这台电脑",
+ "instr.machineNote": "每个提示词只针对一台电脑。在那台电脑上运行，然后再选下一台。",
  "instr.discontinued": "已停止维护",
  "instr.lines": {
   "other": "{n} 行"
@@ -314,6 +365,7 @@
  "share.imgSub": "在我自己的硬件上亲手评分 · {date}",
  "share.madeWith": "由 LLM Deckbuilder 制作",
  "share.rankLine": "{status} · 第 {place} 名（共 {n} 个）· {score} 分",
+ "share.pts": "分",
  "share.trimmed": "显示了 {n} 个中的 {shown} 个。试试手机尺寸或减少行数。",
  "share.empty": "请先添加一些模型。",
  "share.saved": "已保存到下载文件夹",
@@ -324,7 +376,6 @@
  "share.postCopied": "图片已复制，粘贴到你的 {site} 帖子中即可。",
  "share.postSave": "请保存图片，然后附加到你的 {site} 帖子中。",
  "footer.gpl": "GNU 通用公共许可证 v3",
- "about.why4": "<strong>它还能让你的环境保持整洁。</strong>模型会越积越多：在 Ollama 里拉取来试用的、给 llama.cpp 用的 GGUF、LM Studio 里的副本，每个还都接入了一两个编程工具。哪些模型值得占用磁盘空间，你自己的评价最有发言权。你的每一次保留和淘汰都会写进清理说明，覆盖模型所在的每个运行时、文件夹和编程工具。收藏越来越多，你的家庭实验室依然精简，而决定权始终在你手里。",
  "about.shareTitle": "分享你的卡组",
  "about.share": "<strong>⤴ 分享</strong>可将你的排行榜、自选卡组或单张卡片做成适合手机、方形帖子或桌面的图片，或做成纯文本或 Markdown 列表。图片在你的电脑上绘制。品牌标识可选，可以缩小或关闭。除非你主动加入，备注不会出现。",
  "tour.button": "快速导览",
@@ -378,17 +429,17 @@
  "help.flowT": "使用流程",
  "help.flow": "沿顶部从左到右进行。<strong>⚙ 来源</strong>添加其他机器上的模型服务器，<strong>⟳ 导入</strong>把模型拉进来，然后逐一评审。<strong>✦ 清理说明</strong>清理被淘汰的模型，<strong>⤴ 分享</strong>展示你保留的模型。<strong>＋ 添加模型</strong>可手动添加。",
  "help.reviewT": "评审",
- "help.review": "<strong>卡组</strong>：把最上面的卡片向右滑保留，向左滑淘汰，也可以点 ✓ 和 ✕。🎲 随机抽一张。<strong>浏览</strong>翻看整副卡组，<strong>网格</strong>显示全部卡片，<strong>🏆 排行榜</strong>列出最好和最差的模型（保留得 50 分，每颗星加 10 分）。可按已保留、已淘汰、未看过筛选，并搜索名称、量化、备注和能力。",
+ "help.review": "<strong>卡组</strong>：把最上面的卡片向右滑保留，向左滑淘汰，也可以点 ✓ 和 ✕。🎲 随机抽一张。<strong>浏览</strong>翻看整副卡组，<strong>网格</strong>显示全部卡片，<strong>🏆 排行榜</strong>列出最好和最差的模型（保留得 50 分，每颗星加 10 分）。可按已保留、已淘汰、未看过筛选，并搜索名称、量化、备注和能力。 在<strong>网格</strong>中，按住卡牌的 ✕ 即可删除；或用 ☑ 选择（或 Ctrl/⌘+点击）选中多张一起删除。Ctrl+Z 可恢复。",
  "help.cardsT": "卡片",
  "help.cards": "双击卡片或点它的 ✎ 即可翻面。在背面可以修改名称、状态、星级、备注、类别、表情和能力（视觉、思考、编程、推理），或删除它。↶ 和 ↷ 撤销和重做本次会话中的每次修改。",
  "help.importT": "导入",
- "help.import": "导入会读取 llama.cpp 的 <code>models.ini</code>、常见文件夹中的 <code>.gguf</code> 文件、正在运行的 Ollama 和 LM Studio，以及已保存的服务器。它从不修改或上传模型文件。按住 Shift 点导入可找回已删除的卡片。在来源中可以添加其他机器上的服务器，或扫描网络查找。",
+ "help.import": "导入会读取 llama.cpp 的 <code>models.ini</code>、常见文件夹中的 <code>.gguf</code> 文件、正在运行的 Ollama 和 LM Studio，以及已保存的服务器。它从不修改或上传模型文件。如果找到你删除过卡片的模型，会询问是否加回牌组（选“以后再说”就不再询问；按住 Shift 点导入可全部找回）。打开应用时，它还会查找模型已不在的卡片（例如清理之后），并提议移除，已淘汰的卡片默认勾选。关着的服务器永远不算作模型已不在。在来源中可以添加其他机器上的服务器，或扫描网络查找。每个服务器的名称会显示在它的卡片上：在来源中改名后，卡片也会跟着变。",
  "help.instrT": "清理说明",
- "help.instr": "一轮结束后，✦ 清理说明会为你的 AI 助手写一段提示词：如何移除每个被淘汰的模型及其配置项、哪些模型不能动、要检查哪些编程工具。勾选你使用的工具；常选的会固定在最前面。可以复制提示词或另存为 Markdown。",
+ "help.instr": "一轮结束后，✦ 清理说明会为你的 AI 助手写一段提示词：如何移除每个被淘汰的模型及其配置项、哪些模型不能动、要检查哪些编程工具。勾选你使用的工具；常选的会固定在最前面。可以复制提示词或另存为 Markdown。如果你淘汰的模型分布在多台电脑上，请选一台：每个提示词只针对一台电脑，并在那台电脑上运行。每次清理都请开启新的对话。",
  "help.shareT": "分享",
  "help.share": "⤴ 分享可将排行榜、自选卡组或单张卡片做成适合手机、方形帖子或桌面的图片，深色或浅色均可。可以保存、复制，或发布到 X、Bluesky、Mastodon、Reddit、Threads 或 LinkedIn：图片会先复制好，直接粘贴即可。同样的列表也可导出为纯文本或 Markdown。品牌标识可选大、小或关闭；除非勾选，否则不会包含备注。",
  "help.displayT": "外观与声音",
- "help.display": "在顶部，旋钮调节背景卡片网格的明显程度，太阳或月亮切换主题，扬声器用于静音，🌐 切换语言。视图旁的滑块调节卡片大小。",
+ "help.display": "在顶部，旋钮调节背景卡片网格的明显程度，太阳或月亮切换主题，扬声器用于静音，🌐 切换语言。工具栏末端的滑块调节卡片大小。",
  "help.networkT": "你的网络",
  "help.network": "运行 <code>llm-deckbuilder --install-service</code> 让它在后台持续运行，并从手机或笔记本打开；也可以用 <code>--serve</code> 在终端中运行。其他设备只需用访问密钥登录一次，导览会在运行它的机器上显示密钥。也可以用 Docker。详见 README 中的 <em>Run it on your network</em>。",
  "help.keysT": "键盘",
@@ -475,5 +526,9 @@
  "help.statsT": "统计与战绩",
  "help.stats": "<strong>📊 统计</strong>按厂商展示你的牌组，显示每周添加、保留和淘汰的数量、你最常改变主意的卡片，以及最近动态。每张卡片的背面都有一份<strong>战绩</strong>：记录它何时被添加、保留、淘汰和重新评分。立即撤销的滑动不计入。在背面，如果名称无法识别厂商，你还可以手动设置，并选择卡面：厂商标志或表情。",
  "about.makersTitle": "厂商标志",
- "about.makers": "厂商标志来自 <a href=\"https://github.com/lobehub/lobe-icons\" target=\"_blank\" rel=\"noopener\">LobeHub Icons</a>，依据 MIT 许可证使用。这些标志是其各自所有者的商标，仅用于表明每个模型的开发者。LLM Deckbuilder 与这些公司均无关联，也未获得其认可。"
+ "about.makers": "厂商标志来自 <a href=\"https://github.com/lobehub/lobe-icons\" target=\"_blank\" rel=\"noopener\">LobeHub Icons</a>，依据 MIT 许可证使用。这些标志是其各自所有者的商标，仅用于表明每个模型的开发者。LLM Deckbuilder 与这些公司均无关联，也未获得其认可。",
+ "about.builtTitle": "我是怎么做的",
+ "about.built": "LLM Deckbuilder 是我结合本地 AI 和前沿 AI 做出来的。第一版草稿出自在我自己机器上运行的 Qwen3.6:35b，对一个关于本地模型的应用来说，这个开头再合适不过。之后我转向 Anthropic 的前沿模型 Claude，在 Claude Code 里对它进行重写和扩展。",
+ "about.built2": "应用该做什么、看起来怎样、声音和手感如何，都由我决定，而且每个阶段我都亲自使用。每个构建版本都先在我自己的机器和我自己的模型收藏上跑过，再进行下一步修改，不好用或感觉不对的地方就打回去重做。如今的大部分代码是 Claude 写的，测试和翻译也是。发布前我们做了一次安全审查，并修复了发现的问题。这些提交都把 Claude 列为共同作者，你可以在历史记录里看到。",
+ "about.built3": "整个应用以 GPLv3 开源，每一行代码你都可以自己读、自己判断。应用本身不使用 AI，从不把你的模型、评分或笔记发送给任何 AI 服务。清理说明只是一段提示词，你愿意的话可以复制到自己的助手里使用。"
 }

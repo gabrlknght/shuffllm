@@ -121,3 +121,22 @@ func TestReadGGUFMetaRealFiles(t *testing.T) {
 		return nil
 	})
 }
+
+func TestJunkGeneralName(t *testing.T) {
+	cases := []struct {
+		name, stem string
+		keep       bool
+	}{
+		{"Lmstudio Community_Nn", "NVIDIA-Nemotron-3-Nano-4B", false}, // a converter's leftover
+		{"Qwen3 30B A3B", "Qwen3-30B-A3B", true},
+		{"Gemma 4 26B A4B It", "gemma-4-26B-A4B-it", true},
+		{"Meta Llama 3.1 8B Instruct", "Meta-Llama-3.1-8B-Instruct", true},
+		{"DeepSeek R1 Distill Qwen 7B", "DeepSeek-R1-Distill-Qwen-7B", true},
+		{"Models", "Mistral-Small-3.2-24B-Instruct-2506", false},
+	}
+	for _, c := range cases {
+		if got := sharesWord(c.name, c.stem); got != c.keep {
+			t.Errorf("sharesWord(%q, %q) = %v, want %v", c.name, c.stem, got, c.keep)
+		}
+	}
+}

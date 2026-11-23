@@ -283,7 +283,7 @@
       const avail = box.h - secs.length * headH - (secs.length - 1) * secGap - (n - 1) * gap;
       rowH = Math.min(rowH, avail / n);
     });
-    rowH = Math.max(rowH, 56 * u);
+    rowH = Math.max(rowH, 30 * u); // rows shrink so every place you asked for fits
     let shown = 0, wanted = 0;
     perCol.forEach((secs, ci) => {
       let y = box.y;
@@ -317,15 +317,19 @@
   }
 
   // Row geometry, relative to the row's left edge. k scales with row height.
+  // The score is small and quiet: the rank's flaps are the number that counts.
   function rowGeom(c, w, h) {
-    const k = h / 120, th = Math.min(68 * k, h * 0.62), tw = th * 0.7;
-    const sth = th * 0.78, stw = sth * 0.68, scoreW = 3 * stw + 2 * stw * 0.12;
+    const k = Math.min(h / 120, w / 620), th = Math.min(68 * k, h * 0.62), tw = th * 0.7; // narrow columns: smaller text, whole names
+    c.font = scoreFont(k);
+    const scoreW = Math.max(c.measureText('100').width, (c.font = ptsFont(k), c.measureText(t('share.pts')).width));
     const text = 18 * k + 2 * tw + tw * 0.12 + 22 * k + 76 * k;
-    const right = w - 18 * k - scoreW - 20 * k;
+    const right = w - 18 * k - scoreW - 18 * k;
     c.font = `400 ${Math.round(30 * k)}px ${SANS}`;
     const starW = c.measureText('★★★★★').width + 20 * k;
-    return { k, th, tw, sth, stw, scoreW, text, right, starW };
+    return { k, th, tw, scoreW, text, right, starW };
   }
+  const scoreFont = k => `700 ${Math.round(30 * k)}px ${SANS}`;
+  const ptsFont = k => `600 ${Math.round(16 * k)}px ${SANS}`;
   // Stars go beside the names only if every name in the column fits.
   function starsBeside(c, list, w, h) {
     const g = rowGeom(c, w, h);
@@ -344,7 +348,10 @@
     const rowLogo = makerImg(m);
     if (rowLogo) logoDisc(c, cx - 46 * k, y + h / 2, 27 * k, rowLogo);
     else c.fillText(emojiOf(m), cx - 46 * k, y + h / 2 + 2 * k);
-    flaps(c, x + w - 18 * k - g.scoreW, y + (h - g.sth) / 2, String(scoreOf(m)).padStart(3, '0'), g.stw, g.sth, P.flapText, P);
+    c.textAlign = 'center'; c.fillStyle = P.dim;
+    const sx = x + w - 18 * k - g.scoreW / 2;
+    c.font = scoreFont(k); c.fillText(String(scoreOf(m)), sx, y + h / 2 - 8 * k);
+    c.font = ptsFont(k); c.fillText(t('share.pts'), sx, y + h / 2 + 17 * k);
     const right = x + g.right, starSize = Math.round(30 * k), starW = g.starW;
     const max = besideStars ? right - starW - cx : right - cx;
     if (besideStars) stars(c, right, y + h / 2, starSize, m.rating, P, 'right');
@@ -357,7 +364,7 @@
       if (!besideStars) mx += stars(c, cx, y + h / 2 + 22 * k, Math.round(24 * k), m.rating, P) + 14 * k;
       if (meta) {
         c.fillStyle = P.dim; c.font = `500 ${Math.round(23 * k)}px ${SANS}`; c.textAlign = 'left';
-        c.fillText(fit(c, meta, right - mx), mx, y + h / 2 + 22 * k);
+        c.fillText(fit(c, meta, (besideStars ? right - starW : right) - mx), mx, y + h / 2 + 22 * k); // never under the stars
       }
     }
   }

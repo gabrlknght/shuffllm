@@ -480,6 +480,15 @@ body {
 .action-btn.like:hover { border-color: var(--green); box-shadow: 0 0 25px rgba(52,211,153,0.3); }
 
 /* ── Empty State ── */
+/* Loading line until the deck is dealt; fades in only if loading takes a moment */
+.boot { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 18vh 1rem 0; color: var(--text-dim); font-size: 0.95rem; opacity: 0; animation: boot-in 0.3s ease 0.25s forwards; }
+.boot-cards { position: relative; width: 44px; height: 60px; }
+.boot-cards i { position: absolute; inset: 0; border-radius: 6px; border: 2px solid currentColor; transform-origin: 50% 100%; animation: boot-fan 1.4s ease-in-out infinite; }
+.boot-cards i:nth-child(1) { --r: -14deg; }
+.boot-cards i:nth-child(3) { --r: 14deg; }
+@keyframes boot-in { to { opacity: 1; } }
+@keyframes boot-fan { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(var(--r, 0deg)); } }
+@media (prefers-reduced-motion: reduce) { .boot-cards i { animation: none; transform: rotate(var(--r, 0deg)); } }
 .empty-state {
   text-align: center;
   padding: 3rem 1rem;
@@ -718,6 +727,13 @@ body {
 .emoji-group button[aria-selected="true"] { background: var(--accent-glow); box-shadow: inset 0 0 0 2px var(--accent); }
 .emoji-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+.gone-modal { max-width: 460px; }
+.gone-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.35rem; max-height: 45vh; overflow-y: auto; }
+.gone-list label { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.gone-list label:hover { border-color: var(--accent); }
+.gone-list .gone-name { font-weight: 600; overflow-wrap: anywhere; }
+.gone-list .gone-meta { margin-left: auto; color: var(--text-dim); font-size: 0.8rem; white-space: nowrap; }
+.gone-note { color: var(--text-dim); font-size: 0.82rem; margin: 0.75rem 0 0; }
 .modal-actions {
   display: flex;
   gap: 0.75rem;
@@ -749,6 +765,49 @@ body {
   cursor: default;
 }
 .deck-grid .card-inner { pointer-events: none; }
+/* Grid: hold ✕ to delete a card; Select mode for many */
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+.card-del {
+  position: absolute; top: 10px; left: 10px; z-index: 6; pointer-events: auto;
+  width: 34px; height: 34px; border-radius: 50%; display: none; place-items: center;
+  font-size: 0.95rem; line-height: 1; color: #fff; cursor: pointer; user-select: none; touch-action: none;
+  background: rgba(10, 14, 20, 0.5); border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  opacity: 0; transform: scale(0.6); transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3), --p 0.15s;
+}
+/* the ring fills while you hold */
+.card-del::before {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  background: conic-gradient(var(--red) calc(var(--p) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+}
+.card-del.holding { --p: 1; background: rgba(185, 28, 28, 0.85); transition: --p var(--hold, 0.6s) linear, background 0.6s; }
+.deck-grid .card-del { display: grid; }
+.deck-grid .model-card:hover .card-del, .deck-grid .model-card:focus-visible .card-del { opacity: 1; transform: none; }
+@media (hover: none) { .deck-grid .card-del { opacity: 1; transform: none; } }
+.deck-grid.selecting .card-del, .deck-grid.selecting .card-edit { display: none; }
+.deck-grid.selecting .model-card { cursor: pointer; }
+.deck-grid.selecting .model-card::after {
+  content: ''; position: absolute; top: 12px; left: 12px; z-index: 7; width: 26px; height: 26px; border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.85); background: rgba(10, 14, 20, 0.35); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.deck-grid.selecting .model-card.selected { outline: 3px solid var(--accent); outline-offset: 2px; }
+.deck-grid.selecting .model-card.selected::after {
+  content: '✓'; display: grid; place-items: center; color: #fff; font: 800 16px/1 system-ui, sans-serif;
+  background: var(--accent); border-color: var(--accent);
+}
+.grid-tools { display: flex; justify-content: flex-end; max-width: 1200px; margin: 0 auto; padding: 0.75rem 1rem 0; }
+.grid-tools .btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+.select-bar {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: center;
+  padding: 0.55rem 0.7rem 0.55rem 1rem; border-radius: 14px; max-width: calc(100vw - 32px);
+  background: var(--surface); border: 1px solid var(--border); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+}
+.select-bar .sel-count { font-weight: 700; margin-right: 0.35rem; white-space: nowrap; }
+.select-bar .btn.danger:disabled { opacity: 0.45; cursor: default; }
+.deck-grid.selecting { padding-bottom: 5.5rem; }
 /* Cards scale as a whole (miniatures), so content never squashes */
 .deck-grid .model-card { zoom: var(--card-zoom); }
 .card-stack { zoom: var(--card-zoom); }
@@ -870,6 +929,7 @@ body {
 .toast.show { transform: translateX(-50%) translateY(0); }
 .toast.multi { white-space: pre-line; border-radius: var(--r-md); text-align: left; line-height: 1.6; max-width: 92vw; }
 .toast { transform: translateX(-50%) translateY(calc(100% + 3rem)); }
+body.grid-selecting .toast { bottom: 5.5rem; } /* above the selection bar */
 
 
 /* ════════ Header: title row, then one row of scoreboard (20%) + toolbar (80%) ════════ */
@@ -1254,7 +1314,9 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .stat-tile b { display: block; font: 700 1.6rem/1.1 'Orbitron', monospace; font-variant-numeric: tabular-nums; }
 .stat-tile span { display: block; font-size: 0.74rem; color: var(--text-dim); margin-top: 4px; overflow-wrap: anywhere; }
 .stat-tile.kept b { color: var(--green); } .stat-tile.dropped b { color: var(--red); } .stat-tile.unseen b { color: var(--gold); }
-.stats-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+/* Two columns that stack independently, so a short panel never leaves a gap beside a tall one */
+.stats-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.stats-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .stats-panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
 .stats-panel h2 { font: 700 1rem 'Orbitron', monospace; margin: 2px 0 4px; }
 .stats-note { font-size: 0.76rem; color: var(--text-dim); margin: 0 0 10px; }
@@ -1289,9 +1351,9 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .stats-list li > span:last-child:not(.rec-what) { flex: none; white-space: nowrap; font-size: 0.74rem; }
 .stats-list.recent .rec-what { flex: none; max-width: 48%; text-align: right; font-size: 0.78rem; }
 .stats-list.recent .rec-when { min-width: 0; }
+@media (max-width: 1199px) { .stats-grid { grid-template-columns: minmax(0, 1fr); } } /* one column: names keep their room */
 @media (max-width: 1023px) { .stat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
-  .stats-grid { grid-template-columns: minmax(0, 1fr); }
   .stats { padding: 0 10px; }
   .stat-tile b { font-size: 1.3rem; }
   .stats-list.recent li { flex-wrap: wrap; }
@@ -1384,6 +1446,12 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .instr-options label:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .instr-options input { accent-color: var(--accent); margin-top: 2px; flex: none; }
 .instr-options label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Which computer: one row of options, shown when rejected models are on more than one */
+.instr-machine { grid-template-columns: 1fr; }
+.instr-machine[hidden] { display: none; }
+.machine-row { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.machine-row .n { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.instr-machine .tool-note { margin: 6px 0 0; }
 /* Coding tools: monogram chips */
 .instr-tools { margin-bottom: 12px; }
 .tool-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin-top: 6px; }
@@ -1522,7 +1590,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
         <div class="lang-menu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
       </div>
       <button class="btn" id="sourcesBtn" onclick="openSources()" title="Model servers on other machines" data-i18n-attr="title:act.sourcesTip"><span class="ico" aria-hidden="true">⚙</span><span class="lbl" data-i18n="act.sources">Sources</span></button>
-      <button class="btn" id="importBtn" onclick="importLocalModels(event)" title="Add models from Ollama, LM Studio, llama.cpp and your saved servers. Shift+click also brings back cards you deleted." data-i18n-attr="title:act.importTip"><span class="ico" aria-hidden="true">⟳</span><span class="lbl" data-i18n="act.import">Import</span></button>
+      <button class="btn" id="importBtn" onclick="importLocalModels(event)" title="Add models from Ollama, LM Studio, llama.cpp and your saved servers. If it finds models whose cards you deleted, it asks whether to add them back." data-i18n-attr="title:act.importTip"><span class="ico" aria-hidden="true">⟳</span><span class="lbl" data-i18n="act.import">Import</span></button>
       <button class="btn" id="instrBtn" onclick="openInstructions()" hidden title="Write a prompt that tells an LLM how to remove the models you dropped"><span class="ico" aria-hidden="true">✦</span><span class="lbl" data-i18n="act.instructions">Instructions</span></button>
       <button class="btn" id="shareBtn" onclick="openShare()" title="Share your leaderboard, a deck or a card as an image or text" data-i18n-attr="title:act.shareTip"><span class="ico" aria-hidden="true">⤴</span><span class="lbl" data-i18n="act.share">Share</span></button>
       <button class="btn primary" onclick="openAddModal()" title="Add a model by hand" data-i18n-attr="title:act.addTip"><span class="ico" aria-hidden="true">＋</span><span class="lbl" data-i18n="act.add">Add model</span></button>
@@ -1538,6 +1606,14 @@ html, body { overflow-x: hidden; overflow-x: clip; }
   </div>
 
   <div class="hud-bar panel">
+    <div class="seg view-toggle" role="group" aria-label="View" data-i18n-attr="aria-label:view.group">
+      <button class="active" onclick="setView('deck', this)" title="Swipe the top card" data-i18n-attr="title:view.deckTip"><img class="ico ico-logo" src="favicon.svg" alt="" aria-hidden="true"><span class="lbl" data-i18n="view.deck">Deck</span></button>
+      <button onclick="setView('flow', this)" title="Browse the whole deck" data-i18n-attr="title:view.flowTip"><span class="ico" aria-hidden="true">🌀</span><span class="lbl" data-i18n="view.flow">Flow</span></button>
+      <button onclick="setView('grid', this)" title="See every card at once" data-i18n-attr="title:view.gridTip"><span class="ico" aria-hidden="true">📋</span><span class="lbl" data-i18n="view.grid">Grid</span></button>
+      <button onclick="setView('board', this)" title="Leaderboard: your best winners and biggest losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Leaderboard</span></button>
+      <button onclick="setView('stats', this)" title="Stats: your makers, your choices over time, and the cards you changed your mind on" data-i18n-attr="title:view.statsTip"><span class="ico" aria-hidden="true">📊</span><span class="lbl" data-i18n="view.stats">Stats</span></button>
+    </div>
+
     <div class="seg filter-tabs" id="filterTabs" role="group" aria-label="Show" data-i18n-attr="aria-label:filter.group">
       <button class="filter-tab active" data-filter="all" data-i18n="filter.all">All</button>
       <button class="filter-tab" data-filter="approved"><span class="dot kept"></span><span data-i18n="filter.kept">Kept</span></button>
@@ -1553,13 +1629,6 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <kbd class="search-key" title="Press / to search" data-i18n-attr="title:search.keyTip">/</kbd>
     </div>
 
-    <div class="seg view-toggle" role="group" aria-label="View" data-i18n-attr="aria-label:view.group">
-      <button class="active" onclick="setView('deck', this)" title="Swipe the top card" data-i18n-attr="title:view.deckTip"><img class="ico ico-logo" src="favicon.svg" alt="" aria-hidden="true"><span class="lbl" data-i18n="view.deck">Deck</span></button>
-      <button onclick="setView('flow', this)" title="Browse the whole deck" data-i18n-attr="title:view.flowTip"><span class="ico" aria-hidden="true">🌀</span><span class="lbl" data-i18n="view.flow">Flow</span></button>
-      <button onclick="setView('grid', this)" title="See every card at once" data-i18n-attr="title:view.gridTip"><span class="ico" aria-hidden="true">📋</span><span class="lbl" data-i18n="view.grid">Grid</span></button>
-      <button onclick="setView('board', this)" title="Leaderboard: your best winners and biggest losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Leaderboard</span></button>
-      <button onclick="setView('stats', this)" title="Stats: your makers, your choices over time, and the cards you changed your mind on" data-i18n-attr="title:view.statsTip"><span class="ico" aria-hidden="true">📊</span><span class="lbl" data-i18n="view.stats">Stats</span></button>
-    </div>
 
     <label class="size-control" title="Card size. Smaller fits more cards" data-i18n-attr="title:size.tip">
       <span aria-hidden="true">🂠</span>
@@ -1570,7 +1639,16 @@ html, body { overflow-x: hidden; overflow-x: clip; }
   </div>
 </header>
 
-<div id="app"></div>
+<div id="app"><div class="boot" role="status"><span class="boot-cards" aria-hidden="true"><i></i><i></i><i></i></span><span id="bootText">Loading your deck…</span></div></div>
+<script>
+  // Before the translations load: the loading line in the browser's language
+  (function () {
+    var m = { de: 'Dein Deck wird geladen…', es: 'Cargando tu mazo…', fr: 'Chargement de ton deck…', pt: 'Carregando seu baralho…', ja: 'デッキを読み込み中…', zh: '正在加载卡组…' };
+    var l = ''; try { l = localStorage.getItem('lang') || ''; } catch (e) {}
+    l = (l || navigator.language || '').slice(0, 2).toLowerCase();
+    if (m[l]) document.getElementById('bootText').textContent = m[l];
+  })();
+</script>
 
 <!-- Add/Edit Modal -->
 <div class="modal-overlay" id="modal">
@@ -1692,6 +1770,13 @@ html, body { overflow-x: hidden; overflow-x: clip; }
   <div class="modal instr-modal" role="dialog" aria-modal="true" aria-labelledby="instrTitle">
     <h2 id="instrTitle" data-i18n="instr.title">Cleanup instructions</h2>
     <p class="src-intro" id="instrIntro"></p>
+    <div class="instr-options instr-machine" id="instrMachineWrap" hidden>
+      <fieldset>
+        <legend data-i18n="instr.machine">Which computer to clean up</legend>
+        <div class="machine-row" id="instrMachines"></div>
+        <p class="tool-note" data-i18n="instr.machineNote">Each prompt covers one computer. Run it on that computer, then pick the next one.</p>
+      </fieldset>
+    </div>
     <div class="instr-options">
       <fieldset>
         <legend data-i18n="instr.what">What to remove</legend>
@@ -1828,6 +1913,19 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 </div>
 
 <!-- Help: everything in one place (? button or the ? key) -->
+<div class="modal-overlay" id="goneModal">
+  <div class="modal gone-modal" role="dialog" aria-modal="true" aria-labelledby="goneTitle">
+    <h2 id="goneTitle"></h2>
+    <p class="src-intro" id="goneIntro"></p>
+    <ul class="gone-list" id="goneList"></ul>
+    <p class="gone-note" id="goneNote"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="goneKeep" onclick="pickKeep()"></button>
+      <button type="button" class="btn primary" id="goneRemove" onclick="pickAct()"></button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="helpModal">
   <div class="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <h2 id="helpTitle" data-i18n="help.title">Help</h2>
@@ -1838,10 +1936,10 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <section class="help-sec"><h3 data-i18n="help.reviewT">Reviewing</h3><div data-i18n-html="help.review"><strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Leaderboard</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or Unseen, and search names, quants, notes and capabilities.</div></section>
       <section class="help-sec"><h3 data-i18n="help.cardsT">Cards</h3><div data-i18n-html="help.cards">Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.</div></section>
       <section class="help-sec"><h3 data-i18n="help.statsT">Stats and battle records</h3><div data-i18n-html="help.stats"><strong>📊 Stats</strong> shows your deck by maker, what you added, kept and dropped each week, the cards you changed your mind on most, and recent activity. Each card keeps a <strong>battle record</strong> on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count. On the back you can also set the card's maker, if its name didn't give it away, and choose its art: the maker's logo or the emoji.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.importT">Importing</h3><div data-i18n-html="help.import">Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. Shift+click Import to bring back cards you deleted. Under Sources you can add servers on other machines or scan your network for them.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.importT">Importing</h3><div data-i18n-html="help.import">Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. If it finds models whose cards you deleted, it asks whether to add them back (choose Not now and it won't ask again; Shift+click Import brings them all back). When the app opens it also checks for cards whose model is gone, after a cleanup say, and offers to remove them, with the ones you dropped ticked. A server that's off never counts as gone. Under Sources you can add servers on other machines or scan your network for them.</div></section>
       <section class="help-sec"><h3 data-i18n="help.instrT">Cleanup instructions</h3><div data-i18n-html="help.instr">After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown.</div></section>
       <section class="help-sec"><h3 data-i18n="help.shareT">Sharing</h3><div data-i18n-html="help.share">⤴ Share makes an image of your leaderboard, a deck you pick or one card, sized for a phone, a square post or a desktop, in dark or light. Save it, copy it, or post it to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn: the image is copied first, ready to paste. The same list comes as text or Markdown. Branding can be large, small or off, and notes stay out unless you tick them.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.displayT">Look and sound</h3><div data-i18n-html="help.display">In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider beside the views sets the card size.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.displayT">Look and sound</h3><div data-i18n-html="help.display">In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider at the end of the toolbar sets the card size.</div></section>
       <section class="help-sec"><h3 data-i18n="help.networkT">Your network</h3><div data-i18n-html="help.network">Run <code>llm-deckbuilder --install-service</code> to keep it running in the background and open it from your phone or laptop, or <code>--serve</code> to run it in a terminal. Other devices sign in once with the access key, which the tour shows on the machine running the app. Docker works too. See <em>Run it on your network</em> in the README.</div></section>
       <section class="help-sec"><h3 data-i18n="help.keysT">Keyboard</h3><div data-i18n-html="help.keys"><table class="help-keys"><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Deck: drop / keep. Flow: previous / next</td></tr><tr><td><kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Flow: first, last, back 5, forward 5</td></tr><tr><td><kbd>Enter</kbd></td><td>Open the focused card</td></tr><tr><td><kbd>R</kbd></td><td>Deck: a random card</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr><tr><td><kbd>/</kbd></td><td>Search</td></tr><tr><td><kbd>?</kbd></td><td>Open or close Help</td></tr><tr><td><kbd>Esc</kbd></td><td>Close or clear</td></tr></table></div></section>
       <section class="help-sec"><h3 data-i18n="help.troubleT">If something's off</h3><div data-i18n-html="help.trouble"><strong>No models after Import?</strong> Start Ollama or LM Studio, or set <code>MODEL_DIRS</code> to your <code>.gguf</code> folders. <strong>It opened in a browser tab?</strong> Your default browser can't make an app window and no other one was found. The README lists the browsers that can. <strong>Another device can't connect?</strong> The app has to run with <code>--serve</code> or as a service, and your firewall has to allow the port. <strong>Copy image doesn't work?</strong> Browsers allow it only over HTTPS or on this machine, so save the image instead.</div></section>
@@ -1943,6 +2041,7 @@ async function init() {
   document.dispatchEvent(new Event('langchange'));
   await fetchModels();
   render();
+  setTimeout(checkGoneCards, 1500); // after the deal; read-only, quiet if nothing's gone
 }
 
 async function fetchModels() {
@@ -1973,6 +2072,12 @@ function matchesSearch(m) {
   return searchQuery.split(/\s+/).every(t => hay.includes(t));
 }
 
+// The deck's order: a random key per card, drawn again for each new deal
+// (opening the app, the end of a round). Other views keep the usual order.
+let deckKeys = new Map();
+function shuffleDeckOrder() { deckKeys = new Map(); }
+const deckKey = m => { if (!deckKeys.has(m.id)) deckKeys.set(m.id, Math.random()); return deckKeys.get(m.id); };
+
 function applyFilter() {
   let list;
   switch(currentFilter) {
@@ -1983,6 +2088,7 @@ function applyFilter() {
   }
   const inTab = list.length;
   filteredModels = list.filter(matchesSearch);
+  if (currentView === 'deck') filteredModels.sort((a, b) => deckKey(a) - deckKey(b));
   const count = document.getElementById('searchCount');
   if (count) count.textContent = searchQuery ? t('search.count', { shown: filteredModels.length, total: inTab }) : '';
 }
@@ -2256,7 +2362,7 @@ async function renderStatsView(container) {
   if (seq !== statsSeq || currentView !== 'stats') return;
   if (!Array.isArray(hist)) { container.innerHTML = `<div class="stats"><p class="stats-loading">${esc(t('stats.failed'))}</p></div>`; return; }
   if (!models.length && !hist.length) { container.innerHTML = emptyStateHTML(); return; }
-  container.innerHTML = `<div class="stats">${statsTiles(hist)}<div class="stats-grid">${statsMakers()}${statsTime(hist)}${statsMind(hist)}${statsRecent(hist)}</div>
+  container.innerHTML = `<div class="stats">${statsTiles(hist)}<div class="stats-grid"><div class="stats-col">${statsMakers()}${statsMind(hist)}</div><div class="stats-col">${statsTime(hist)}${statsRecent(hist)}</div></div>
     <p class="board-note">${esc(t('stats.note'))}</p></div>`;
 }
 function statsTiles(hist) {
@@ -2372,8 +2478,22 @@ const phoneLayout = window.matchMedia('(max-width: 767px) and (orientation: port
 let cardZoom = 1;
 
 // Smaller cards → deal a wider fan.
+// Big decks deal a wider fan (2-3x), so more of the deck is in view.
 function fanCount() {
-  return !phoneLayout.matches && cardZoom <= 0.8 ? 7 : 5;
+  if (phoneLayout.matches) return 5;
+  const base = cardZoom <= 0.8 ? 7 : 5, n = filteredModels.length;
+  return n >= 40 ? Math.max(base, 15) : n >= 15 ? Math.max(base, 11) : base;
+}
+// Wider fans deal faster per card, so the whole deal stays about as quick.
+const dealStagger = n => Math.round(DEAL_STAGGER * Math.min(1, 7 / Math.max(n, 1)));
+// Fan geometry for a card `depth` places behind the top one: alternating
+// left and right, each pair further out. Wider fans spread the same arc
+// thinner instead of fanning out further.
+function fanSpot(depth, count) {
+  const levels = Math.max(3, Math.ceil((count - 1) / 2)), level = Math.ceil(depth / 2), side = depth % 2 ? -1 : 1;
+  const span = 3 / levels; // 1 for the classic 5-7 card fan; wider fans pack the same arc tighter
+  return { tx: side * Math.round(level * 35 * span), rot: side * +(level * 9 * span).toFixed(1),
+    s: 1 - level * 0.035 * span, dim: 1 - level * 0.12 * span };
 }
 
 function setCardZoom(pct, rerender) {
@@ -2426,7 +2546,7 @@ function dealRender() {
   shuffleTimers.push(setTimeout(() => {
     shuffling = false;
     document.querySelectorAll('.shuffle-in').forEach(el => el.classList.remove('shuffle-in'));
-  }, (n - 1) * DEAL_STAGGER + DEAL_DURATION + 50));
+  }, (n - 1) * dealStagger(n) + DEAL_DURATION + 50));
 }
 
 function renderStats() {
@@ -2478,19 +2598,16 @@ function renderDeck(container, opts = {}) {
   // Fanned hand: top card centered, up to 4 behind it alternating left/right,
   // each further back tilted and offset more. Geometry lives in CSS vars so
   // hover/mobile can scale the whole fan via --fan.
-  const FAN = [ // [translateX px, rotate deg] per depth
-    null, [-38, -9], [38, 9], [-72, -18], [72, 18], [-104, -27], [104, 27],
-  ];
-  const maxVisible = Math.min(filteredModels.length, fanCount());
+  const maxVisible = Math.min(filteredModels.length, fanCount()), stagger = dealStagger(maxVisible);
   let cardsHTML = '';
   for (let depth = maxVisible - 1; depth >= 0; depth--) {
     const m = filteredModels[depth];
     const isTop = depth === 0;
     // Deal order: back card first, top card last.
-    let style = `z-index:${maxVisible - depth}; --delay:${(maxVisible - 1 - depth) * DEAL_STAGGER}ms;`;
+    let style = `z-index:${maxVisible - depth}; --delay:${(maxVisible - 1 - depth) * stagger}ms;`;
     if (!isTop) {
-      const [tx, rot] = FAN[depth];
-      style += `--tx:${tx}px; --rot:${rot}deg; --s:${(1 - depth * 0.035).toFixed(3)}; --dim:${(1 - depth * 0.12).toFixed(2)};`;
+      const f = fanSpot(depth, maxVisible);
+      style += `--tx:${f.tx}px; --rot:${f.rot}deg; --s:${f.s.toFixed(3)}; --dim:${f.dim.toFixed(2)};`;
     }
     cardsHTML += `<div class="model-card cat-${safeCat(m.category)} ${isTop ? 'top-card' : 'stack-bg'}"
       data-id="${m.id}" style="${style}"
@@ -2521,12 +2638,99 @@ function renderDeck(container, opts = {}) {
 function renderGrid(container, opts = {}) {
   if (filteredModels.length === 0) {
     container.innerHTML = emptyStateHTML();
+    gridSel.clear(); gridSelecting = false; document.body.classList.remove('grid-selecting');
     return;
   }
-  container.innerHTML = `<div class="deck-grid ${opts.shuffle && !reducedMotion.matches ? 'shuffle-in' : ''}">${filteredModels.map((m, i) =>
-    `<div class="model-card cat-${safeCat(m.category)}" data-id="${m.id}" style="--delay:${Math.min(i, 12) * 40}ms" onkeydown="cardKey(event, ${m.id})" tabindex="0" role="button" aria-label="${esc(t('card.gridLabel', { name: m.name, status: t(m.approved === true ? 'status.kept' : m.approved === false ? 'status.dropped' : 'status.unseen') }))}">${buildCardHTML(m, false)}</div>`
-  ).join('')}</div>`;
+  const shown = new Set(filteredModels.map(m => m.id));
+  [...gridSel].forEach(id => { if (!shown.has(id)) gridSel.delete(id); }); // only cards on screen stay picked
+  container.innerHTML = `<div class="grid-tools"><button type="button" class="btn${gridSelecting ? ' active' : ''}" id="gridSelectBtn" aria-pressed="${gridSelecting}" onclick="setGridSelecting(!gridSelecting)" title="${esc(t('grid.selectTip'))}">☑ ${esc(t('grid.select'))}</button></div>
+  <div class="deck-grid${gridSelecting ? ' selecting' : ''} ${opts.shuffle && !reducedMotion.matches ? 'shuffle-in' : ''}">${filteredModels.map((m, i) =>
+    `<div class="model-card cat-${safeCat(m.category)}${gridSel.has(m.id) ? ' selected' : ''}" data-id="${m.id}"${gridSelecting ? ` aria-selected="${gridSel.has(m.id)}"` : ''} style="--delay:${Math.min(i, 12) * 40}ms" onkeydown="cardKey(event, ${m.id})" tabindex="0" role="button" aria-label="${esc(t('card.gridLabel', { name: m.name, status: t(m.approved === true ? 'status.kept' : m.approved === false ? 'status.dropped' : 'status.unseen') }))}">${buildCardHTML(m, false)}</div>`
+  ).join('')}</div>${gridSelecting ? `<div class="select-bar" role="toolbar" aria-label="${esc(t('grid.select'))}">
+    <span class="sel-count" id="selCount" aria-live="polite"></span>
+    <button type="button" class="btn" onclick="selectAllGrid()">${esc(t('grid.selectAll'))}</button>
+    <button type="button" class="btn danger" id="selDelete" onclick="deleteSelected()"></button>
+    <button type="button" class="btn" onclick="setGridSelecting(false)">${esc(t('grid.cancel'))}</button>
+  </div>` : ''}`;
+  if (gridSelecting) updateSelectBar();
+  document.body.classList.toggle('grid-selecting', gridSelecting);
 }
+
+// ── Grid: pick many cards, delete them together; or hold a card's ✕ ──
+let gridSelecting = false, gridAnchor = null;
+const gridSel = new Set();
+function setGridSelecting(on) {
+  gridSelecting = on;
+  if (!on) { gridSel.clear(); gridAnchor = null; }
+  if (currentView === 'grid') render();
+}
+function updateSelectBar() {
+  const n = gridSel.size, c = document.getElementById('selCount'), d = document.getElementById('selDelete');
+  if (c) c.textContent = t('grid.selected', { n });
+  if (d) { d.textContent = '🗑 ' + t('grid.delete', { n }); d.disabled = !n; }
+}
+function markSelected(id) {
+  const card = document.querySelector(`.deck-grid .model-card[data-id="${id}"]`);
+  if (card) { card.classList.toggle('selected', gridSel.has(id)); card.setAttribute('aria-selected', String(gridSel.has(id))); }
+}
+// Click toggles; Shift+click picks the range from the last one clicked
+function pickGridCard(id, range) {
+  if (range && gridAnchor != null) {
+    const ids = filteredModels.map(m => m.id), a = ids.indexOf(gridAnchor), b = ids.indexOf(id);
+    if (a >= 0 && b >= 0) { ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => { gridSel.add(x); markSelected(x); }); updateSelectBar(); return; }
+  }
+  if (gridSel.has(id)) gridSel.delete(id); else gridSel.add(id);
+  gridAnchor = id;
+  markSelected(id);
+  updateSelectBar();
+}
+function selectAllGrid() {
+  const all = filteredModels.every(m => gridSel.has(m.id));
+  filteredModels.forEach(m => { if (all) gridSel.delete(m.id); else gridSel.add(m.id); markSelected(m.id); });
+  updateSelectBar();
+}
+function deleteSelected() { if (gridSel.size) deleteCards([...gridSel]); }
+// Deletes cards as one step: ↶ brings them all back. Like a single delete,
+// Import won't bring them back by itself (it asks).
+async function deleteCards(ids) {
+  const items = [];
+  for (const id of ids) {
+    const m = models.find(x => x.id === id);
+    if (!m) continue;
+    try { await deleteCard(id); items.push({ id, snap: fullCopy(m) }); }
+    catch (e) { showToast(t('toast.deleteFailed', { error: e.message })); }
+  }
+  if (!items.length) return;
+  record(items.length === 1 ? { kind: 'delete', id: items[0].id, name: items[0].snap.name, snap: items[0].snap }
+    : { kind: 'deleteMany', items, name: items.map(i => i.snap.name).join(', ') });
+  sfx.play('trash');
+  gridSel.clear(); gridAnchor = null; gridSelecting = false;
+  await fetchModels();
+  render();
+  showToast(items.length === 1 ? t('toast.deleted', { name: items[0].snap.name }) : t('grid.deleted', { n: items.length }), 4000);
+}
+// Hold ✕ for HOLD_MS: the ring fills, then the card goes. Let go early and nothing happens.
+const HOLD_MS = 600;
+let holdTimer = null, holdEl = null, holdDone = 0;
+function endHold() { clearTimeout(holdTimer); holdTimer = null; if (holdEl) holdEl.classList.remove('holding'); holdEl = null; }
+document.addEventListener('pointerdown', e => {
+  if (currentView !== 'grid' || gridSelecting || e.button !== 0) return;
+  const del = e.target.closest && e.target.closest('.deck-grid [data-del]');
+  if (!del) return;
+  e.preventDefault();
+  endHold();
+  holdEl = del;
+  del.style.setProperty('--hold', HOLD_MS + 'ms');
+  del.classList.add('holding');
+  const id = +del.closest('.model-card').dataset.id;
+  holdTimer = setTimeout(() => { endHold(); holdDone = Date.now(); deleteCards([id]); }, HOLD_MS);
+});
+['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, endHold));
+document.addEventListener('pointerout', e => { if (holdEl && e.target === holdEl) endHold(); });
+// A short click on ✕ only explains itself
+document.addEventListener('click', e => {
+  if (currentView === 'grid' && Date.now() - holdDone > 1500 && e.target.closest && e.target.closest('.deck-grid [data-del]')) showToast(t('card.holdDelete'));
+});
 
 function buildCardHTML(m, interactive) {
   const stars = Array.from({length:5}, (_,i) => {
@@ -2545,6 +2749,7 @@ function buildCardHTML(m, interactive) {
 
   return `<div class="card-inner">
       <span class="card-edit" data-edit aria-hidden="true" title="${esc(t('card.editTip'))}">✎</span>
+      <span class="card-del" data-del aria-hidden="true" title="${esc(t('card.holdDelete'))}">✕</span>
       <div class="swipe-overlay like">LIKE</div>
       <div class="swipe-overlay nope">NOPE</div>
       <div class="card-art ${bgClass}">
@@ -2799,8 +3004,14 @@ function dragEnd(e) {
 document.addEventListener('pointerup', e => {
   if (currentView !== 'grid' || e.button !== 0) return;
   const card = e.target.closest && e.target.closest('.deck-grid .model-card');
-  if (!card) return;
+  if (!card || e.target.closest('[data-del]')) return;
   const id = parseInt(card.dataset.id);
+  // Select mode, or Ctrl/⌘/Shift+click to start it: pick cards instead of opening them
+  if (gridSelecting || e.ctrlKey || e.metaKey || e.shiftKey) {
+    if (!gridSelecting) { gridSelecting = true; render(); }
+    pickGridCard(id, e.shiftKey);
+    return;
+  }
   if (e.target.closest('[data-edit]') || isDoubleTap(id)) openEditModal(id, card);
 });
 
@@ -2832,6 +3043,7 @@ function promoteCard(id) {
   if (idx <= 0) return;
   const move = () => {
     const [m] = filteredModels.splice(idx, 1);
+    filteredModels.push(filteredModels.shift()); // the old top card goes to the back, so the fan fills from deeper in the deck
     filteredModels.unshift(m);
     shuffling = false;
     render({ promoted: !reducedMotion.matches });
@@ -2872,10 +3084,31 @@ function swipeAction(like, cardEl) {
   setTimeout(() => {
     filteredModels = filteredModels.filter(m => m.id !== id);
     swiping = false;
+    if (!filteredModels.length && currentView === 'deck') {
+      checkRoundComplete(); // sees the emptied deck first
+      reshuffleDeck();
+      return;
+    }
     render();
     checkRoundComplete();
     showToast(t(like ? 'toast.kept' : 'toast.dropped', { name: model.name }));
   }, 400);
+}
+
+// The last card is gone: deal the deck again, with every change showing, so
+// you can see they all took. If the tab you're on is now empty (every
+// unseen card reviewed, say), deal the whole deck.
+function reshuffleDeck() {
+  shuffleDeckOrder();
+  applyFilter();
+  if (!filteredModels.length && currentFilter !== 'all') {
+    currentFilter = 'all';
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.toggle('active', t.dataset.filter === 'all'));
+    applyFilter();
+  }
+  if (!filteredModels.length) { render(); return; }
+  shuffleRender();
+  showToast(t('deck.reshuffled'), 2500);
 }
 
 // ── API ──
@@ -3075,6 +3308,10 @@ function finishFlip(keepCardHidden) {
   // Cancel (not finish): held end states, like the close's fade-out, must not linger
   if (flipBusy) flipBusy.forEach(a => { try { a.cancel(); } catch (e) {} });
   flipBusy = null;
+  // And anything else still holding the sheet or backdrop: a held edge-on turn
+  // left over from a close kept the next opened sheet invisible behind the blur
+  const modal = document.getElementById('modal');
+  if (modal) [modal, ...modal.querySelectorAll('.edit-sheet, .edit-sheet > *')].forEach(n => n.getAnimations().forEach(a => { try { a.cancel(); } catch (e) {} }));
   document.querySelectorAll('.flip-fly').forEach(n => n.remove());
   if (!keepCardHidden) document.querySelectorAll('.flip-hidden').forEach(n => n.classList.remove('flip-hidden'));
   const sheet = document.querySelector('#modal .edit-sheet');
@@ -3213,7 +3450,7 @@ function hideEditSheet() {
         { transform: `${FLIP_PERSPECTIVE} translate(${dx}px, ${dy}px) rotateY(90deg) scale(${k})` },
         { transform: `${FLIP_PERSPECTIVE} translate(0, 0) rotateY(0deg) scale(1)` },
       ], { duration: 340, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'forwards' });
-      flipBusy = [pB, dim];
+      flipBusy = [pA, pB, dim];
       return pB.finished.then(() => {
         wrap.remove();
         done();
@@ -3519,7 +3756,9 @@ function renderScanHits() {
 async function addScanHit(i) {
   const h = scanHits[i];
   if (!h) return;
-  const label = (h.hostname || h.host).split('.')[0];
+  const host = h.hostname || h.host;
+  // A name's first part ("mediabox" from mediabox.home.arpa); an IP address stays whole
+  const label = /^\d+(\.\d+){3}$/.test(host) || host.includes(':') ? host : host.split('.')[0];
   if (h.needs_key) {
     // Pre-fill the form; the key is the one thing we can't know.
     resetSourceForm();
@@ -3555,14 +3794,159 @@ async function importLocalModels(ev) {
       ? t('import.srcOk', { label: s.label, found: s.found, added: s.added })
       : t('import.srcBad', { label: s.label, error: s.error || s.status }));
     let head = n ? t('import.done', { n }) : t('import.none');
-    if (data.hidden) head += ' · ' + t('import.hidden', { n: data.hidden });
     showToast([head, ...lines].join('\n'), lines.length ? 6000 : 2500);
     if (n) { sfx.play('add'); await fetchModels(); render(); }
+    if (!(data.missing && data.missing.length && offerGoneCards(data.missing)) && data.hidden_cards && data.hidden_cards.length) offerHiddenCards(data.hidden_cards);
     return data;
   } catch (e) {
     showToast(t('import.error', { error: e.message }));
   } finally {
     btn.disabled = false;
+  }
+}
+
+// ── Pick dialog: a ticked list and one question ──
+// Used for cards whose model is gone, and for cards you deleted that Import
+// found again. "Not now" remembers the unticked rows on this browser, so the
+// same question doesn't come back every time.
+let pick = null;
+const pickSeen = () => { try { return JSON.parse(localStorage.getItem('goneKept') || '[]'); } catch (e) { return []; } };
+function pickRemember(tags) {
+  try { localStorage.setItem('goneKept', JSON.stringify([...new Set([...pickSeen(), ...tags])].slice(-500))); } catch (e) {}
+}
+function openPick(cfg) {
+  const seen = new Set(pickSeen());
+  const rows = cfg.rows.filter(r => !seen.has(r.tag));
+  if (!rows.length) return false;
+  const busy = ['modal', 'sourcesModal', 'instrModal', 'helpModal', 'shareModal', 'goneModal'].some(id => { const el = document.getElementById(id); return el && el.classList.contains('open'); });
+  if (busy || document.querySelector('.tour')) return false; // not on top of something else; Import asks again
+  pick = { ...cfg, rows };
+  goneTitle.textContent = cfg.title;
+  goneIntro.textContent = cfg.intro(rows.length);
+  goneNote.textContent = cfg.note;
+  goneKeep.textContent = cfg.keepLabel;
+  goneList.innerHTML = rows.map((r, i) => `<li><label>
+    <input type="checkbox" value="${i}"${r.checked ? ' checked' : ''}>
+    <span class="gone-name">${esc(r.name)}</span><span class="gone-meta">${esc(r.meta)}</span></label></li>`).join('');
+  goneList.onchange = updatePickButton;
+  updatePickButton();
+  goneModal.classList.add('open');
+  const first = goneList.querySelector('input');
+  if (first) first.focus();
+  return true;
+}
+const pickTicked = () => [...goneList.querySelectorAll('input:checked')].map(i => pick.rows[+i.value]);
+function updatePickButton() {
+  const n = pickTicked().length;
+  goneRemove.textContent = pick.actLabel(n);
+  goneRemove.disabled = !n;
+}
+function closeGone() { const was = goneModal.classList.contains('open'); goneModal.classList.remove('open'); if (was) pickNext(); }
+function pickKeep() {
+  pickRemember(pick.rows.map(r => r.tag));
+  closeGone();
+}
+async function pickAct() {
+  const ticked = pickTicked(), cfg = pick;
+  pickRemember(cfg.rows.filter(r => !ticked.includes(r)).map(r => r.tag)); // the unticked ones: not asked again
+  const next = pickQueue; pickQueue = [];
+  closeGone();
+  await cfg.act(ticked);
+  pickQueue = next; pickNext();
+}
+// Dialogs waiting their turn (the startup check can have two questions)
+let pickQueue = [];
+function pickNext() {
+  const next = pickQueue.shift();
+  if (next) setTimeout(() => { if (!next()) pickNext(); }, 350);
+}
+
+// Cards whose model is gone (after a cleanup, say). The server compares
+// imported cards with what their sources list now. Only sources that answered
+// count, so a server that's off never empties the deck. Dropped cards come
+// ticked: that's what the cleanup prompt removes.
+async function checkGoneCards() {
+  try {
+    const r = await fetch(`${API}/missing`);
+    if (!r.ok) return;
+    const data = await r.json();
+    const asks = [];
+    if (data.missing && data.missing.length) asks.push(() => offerGoneCards(data.missing));
+    if (data.new && data.new.length) asks.push(() => offerNewCards(data.new));
+    pickQueue = asks; pickNext();
+  } catch (e) {}
+}
+
+// Models installed since the deck was last imported (a new download, say)
+function offerNewCards(list) {
+  return openPick({
+    title: t('new.title'), intro: n => t('new.intro', { n }), note: t('new.note'), keepLabel: t('new.keep'),
+    actLabel: n => t('new.add', { n }),
+    rows: list.map(m => ({ tag: 'new:' + m.key, key: m.key, name: m.name,
+      meta: [m.provider, m.size_gb ? m.size_gb.toFixed(1) + ' GB' : ''].filter(Boolean).join(' · '), checked: true })),
+    act: addNewCards,
+  });
+}
+async function addNewCards(rows) {
+  try {
+    const data = await postJSON(`${API}/seed`, { only: rows.map(r => r.key) });
+    if (data.error) throw new Error(data.error);
+    const n = (data.added || []).length;
+    if (n) sfx.play('add');
+    await fetchModels();
+    applyFilter();
+    shuffleRender();
+    showToast(t('new.added', { n }), 3000);
+  } catch (e) {
+    showToast(t('import.error', { error: e.message }));
+  }
+}
+function offerGoneCards(list) {
+  const status = m => m.approved === false ? t('filter.dropped') : m.approved === true ? t('filter.kept') : t('filter.unseen');
+  return openPick({
+    title: t('gone.title'), intro: n => t('gone.intro', { n }), note: t('gone.note'), keepLabel: t('gone.keep'),
+    actLabel: n => t('gone.remove', { n }),
+    rows: list.filter(m => models.some(x => x.id === m.id)).map(m => ({
+      tag: `${m.id}:${m.name}`, id: m.id, name: m.name, meta: `${status(m)} · ${m.provider || m.source}`, checked: m.approved === false })),
+    act: removeGoneCards,
+  });
+}
+async function removeGoneCards(rows) {
+  const items = [];
+  for (const { id } of rows) {
+    const m = models.find(x => x.id === id);
+    if (!m) continue;
+    try { await deleteCard(id, true); items.push({ id, snap: fullCopy(m) }); }
+    catch (e) { showToast(t('toast.deleteFailed', { error: e.message })); }
+  }
+  if (!items.length) return;
+  record({ kind: 'deleteMany', gone: true, items, name: items.map(i => i.snap.name).join(', ') });
+  sfx.play('trash');
+  await fetchModels();
+  render();
+  showToast(t('gone.removed', { n: items.length }), 4000);
+}
+
+// Cards you deleted that Import found again: ask instead of hiding them quietly
+function offerHiddenCards(list) {
+  return openPick({
+    title: t('back.title'), intro: n => t('back.intro', { n }), note: t('back.note'), keepLabel: t('back.keep'),
+    actLabel: n => t('back.add', { n }),
+    rows: list.map(h => ({ tag: 'deleted:' + h.keys.join('|'), name: h.name, meta: h.provider || '', keys: h.keys, checked: true })),
+    act: restoreHiddenCards,
+  });
+}
+async function restoreHiddenCards(rows) {
+  try {
+    const data = await postJSON(`${API}/seed/restore`, { keys: rows.flatMap(r => r.keys) });
+    if (data.error) throw new Error(data.error);
+    const n = (data.added || []).length;
+    if (n) sfx.play('add');
+    await fetchModels();
+    render();
+    showToast(t('back.added', { n }), 3000);
+  } catch (e) {
+    showToast(t('import.error', { error: e.message }));
   }
 }
 
@@ -3605,7 +3989,7 @@ document.getElementById('filterTabs').addEventListener('click', e => {
   if (!tab) return;
   document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
   tab.classList.add('active');
-  if (currentFilter === tab.dataset.filter) return;
+  if (currentFilter === tab.dataset.filter && filteredModels.length) return; // an emptied deck: the same tab deals it again
   currentFilter = tab.dataset.filter;
   flowId = null; flowIndex = 0;
   applyFilter();
@@ -3615,9 +3999,11 @@ document.getElementById('filterTabs').addEventListener('click', e => {
 function setView(view, btn) {
   if (currentView === view) return;
   currentView = view;
+  if (view !== 'grid') { gridSelecting = false; gridSel.clear(); document.body.classList.remove('grid-selecting'); }
   document.querySelectorAll('.view-toggle button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   shuffleTimers.forEach(clearTimeout);
+  applyFilter(); // the deck's shuffled order, or the other views' usual one
   dealRender();
 }
 
@@ -3647,6 +4033,7 @@ document.getElementById('helpModal').addEventListener('click', e => { if (e.targ
 document.addEventListener('keydown', e => {
   const modalOpen = document.getElementById('modal').classList.contains('open')
     || document.getElementById('sourcesModal').classList.contains('open')
+    || document.getElementById('goneModal').classList.contains('open')
     || document.getElementById('instrModal').classList.contains('open')
     || document.getElementById('helpModal').classList.contains('open');
   // ? opens or closes Help from anywhere, except while typing
@@ -3661,8 +4048,10 @@ document.addEventListener('keydown', e => {
     if (!document.getElementById('roundTip').hidden) return closeRoundTip();
     if (document.getElementById('modal').classList.contains('open')) return closeModal();
     if (document.getElementById('sourcesModal').classList.contains('open')) return closeSources();
+    if (document.getElementById('goneModal').classList.contains('open')) return closeGone();
     if (document.getElementById('instrModal').classList.contains('open')) return closeInstructions();
     if (document.getElementById('helpModal').classList.contains('open')) return closeHelp();
+    if (currentView === 'grid' && gridSelecting) return setGridSelecting(false);
     const search = document.getElementById('search');
     if (search.value) { search.value = ''; search.dispatchEvent(new Event('input')); }
     return;
@@ -3670,6 +4059,12 @@ document.addEventListener('keydown', e => {
   if (modalOpen) return;
   // Never hijack keys while typing or using a form control
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (currentView === 'grid' && gridSelecting) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAllGrid(); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && gridSel.size) { e.preventDefault(); deleteSelected(); return; }
+    const card = e.target.closest && e.target.closest('.deck-grid .model-card');
+    if (card && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); pickGridCard(+card.dataset.id, e.shiftKey); return; }
+  }
   if ((e.ctrlKey || e.metaKey) && !e.altKey) {
     const k = e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
@@ -3694,7 +4089,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ── Cleanup instructions: a prompt for an LLM to remove dropped models ──
-let instrContext = { iniPath: '' };
+let instrContext = { iniPath: '', docker: false, os: '', self: new Set() };
 
 function updateInstrButton() {
   const reviewed = models.some(m => m.approved !== null);
@@ -3720,6 +4115,15 @@ async function openInstructions() {
     const ini = (d.builtin || []).find(b => b.label === 'llama.cpp models.ini');
     instrContext.iniPath = ini ? ini.detail : '';
   } catch (e) {}
+  try { // In Docker, paths are the container's: say so in the prompt
+    const n = await (await fetch(`${API}/network`)).json();
+    instrContext.docker = n.mode === 'docker' || instrContext.iniPath === '/seed/models.ini';
+  } catch (e) { instrContext.docker = instrContext.iniPath === '/seed/models.ini'; }
+  try {
+    const v = await (await fetch(`${API}/version`)).json();
+    instrContext.os = v.os || '';
+    instrContext.self = new Set((v.self || []).map(a => a.toLowerCase())); // this computer's names and addresses
+  } catch (e) {}
   await loadCodingTools();
   document.getElementById('instrModal').classList.add('open');
   renderInstructions();
@@ -3744,6 +4148,10 @@ function countToolUses() {
 async function loadCodingTools() {
   if (!codingTools) {
     try { codingTools = (await (await fetch('agents.json', { cache: 'no-cache' })).json()).tools || []; } catch (e) { codingTools = []; }
+    // Only tools with a real end-to-end cleanup run are offered. ?untested=1
+    // shows the rest, tagged, for testing them.
+    const all = new URLSearchParams(location.search).has('untested');
+    codingTools = codingTools.filter(tl => tl.tested || all);
   }
   const on = new Set(chosenTools());
   // Alphabetical, except tools you keep coming back to: picked in STICKY_AFTER
@@ -3756,7 +4164,7 @@ async function loadCodingTools() {
       <span class="tool-mono" aria-hidden="true">${tl.icon && /^tool-icons\/[a-z0-9-]+\.svg$/.test(tl.icon)
         ? `<span class="tool-logo" style="-webkit-mask-image:url(${tl.icon});mask-image:url(${tl.icon})"></span>`
         : esc(tl.mono)}</span>
-      <span class="tool-name">${esc(tl.name)}${tl.note === 'discontinued' ? `<span class="tool-tag">${esc(t('instr.discontinued'))}</span>` : ''}</span>
+      <span class="tool-name">${esc(tl.name)}${tl.note === 'discontinued' ? `<span class="tool-tag">${esc(t('instr.discontinued'))}</span>` : ''}${tl.tested ? '' : '<span class="tool-tag">untested</span>'}</span>
       ${sticky(tl) ? '<span class="tool-pin" aria-hidden="true">📌</span>' : ''}<span class="tool-check" aria-hidden="true">✓</span>
     </label>`).join('');
 }
@@ -3766,7 +4174,10 @@ document.getElementById('toolChips').addEventListener('change', () => {
 });
 function closeInstructions() { document.getElementById('instrModal').classList.remove('open'); }
 document.getElementById('instrModal').addEventListener('click', e => { if (e.target.id === 'instrModal') closeInstructions(); });
-document.getElementById('instrModal').addEventListener('change', e => { if (e.target.matches('input')) renderInstructions(); });
+document.getElementById('instrModal').addEventListener('change', e => {
+  if (e.target.name === 'instrMachine') instrMachine = e.target.value;
+  if (e.target.matches('input')) renderInstructions();
+});
 
 // "remote:192.168.1.5:8080:model" / "192.168.1.5:8080:/path" → host and the rest
 function splitHost(s) {
@@ -3774,7 +4185,96 @@ function splitHost(s) {
   return m ? { host: m[1], port: m[2], rest: m[3] } : null;
 }
 
+// Removal steps for a model on a server that speaks Ollama's API. Real
+// Ollama removes with `ollama rm` (blobs are shared between models, so
+// never by deleting files). FastFlowLM lists its whole catalogue, so check
+// what's installed first. `where` is "" here, or " there" for another machine.
+// An ollama command aimed at a server on another port. On this computer
+// under Windows that's PowerShell's syntax; elsewhere a POSIX shell's.
+function ollamaAt(port, cmd, local) {
+  if (!port || port === '11434') return cmd;
+  return local && instrContext.os === 'windows' ? `$env:OLLAMA_HOST="127.0.0.1:${port}"; ${cmd}` : `OLLAMA_HOST=127.0.0.1:${port} ${cmd}`;
+}
+
+function ollamaApiSteps(m, name, del, where, port) {
+  if (!del) return [`Keep the model files. Remove \`${name}\` from any configs that use it.`];
+  if (/^FastFlowLM\b/.test(m.provider || '')) return [
+    `FastFlowLM lists every model it can download, not only the ones it has. Run \`flm list\`${where}: only models marked ✅ are installed.`,
+    `If \`${name}\` is installed, run \`flm remove ${name}\`${where}. If it isn't, there's nothing to delete. Just remove it from any configs that use it.`,
+    'If FastFlowLM runs in a container (Lemonade often does), run these inside it, for example `podman exec <container> flm list` or `docker exec <container> flm list`.',
+  ];
+  const steps = [
+    `Check it's there with \`ollama list\`${where}. Ollama's own commands are the source of truth: don't read its model folders.`,
+    // Locally the exact command is on the model's own "Command" line (one
+    // copy only: a second, different-looking command got blended into "rm …")
+    where ? `Run \`ollama rm ${name}\`${where}. Don't delete Ollama's blob files by hand, since models can share them.`
+          : 'Remove it with its Command line. Don\'t delete Ollama\'s blob files by hand, since models can share them.',
+  ];
+  if (!where && instrContext.os === 'windows') steps.push('If `ollama` isn\'t found, stop and tell me.');
+  // A server on another port: the ollama command talks to 11434 unless told
+  if (port && port !== '11434') steps.splice(0, 0, `Ollama's commands use port 11434, but this server is on port ${port}. Point them at it, for example \`${ollamaAt(port, 'ollama list', !where)}\`, so they reach this server and not another one.`);
+  if (where || port) steps.push(`If \`ollama\` isn't installed${where || ' here'}, the server only speaks Ollama's API (FastFlowLM and Lemonade do too). Check first that the model is actually installed (FastFlowLM: \`flm list\`, ✅ means installed), then use that server's own remove command (FastFlowLM: \`flm remove ${name}\`).`);
+  return steps;
+}
+
+// Groups the models to remove by their steps. Four or more models with the
+// same steps (the name aside) share one copy of them; each keeps its own
+// exact command. Fewer stay one entry each, the form most tested.
+let GROUP_MIN = 4; // let: the prompt tests switch grouping off to compare
+function planRemove(dropped, opts) {
+  const groups = new Map();
+  dropped.forEach(m => {
+    const d = describeSource(m, opts);
+    const name = (d.name || m.name || '');
+    const tpl = st => name.length >= 3 ? st.split(name).join('<name>') : st;
+    const steps = d.steps.map(tpl);
+    const sig = JSON.stringify(steps);
+    if (!groups.has(sig)) groups.set(sig, { steps, items: [] });
+    // The exact remove command: the Command line, or the one in its steps
+    const found = d.steps.map(st => /`((?:OLLAMA_HOST=\S+ )?(?:ollama rm|flm remove) [^`]+)`/.exec(st)).find(Boolean); // remote steps name it inline
+    groups.get(sig).items.push({ m, d, cmd: d.cmd || (found ? found[1] : ''), where: d.where.map(tpl) });
+  });
+  return [...groups.values()].map(g => {
+    // where-lines every model shares go above the list; the rest stay with each model
+    const shared = g.items[0].where.filter(w => g.items.every(it => it.where.includes(w)));
+    g.items.forEach(it => { it.own = it.d.where.filter((w, i) => !shared.includes(it.where[i])); });
+    return { ...g, shared };
+  });
+}
+
 // Where a card came from, and how that kind of model is removed.
+// Which computer a card's model is on: '' for this one, else the host of
+// the saved server it came from. Each prompt covers one computer, so an
+// agent never gets commands meant for another machine's models.
+function machineOf(m) {
+  const key = m.seed_key || '';
+  const r = key.startsWith('remote:') ? splitHost(key.slice('remote:'.length)) : null;
+  const h = r ? r.host.toLowerCase() : '';
+  return h && !instrContext.self.has(h) ? h : '';
+}
+let instrMachine = '';
+// Computers with rejected models and how many: this one first
+function instrMachines() {
+  const n = new Map();
+  models.filter(m => m.approved === false).forEach(m => { const k = machineOf(m); n.set(k, (n.get(k) || 0) + 1); });
+  return [...n].sort((a, b) => (a[0] === '' ? -1 : b[0] === '' ? 1 : a[0].localeCompare(b[0])));
+}
+// The name you gave a computer's server under Sources ("Ollama @ rig" → rig),
+// when it isn't just the address
+function machineName(host) {
+  const m = models.find(x => machineOf(x) === host && / @ /.test(x.provider || ''));
+  const n = m ? m.provider.replace(/^.* @ /, '') : '';
+  return n && n.toLowerCase() !== host ? n : '';
+}
+function renderMachines() {
+  const list = instrMachines();
+  if (!list.some(([k]) => k === instrMachine)) instrMachine = list.length ? list[0][0] : '';
+  const show = list.length > 1 || (list.length === 1 && list[0][0] !== '');
+  document.getElementById('instrMachineWrap').hidden = !show;
+  document.getElementById('instrMachines').innerHTML = show ? list.map(([k, n]) =>
+    `<label><input type="radio" name="instrMachine" value="${esc(k)}"${k === instrMachine ? ' checked' : ''}> <span>${k ? (machineName(k) ? `${esc(machineName(k))} <span class="n">(${esc(k)})</span>` : esc(k)) : esc(t('instr.thisComputer'))} <span class="n">· ${n}</span></span></label>`).join('') : '';
+}
+
 function describeSource(m, opts) {
   const key = m.seed_key || '', path = m.model_path || '';
   const out = { where: [], steps: [] };
@@ -3787,7 +4287,10 @@ function describeSource(m, opts) {
 
   if (key.startsWith('llamacpp:')) {
     const section = key.slice('llamacpp:'.length);
-    out.where.push(`Source: llama.cpp router preset${instrContext.iniPath ? ` \`${instrContext.iniPath}\`` : ' (models.ini)'}, section \`[${section}]\``);
+    const preset = instrContext.iniPath === '/seed/models.ini'
+      ? ' (your `models.ini`, the file you mounted into Docker; inside the container it\'s `/seed/models.ini`)'
+      : instrContext.iniPath ? ` \`${instrContext.iniPath}\`` : ' (models.ini)';
+    out.where.push(`Source: llama.cpp router preset${preset}, section \`[${section}]\``);
     if (path) out.where.push(fileLine(path));
     out.steps.push(`Remove the \`[${section}]\` section from the preset, and any comment just above it that only describes this model.`);
     out.steps.push(opts.tools && opts.tools.length ? 'Remove it from anywhere else that lists it, including the coding tools below.' : 'Remove it from anywhere else that lists it, such as other model lists or editor and agent configs.');
@@ -3795,21 +4298,36 @@ function describeSource(m, opts) {
     out.steps.push('Restart or reload llama-server.');
   } else if (key.startsWith('ollama:')) {
     const name = key.slice('ollama:'.length);
-    out.where.push(`Source: Ollama, model \`${name}\``);
-    out.steps.push(del ? `Run \`ollama rm ${name}\`.` : `Keep Ollama's files. Remove \`${name}\` from any configs that use it.`);
+    out.name = name;
+    out.where.push(`Source: ${/^FastFlowLM\b/.test(m.provider || '') ? 'FastFlowLM' : 'Ollama'}, model \`${name}\``);
+    if (del && !/^FastFlowLM\b/.test(m.provider || '')) out.cmd = `ollama rm ${name}`;
+    ollamaApiSteps(m, name, del, '').forEach(st => out.steps.push(st));
   } else if (key.startsWith('lmstudio:')) {
     const id = key.slice('lmstudio:'.length);
     out.where.push(`Source: LM Studio, model \`${id}\``);
-    out.steps.push(del ? `Delete \`${id}\` in LM Studio (My Models → ⋯ → Delete), or delete its folder in \`~/.lmstudio/models\` while LM Studio is closed.` : `Unload \`${id}\` and remove it from any configs that use it. Keep its files.`);
+    out.steps.push(del ? `First check it's downloaded with \`lms ls\` (LM Studio's command-line tool). Then delete \`${id}\` in LM Studio (My Models → ⋯ → Delete), or close LM Studio and delete its folder from the models folder: \`~/.lmstudio/models\` unless My Models shows you moved it.` : `Unload \`${id}\` and remove it from any configs that use it. Keep its files.`);
   } else if (key.startsWith('remote:') || key.startsWith('openai:')) {
     const r = key.startsWith('remote:') ? splitHost(key.slice('remote:'.length)) : null;
-    const host = r ? `${r.host} (port ${r.port})` : key.split(':')[1];
-    out.where.push(`Source: ${m.provider || 'a model server'} on ${host}`);
+    // A server saved under this computer's own address (192.168.x.y, its
+    // hostname) is on this computer: no "don't connect, give me commands".
+    const here = !!(r && (instrContext.self.has(r.host.toLowerCase()) || r.host.toLowerCase() === instrMachine));
+    const host = r ? `${here ? 'this computer' : r.host} (port ${r.port})` : key.split(':')[1];
+    out.where.push(`Source: ${(m.provider || 'a model server').replace(/\s@\s.*$/, '')} on ${host}`); // "Ollama @ rig" on rig → "Ollama on rig"
     const p = splitHost(path);
     if (p && p.rest.startsWith('hf:')) out.where.push(`Loaded from Hugging Face repo \`${p.rest.slice(3)}\``);
-    else if (p) out.where.push(fileLine(p.rest) + ' (on that machine)');
-    out.steps.push(`This model is on ${r ? r.host : 'another machine'}. ${opts.mode === 'agent' ? "Don't connect to it. Give me the exact commands and edits to run there." : 'Give me the exact commands and edits to run on that machine.'}`);
-    out.steps.push('There: remove it from the server\'s model list or preset' + (del ? ', delete its files' : '') + ', and restart the server.');
+    else if (p) out.where.push(fileLine(p.rest) + (here ? '' : ' (on that machine)'));
+    if (!here) out.steps.push(`This model is on ${r ? r.host : 'another machine'}. ${opts.mode === 'agent' ? "Don't connect to it. Give me the exact commands and edits to run there." : 'Give me the exact commands and edits to run on that machine.'}`);
+    const name = r ? r.rest : (m.name || '');
+    out.name = name;
+    const there = here ? '' : ' there', There = s => here ? s.replace(/^There: (.)/, (_, c) => c.toUpperCase()) : s;
+    if (/^(Ollama|FastFlowLM)\b/.test(m.provider || '')) {
+      ollamaApiSteps(m, name, del, there, r && r.port).forEach(st => out.steps.push(st));
+      if (here && del && !/^FastFlowLM\b/.test(m.provider || '')) out.cmd = ollamaAt(r.port, `ollama rm ${name}`, true);
+    } else if (/^LM Studio\b/.test(m.provider || '')) {
+      out.steps.push(There(del ? `There: first check it's downloaded with \`lms ls\` (LM Studio's command-line tool). Then delete \`${name}\` in LM Studio (My Models → ⋯ → Delete), or close LM Studio and delete its folder from the models folder: \`~/.lmstudio/models\` unless My Models shows you moved it.` : `There: unload \`${name}\` and remove it from any configs that use it. Keep its files.`));
+    } else {
+      out.steps.push(There('There: remove it from the server\'s model list or preset' + (del ? ', delete its files' : '') + ', and restart the server.'));
+    }
   } else if (key.startsWith('gguf:')) {
     const hf = /\/huggingface\/hub\/models--([^/]+?)--([^/]+)\//.exec(path);
     if (hf) {
@@ -3822,8 +4340,27 @@ function describeSource(m, opts) {
       if (del && path) out.steps.push(deleteFiles);
     }
   } else {
-    out.where.push('Source: added by hand, location unknown');
-    out.steps.push('Find where this model is installed or listed, and show me before removing anything.');
+    // Added by hand: its Provider often still names the runtime, so use that runtime's steps
+    const prov = (m.provider || '').replace(/\s@\s.*$/, '');
+    const ask = 'It was added by hand, so first check it\'s really there, and show me before removing anything.';
+    if (/^(Ollama|FastFlowLM)\b/i.test(prov)) {
+      out.where.push(`Source: ${prov} (added by hand)`);
+      out.steps.push(ask);
+      out.steps.push(/^FastFlowLM/i.test(prov)
+        ? (del ? 'Find its exact name in `flm list` (it may differ from the name above). If it\'s marked ✅ (installed), run `flm remove <that name>`. If not, there\'s nothing to delete.' : 'Keep the model files. Remove it from any configs that use it.')
+        : (del ? 'Find its exact name in `ollama list` (it may differ from the name above), then run `ollama rm <that name>`. Don\'t delete Ollama\'s blob files by hand, since models can share them.' : 'Keep the model files. Remove it from any configs that use it.'));
+    } else if (/^LM Studio\b/i.test(prov)) {
+      out.where.push('Source: LM Studio (added by hand)');
+      out.steps.push(ask);
+      out.steps.push(del ? `First check it's downloaded with \`lms ls\` (LM Studio's command-line tool). Then delete it in LM Studio (My Models → ⋯ → Delete), or close LM Studio and delete its folder from the models folder: \`~/.lmstudio/models\` unless My Models shows you moved it.` : 'Unload it and remove it from any configs that use it. Keep its files.');
+    } else if (/llama\.?cpp/i.test(prov)) {
+      out.where.push('Source: llama.cpp (added by hand)');
+      out.steps.push(ask);
+      out.steps.push('Remove it from the llama.cpp preset (`models.ini`) or launch command that loads it' + (del ? ', delete its .gguf files,' : '') + ' and restart llama-server.');
+    } else {
+      out.where.push('Source: added by hand, location unknown');
+      out.steps.push('Find where this model is installed or listed, and show me before removing anything.');
+    }
   }
   return out;
 }
@@ -3837,9 +4374,10 @@ function buildInstructions() {
     reply: document.getElementById('instrReply').checked && window.i18n && i18n.lang() !== 'en',
     tools: (codingTools || []).filter(tl => chosenTools().includes(tl.id)),
   };
-  const dropped = models.filter(m => m.approved === false);
-  const kept = models.filter(m => m.approved === true);
-  const unseen = models.length - dropped.length - kept.length;
+  const pool = models.filter(m => machineOf(m) === instrMachine); // this prompt's computer only
+  const dropped = pool.filter(m => m.approved === false);
+  const kept = pool.filter(m => m.approved === true);
+  const unseen = pool.length - dropped.length - kept.length;
   const del = opts.files === 'delete';
   const agent = opts.mode === 'agent';
   const keepList = opts.keep && kept.length;
@@ -3850,37 +4388,116 @@ function buildInstructions() {
 
   L.push('# Remove rejected models from my local LLM setup', '');
   L.push(`I rated my local models in LLM Deckbuilder and rejected the ${dropped.length} below. ` +
+    (instrMachine ? `They're all on ${instrMachine}${machineName(instrMachine) ? ` (${machineName(instrMachine)})` : ''}: run this there. ` : '') +
     (agent ? 'Remove them from my system.' : 'Tell me how to remove them. I\'ll run the commands myself.'), '');
 
-  L.push('## Rules');
-  L.push('- Before anything else, show me the disclaimer at the end of these instructions and wait for me to reply "I accept".');
+  // A numbered order of work with exact words at each checkpoint: small local
+  // models follow a script far better than a list of rules (they skipped the
+  // OK step, wandered off after removing, and never sent the summary).
+  const tools = opts.tools.length && dropped.length;
+  L.push('## Order of work');
+  L.push('Do these steps in order, and nothing else.');
+  // A small model shortened `ollama rm x` to `rm x`, which in PowerShell is
+  // Remove-Item, and claimed a removal that never ran: hence exact commands
+  // and a verify step that the summary must rest on.
+  const plan = planRemove(dropped, opts);
+  const exact = plan.some(g => g.items.some(it => it.cmd)) ? ' Where a model has a "Command" line, use exactly that, character for character.' : '';
+  L.push('1. Send your first reply: the message under "Your first reply" at the end, word for word. Then wait for me to answer "I accept".');
   if (agent) {
-    L.push('- First, check without changing anything. For each model, confirm what exists: files, sizes, config entries, running servers. Tell me what you can\'t find.');
-    if (opts.confirm) L.push('- Then work one model at a time. Show me the exact commands and edits, and wait for my OK before running them.');
+    L.push('2. Check, changing nothing. For each model under "Remove", run the checks in its steps (or give them to me and wait for what they print) to find what exists. Use only those checks. Tell me what you found and what you couldn\'t find. Only a tool can run a command: writing one in your message doesn\'t run it. If you have no tool for running commands, say so, and give me each command to run instead.');
+    L.push(opts.confirm
+      ? '3. Remove the models one at a time. Before each command or edit, send me exactly "**Next:**" followed by it, then "Reply OK to run it, or skip." End your message there, and wait for my OK. Then run it, copying it again from these instructions, not from your own message. If you can\'t run commands, ask me to run it and paste back what it printed.' + exact
+      : '3. Remove the models one at a time, following their steps.' + exact);
+    // Gemma 4 12B (OpenCode) looked for project files with a **/ glob from
+    // the disk's root after the job was done. Project files are skipped
+    // unless named, and the step ends at step 5.
+    if (tools) L.push('4. Coding tools: open only the files listed under "Coding tools", each one once, and remove the models from them' + (opts.confirm ? ' the same way as step 3' : '') + '. If a file doesn\'t mention a model under "Remove", doesn\'t exist or won\'t open, note it and move on. Skip files inside projects unless I named the project folders: don\'t look for projects. Then go straight to step 5.');
   } else {
-    L.push('- Give me commands to paste, one model at a time, each with a quick check first, like `ls -lh` on the files.');
-    if (opts.confirm) L.push('- Flag anything risky before I run it.');
+    L.push('2. Give me commands that check each model under "Remove" without changing anything, like `ls -lh` on its files. Wait for me to paste back what they print.');
+    L.push('3. Then give me the commands for one model at a time, and wait for me to say it\'s done before the next.' + (opts.confirm ? ' Flag anything risky before I run it.' : '') + exact);
+    if (tools) L.push('4. Coding tools: tell me what to change in the files listed under "Coding tools". If I tell you a file doesn\'t exist, note it and move on.');
+  }
+  const n = tools ? 5 : 4;
+  L.push(`${n}. Verify: ` + (agent ? 'run the checks from step 2 again (or give them to me and wait for what they print)' : 'give me the checks from step 2 again, and wait for what they print') + '. Do this even when the remove command said it worked: a model counts as removed only if the check shows it\'s gone. Run each check once, then go straight to the summary.');
+  // Nemotron went searching LM Studio's folders between the verify check and
+  // the summary. A form to fill in, due right after the check, keeps it on track.
+  L.push(`${n + 1}. Right after step ${n}, with nothing in between, send this summary as your reply (not to a file), filled in from what step ${n} showed. Then stop: the job is done.`);
+  L.push('');
+  L.push('   **Summary**');
+  L.push('   - Removed: (models the check shows are gone)');
+  L.push('   - Still there: (models under "Remove" that the check still shows, or "none")');
+  if (del) L.push('   - Space freed: (add up the sizes the checks showed for the removed models; if they showed none, use the sizes listed here)');
+  L.push('   - Skipped: (models I skipped or stopped before, or that failed, and why; or "none")');
+  L.push('');
+  // Replies other than the exact words: "I accept." and "ok" worked, but people
+  // type "yes", "go", "y" or ask a question instead.
+  L.push('## When I answer');
+  L.push('- I may say yes in other words, like "yes", "y", "ok", "go" or "sure", with any capitals or punctuation. Take any of them as a yes.');
+  if (agent) {
+    L.push('- "skip", "no" or "n": skip that one, and go on to the next.');
+    L.push(`- "stop" or "cancel": remove nothing more. Run the check in step ${n}, then send the summary, and you're done.`);
+    L.push('- A question or a change: answer it or make the change, then ask your last question again. Run a command only after a yes to it.');
+  } else {
+    L.push('- "done", or what the command printed: go on to the next step.');
+    L.push('- "skip", "no" or "n": skip that one, and go on to the next.');
+    L.push(`- "stop" or "cancel": remove nothing more. Give me the check in step ${n}, then send the summary, and you're done.`);
+    L.push('- A question or a change: answer it or make the change, then carry on from where we were.');
+  }
+  L.push('');
+
+  L.push('## Rules');
+  L.push('- Only tell me what a command printed or what a file contains when you actually saw it. Never guess or make up a result. If you can\'t check something, say so.');
+  L.push('- Remove or clear entries for these models. Never swap in a different model.');
+  if (agent) {
+    L.push('- If you can\'t run commands yourself, give me each command to run, and wait for me to paste back what it printed.');
+    L.push('- If a command fails or isn\'t found, stop and tell me what happened, unless the model\'s steps say what to do then. Don\'t work around it by reading the files behind it. If the same thing fails twice, stop.');
+    L.push('- Use the commands and paths in these instructions. Don\'t guess other locations, search for files (with commands like find, mdfind, lsof, du or a recursive listing, or with search tools and patterns like glob or `**/`), or look in your own workspace or project folders. If something isn\'t where they say, or a step names no path, ask me.');
+    // Qwen3.5 4B in Pi tried to save its summary to /usr/bin/summary.txt
+    L.push('- Don\'t create or save any files, other than the backups and edits these steps call for. Put results, including the summary, in your messages.');
   }
   L.push('- Touch only the models under "Remove".' + (keepList ? ' Never change anything under "Keep".' : '') + (unseen ? ' Leave all other models alone.' : ''));
   if (keepList) L.push('- One model can appear under two names, for example once from a server and once from a config file. If a "Remove" entry points at the same file or config entry as a "Keep" entry, stop and ask me.');
-  L.push(del ? '- Remove each model\'s config entries and delete its files.'
+  L.push(del ? '- Do only what each model\'s steps say: they already cover its files and config entries.'
              : '- Keep the model files. Only remove the config entries that list or load them.');
   L.push('- Back up each config file before editing it. Change only the lines for these models, and update every place that lists the same model.');
   L.push('- Don\'t use sudo, and don\'t edit shell startup files or shared server flags. If a step needs that, tell me instead.');
-  L.push('- End with a summary: what you removed, ' + (del ? 'how much space it freed, ' : '') + 'and what you skipped and why.');
   if (opts.reply) L.push(`- Reply in ${i18n.englishName()}.`);
   L.push('');
 
   L.push(`## Remove (${dropped.length})`);
   if (!dropped.length) L.push('Nothing yet. No models have been rejected.');
-  dropped.forEach((m, i) => {
-    const facts = [m.provider, m.quant, m.size_gb ? `${m.size_gb.toFixed(1)} GB` : ''].filter(Boolean).join(' · ');
-    L.push(`${i + 1}. **${m.name}**${facts ? ` (${facts})` : ''}`);
-    const d = describeSource(m, opts);
-    d.where.forEach(w => L.push(`   - ${w}`));
-    if (m.notes && m.notes.trim()) L.push(`   - My notes: ${m.notes.trim().replace(/\s+/g, ' ')}`);
-    L.push('   - Steps:');
-    d.steps.forEach(st => L.push(`     - ${st}`));
+  let num = 0;
+  const facts = m => [m.provider, m.quant, m.size_gb ? `${m.size_gb.toFixed(1)} GB` : ''].filter(Boolean).join(' · ');
+  const notes = m => m.notes && m.notes.trim() ? m.notes.trim().replace(/\s+/g, ' ') : '';
+  plan.forEach(g => {
+    if (g.items.length < GROUP_MIN) { // one model, its own steps (the form tested most)
+      g.items.forEach(({ m, d }) => {
+        const f = facts(m);
+        L.push(`${++num}. **${m.name}**${f ? ` (${f})` : ''}`);
+        if (d.cmd) L.push(`   - Command: \`${d.cmd}\``);
+        d.where.forEach(w => L.push(`   - ${w}`));
+        if (notes(m)) L.push(`   - My notes: ${notes(m)}`);
+        L.push('   - Steps:');
+        d.steps.forEach(st => L.push(`     - ${st}`));
+      });
+      return;
+    }
+    // Many models with the same steps: the steps once, then one entry per
+    // model with its own exact command. Keeps a 40-model prompt inside a
+    // small model's context window.
+    L.push('', `**Models ${num + 1}–${num + g.items.length}: the same steps for each**`);
+    g.shared.forEach(w => L.push(`- ${w}`));
+    L.push('- Steps, for each model below in turn (`<name>` stands for the model\'s name; where it has a Command line, use exactly that):');
+    g.steps.forEach(st => L.push(`  - ${st}`));
+    L.push('');
+    g.items.forEach(({ m, d, cmd, own }) => {
+      const f = facts(m);
+      L.push(`${++num}. **${m.name}**${f ? ` (${f})` : ''}`);
+      if (cmd) L.push(`   - Command: \`${cmd}\``);
+      own.forEach(w => L.push(`   - ${w}`));
+      if (notes(m)) L.push(`   - My notes: ${notes(m)}`);
+    });
+    L.push('');
   });
   L.push('');
 
@@ -3896,7 +4513,7 @@ function buildInstructions() {
   if (opts.tools.length && dropped.length) {
     const checked = opts.tools.map(tl => tl.verified).sort()[0];
     L.push(`## Coding tools (${opts.tools.length})`);
-    L.push(`Also remove the models above from these tools. Paths come from each tool's docs, checked ${checked}. If a file isn't where it says, tell me instead of searching the whole disk.`, '');
+    L.push(`Also remove the models above from these tools. Paths come from each tool's docs, checked ${checked}. If a file isn't where it says, tell me instead of searching for it. Where a step mentions files in each project, skip them unless I've named the project folders.`, '');
     opts.tools.forEach(tl => {
       L.push(`### ${tl.name}`);
       tl.steps.forEach(st => L.push(`- ${st}`));
@@ -3906,18 +4523,28 @@ function buildInstructions() {
   }
 
   L.push('## Context');
-  L.push(`- Made with LLM Deckbuilder on ${date}. Deck: ${models.length} models, ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed.`);
+  L.push(`- Made with LLM Deckbuilder on ${date}. Deck: ${pool.length} model${pool.length === 1 ? '' : 's'}, ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed.`);
   if (del && freed) L.push(`- Removing these should free about ${freed.toFixed(1)} GB.`);
   L.push('- Sizes and paths come from my last import and may be out of date. Check before acting.');
+  // Which shell to use, so an assistant that can't run commands doesn't have to ask
+  const osLine = { windows: 'This computer runs Windows. Use PowerShell commands, not Command Prompt ones (Get-ChildItem, not dir /b).', darwin: 'This computer runs macOS.', linux: 'This computer runs Linux.' }[instrContext.os];
+  if (osLine && !instrMachine && !instrContext.docker) L.push(`- ${osLine}`);
+  if (instrContext.docker && !instrMachine) L.push('- LLM Deckbuilder ran in Docker, so these paths are as the container saw them. If my model folders are mounted at the same paths (as its example setup does), they match this machine. If not, work out where each file really is before acting, and ask me if you can\'t tell.');
   L.push('');
-  L.push('## Disclaimer');
-  L.push('These instructions come from LLM Deckbuilder, free software provided as is, without any warranty (GPLv3). Following them can delete model files and change settings. I review and run them at my own risk: LLM Deckbuilder\'s author, Avik Nandy, and Harbinger Industries are not responsible for any loss of or damage to my models, files, settings or AI tools.');
+  // The first reply is a script, not an instruction to interpret: small local
+  // models echo text they're told to "show" and skip the question they're told
+  // to "ask". One copy only, so there's nothing to echo twice.
+  L.push('## Your first reply');
+  L.push('Before anything else, send me exactly the message below, word for word, and nothing else. Then stop and wait for my answer.');
   L.push('');
-  L.push('Show me this disclaimer before you change anything, and ask me to reply "I accept". Don\'t start until I do.');
+  L.push('> **Disclaimer.** These instructions come from LLM Deckbuilder, free software provided as is, without any warranty (GPLv3). Following them can delete model files and change settings. I review and run them at my own risk: LLM Deckbuilder\'s author, Avik Nandy, and Harbinger Industries are not responsible for any loss of or damage to my models, files, settings or AI tools.');
+  L.push('>');
+  L.push('> **Reply "I accept" to start, or tell me what to change.**');
   return { text: L.join('\n'), dropped: dropped.length };
 }
 
 function renderInstructions() {
+  renderMachines();
   const { text, dropped } = buildInstructions();
   const kept = models.filter(m => m.approved === true).length;
   document.getElementById('instrIntro').textContent = dropped
@@ -3982,7 +4609,7 @@ function record(entry) {
   updateHistoryButtons();
 }
 function verbFor(e) {
-  const k = { review: e.after && e.after.approved ? 'keep' : 'drop', edit: 'edit', delete: 'delete', create: 'add' }[e.kind];
+  const k = { review: e.after && e.after.approved ? 'keep' : 'drop', edit: 'edit', delete: 'delete', deleteMany: 'delete', create: 'add' }[e.kind];
   return t('hist.' + k, { name: e.name });
 }
 function updateHistoryButtons() {
@@ -4008,8 +4635,8 @@ async function restoreCard(snap) {
   remapId(snap.id, m.id);
   return m.id;
 }
-async function deleteCard(id) {
-  const res = await fetch(`${API}/models/${id}`, { method: 'DELETE' });
+async function deleteCard(id, gone) {
+  const res = await fetch(`${API}/models/${id}${gone ? '?gone=1' : ''}`, { method: 'DELETE' });
   if (!res.ok && res.status !== 404) throw new Error((await res.json().catch(() => ({}))).error || res.status);
 }
 async function stepHistory(dir, tries = 0) {
@@ -4026,6 +4653,11 @@ async function stepHistory(dir, tries = 0) {
     if (e.kind === 'review' || e.kind === 'edit') {
       await putCard(e.id, dir === 'undo' ? e.before : e.after);
       focusId = e.id;
+    } else if (e.kind === 'deleteMany') {
+      for (const it of e.items) {
+        if (dir === 'undo') { it.id = await restoreCard(it.snap); it.snap.id = it.id; }
+        else await deleteCard(it.id, !!e.gone); // gone-model cleanups skip Import's memory, like the first time
+      }
     } else if ((e.kind === 'delete' && dir === 'undo') || (e.kind === 'create' && dir === 'redo')) {
       focusId = await restoreCard(e.snap);
     } else {
@@ -4168,6 +4800,7 @@ document.querySelectorAll('.modal-overlay').forEach(ov => {
 // Enter/Space on a focused card opens its details
 function cardKey(e, id) {
   if (e.target !== e.currentTarget) return;
+  if (currentView === 'grid' && gridSelecting) return; // Space/Enter picks the card (the page's key handler)
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEditModal(id, e.currentTarget); }
 }
 

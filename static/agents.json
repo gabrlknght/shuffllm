@@ -1,5 +1,5 @@
 {
- "about": "Where coding tools keep their local-model settings, for the cleanup prompt. English only: the prompt is written in English. Each entry lists the official sources it was checked against and the date. scripts/check-agent-docs.py flags entries whose sources have changed. Each tool's icon is a one-colour logo in static/tool-icons, with its source in icon_source. The logos are their owners' trademarks, shown only to identify each tool.",
+ "about": "Only tools with a \"tested\" entry (a real end-to-end cleanup run: date and setup) are shown in the app; add ?untested=1 to the app's URL to see the rest while testing them. Where coding tools keep their local-model settings, for the cleanup prompt. English only: the prompt is written in English. Each entry lists the official sources it was checked against and the date. scripts/check-agent-docs.py flags entries whose sources have changed. Each tool's icon is a one-colour logo in static/tool-icons, with its source in icon_source. The logos are their owners' trademarks, shown only to identify each tool.",
  "tools": [
   {
    "id": "continue",
@@ -25,6 +25,7 @@
    "mono": "Cl",
    "hue": 265,
    "verified": "2026-11-20",
+   "tested": {"date": "2026-11-23", "with": "Qwen3.5 9B, macOS"},
    "docs": [
     "https://github.com/cline/cline/blob/main/docs/getting-started/config.mdx",
     "https://github.com/cline/cline/blob/main/docs/running-models-locally/overview.mdx"
@@ -99,6 +100,7 @@
    "mono": "Oc",
    "hue": 0,
    "verified": "2026-11-20",
+   "tested": {"date": "2026-11-22", "with": "Gemma 4 12B, macOS"},
    "docs": [
     "https://opencode.ai/docs/config/",
     "https://opencode.ai/docs/providers/",
@@ -145,7 +147,8 @@
     "`~/.codex/config.toml` (or `$CODEX_HOME/config.toml`), profile files `~/.codex/<name>.config.toml`, a trusted project's `.codex/config.toml`, and any system-wide config your install uses. If `model` names a removed model, clear or change it. Remove a `[model_providers.<id>]` table only if nothing else uses it.",
     "Also check the other keys that name a model: `review_model`, `agents.default_subagent_model`, `memories.consolidation_model` and `memories.extract_model`. Entries under `tui.model_availability_nux` are keyed by model name and can be removed with it.",
     "Older files may still contain `[profiles.<name>]` tables, which Codex 0.134 and later ignore.",
-    "Models run with `codex --oss` (the `oss_provider` setting or `--local-provider`) belong to Ollama or LM Studio, so remove them there."
+    "Models run with `codex --oss` (the `oss_provider` setting or `--local-provider`) belong to Ollama or LM Studio, so remove them there.",
+    "Codex's default sandbox blocks network access, and `ollama` reaches its server over the network, even on this computer. If an `ollama` command fails with \"operation not permitted\", don't work around it: tell me to restart Codex with `codex -c sandbox_workspace_write.network_access=true`, or give me the commands to run myself."
    ],
    "icon": "tool-icons/codex.svg",
    "icon_source": "LobeHub icons (MIT): https://github.com/lobehub/lobe-icons (Codex)"
@@ -211,6 +214,7 @@
    "mono": "Pi",
    "hue": 300,
    "verified": "2026-11-20",
+   "tested": {"date": "2026-11-22", "with": "Qwen3.5 4B, macOS"},
    "docs": [
     "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md",
     "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md"
@@ -218,7 +222,7 @@
    "steps": [
     "`~/.pi/agent/models.json` (`PI_CODING_AGENT_DIR` moves it). Remove entries from `providers.<id>.models` whose `id` is a model to remove.",
     "In `~/.pi/agent/settings.json` and each project's `.pi/settings.json`, clear `defaultModel` if it names a removed model, and take removed models out of `enabledModels`.",
-    "Models downloaded through Pi's `/llama` menu are stored by the llama.cpp server, in its models folder or cache, so remove them there."
+    "Models downloaded through Pi's `/llama` menu are kept by the llama.cpp server, not Ollama. If a model to remove came from there, ask me where that server keeps its models before deleting anything."
    ],
    "icon": "tool-icons/pi.svg",
    "icon_source": "https://pi.dev/logo-auto.svg (linked from https://github.com/earendil-works/pi)"
@@ -229,6 +233,7 @@
    "mono": "CC",
    "hue": 18,
    "verified": "2026-11-21",
+   "tested": {"date": "2026-11-23", "with": "Sonnet 5, macOS"},
    "docs": [
     "https://code.claude.com/docs/en/settings.md",
     "https://code.claude.com/docs/en/env-vars.md",

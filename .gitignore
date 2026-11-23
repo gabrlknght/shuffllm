@@ -6,12 +6,21 @@
 *.db
 *.db-wal
 *.db-shm
+*.sqlite
+*.sqlite3
 *.migrated
 /test-data/
 /tmp/
 
-# Secrets
+# Secrets: env files (the example is fine), the app's access key, keys and certificates
 .env
+.env.*
+!.env.example
+access-key
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Release builds
 /dist/
