@@ -1,7 +1,7 @@
 {
  "name": "LLM Deckbuilder",
  "short_name": "Deckbuilder",
- "description": "Swipe, rate and keep the best local models.",
+ "description": "Rate your LLMs like trading cards. Keep your best, clear out the rest.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",

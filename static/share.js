@@ -127,6 +127,20 @@
     c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
     c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
   }
+  // One line if it fits; else two, breaking after a sentence if one ends on
+  // the first line, otherwise at the last space that fits (the rest is fitted)
+  function wrap2(c, text, max) {
+    if (c.measureText(text).width <= max) return [text];
+    const words = text.split(' ');
+    let best = 0, sentence = 0;
+    for (let i = 1; i < words.length; i++) {
+      if (c.measureText(words.slice(0, i).join(' ')).width > max) break;
+      best = i; if (/[.。!?！？]$/.test(words[i - 1])) sentence = i;
+    }
+    const cut = sentence || best;
+    if (!cut) return [fit(c, text, max)];
+    return [words.slice(0, cut).join(' '), fit(c, words.slice(cut).join(' '), max)];
+  }
   function fit(c, text, max) {
     text = String(text);
     if (c.measureText(text).width <= max) return text;
@@ -255,12 +269,15 @@
     const badgeH = 58 * u, badgeW = img.badge ? badgeH * (img.badge.naturalWidth / img.badge.naturalHeight || 3.6) : 0;
     const right = W - pad - badgeW - 24 * u, max = right - x;
     c.textAlign = 'left';
+    // The tagline takes two lines when one is too narrow: name and link move apart to make room
+    c.font = `500 ${Math.round(22 * u)}px ${SANS}`;
+    const tag = wrap2(c, t('brand.tagline'), max), gap = tag.length > 1 ? 14 * u : 0;
     c.fillStyle = P.text; c.font = `900 ${Math.round(34 * u)}px ${DISPLAY}`;
-    c.fillText(fit(c, 'LLM Deckbuilder', max), x, cy - 34 * u);
+    c.fillText(fit(c, 'LLM Deckbuilder', max), x, cy - 34 * u - gap);
     c.fillStyle = P.dim; c.font = `500 ${Math.round(22 * u)}px ${SANS}`;
-    c.fillText(fit(c, t('brand.tagline'), max), x, cy + 2 * u);
+    tag.forEach((line, i) => c.fillText(line, x, cy + 2 * u - gap + i * 28 * u));
     c.fillStyle = P.accent; c.font = `600 ${Math.round(22 * u)}px ${SANS}`;
-    c.fillText(fit(c, REPO, max), x, cy + 34 * u);
+    c.fillText(fit(c, REPO, max), x, cy + 34 * u + gap);
     if (img.badge) {
       c.drawImage(img.badge, W - pad - badgeW, cy - badgeH / 2 - 10 * u, badgeW, badgeH);
       c.fillStyle = P.dim; c.font = `500 ${Math.round(19 * u)}px ${SANS}`; c.textAlign = 'right';

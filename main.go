@@ -476,7 +476,7 @@ func main() {
 		uninstall = flag.Bool("uninstall", false, "remove from your app menu (keeps your cards)")
 	}
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "LLM Deckbuilder %s: rate your LLMs like trading cards\n\n", version)
+		fmt.Fprintf(flag.CommandLine.Output(), "LLM Deckbuilder %s: rate your LLMs like trading cards. Keep your best, clear out the rest.\n\n", version)
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags]\n\nFlags:\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, DB_DIR, OLLAMA_URL, LMSTUDIO_URL,\nOPENAI_ENDPOINTS, MODEL_DIRS, GGUF_SCAN, SEED_INI. The README explains each.")

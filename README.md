@@ -5,8 +5,8 @@
 <h1 align="center">LLM Deckbuilder</h1>
 
 <p align="center">
-  <b>Swipe, flip and rate your LLMs like trading cards.</b><br>
-  Keep the models that earn a place, drop the rest, and get a cleanup prompt to hand to your AI assistant.
+  <b>Rate your LLMs like trading cards. Keep your best, clear out the rest.</b><br>
+  Swipe, flip and star the models on your machine, then get a cleanup prompt for your AI assistant to remove the ones you dropped.
 </p>
 
 <p align="center">
@@ -35,9 +35,9 @@
 
 ## Why I made this
 
-New benchmarks come out every week, and models swap places by fractions of a point. The charts come packed with data, but I found them hard to follow and a bit overwhelming. I couldn't tell from a new model's announcement page how well it would run on my own hardware.
+Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.
 
-So I just installed models and tried them. Some were good. Many weren't. Over time I had too many installed and lost track of the ones I wanted to keep using. That's why I built LLM Deckbuilder, my own review tool for vetting my local setup and keeping it in shape over time.
+So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built LLM Deckbuilder to rate every model I run and keep my best. When it's time to clean up, it writes the steps for an AI assistant to remove the rest, checking with me before each one.**
 
 LLM Deckbuilder keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.
 
@@ -93,7 +93,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
   </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/leaderboard-dark.png" width="860" alt="Leaderboard: best winners on the left with gold, silver and bronze place tiles, biggest losers on the right, each with stars and a score"></p>
+<p align="center"><img src="docs/screenshots/ranks-dark.png" width="860" alt="Ranks: best winners on the left with gold, silver and bronze place tiles, biggest losers on the right, each with stars and a score"></p>
 
 </details>
 
@@ -110,13 +110,13 @@ The whole app is open source under the GPLv3, so you can read every line and jud
 
 ### Share what you found
 
-**⤴ Share** turns your leaderboard, a hand-picked deck or a single card into an image for a phone, a square post or a desktop, or into a plain-text or Markdown list. Post it straight to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn.
+**⤴ Share** turns your Ranks, a hand-picked deck or a single card into an image for a phone, a square post or a desktop, or into a plain-text or Markdown list. Post it straight to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn.
 
-<p align="center"><img src="docs/screenshots/share-dark.png" width="860" alt="The Share dialog: options for what to share, size, theme and branding on the left, a live preview of a phone-sized leaderboard image on the right, with save, copy and post buttons"></p>
+<p align="center"><img src="docs/screenshots/share-dark.png" width="860" alt="The Share dialog: options for what to share, size, theme and branding on the left, a live preview of a phone-sized Ranks image on the right, with save, copy and post buttons"></p>
 
 <table>
   <tr>
-    <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: the leaderboard with best winners and biggest losers, deck totals and LLM Deckbuilder branding"><br><sub>Phone · leaderboard</sub></td>
+    <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: Ranks with best winners and biggest losers, deck totals and LLM Deckbuilder branding"><br><sub>Phone · Ranks</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-deck-square.png" alt="A square share image: six kept models laid out as trading cards in the light theme"><br><sub>Square · deck</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-card-desktop.png" alt="A desktop-sized share image: one card with its rank, score, details and note beside it"><br><sub>Desktop · one card</sub></td>
   </tr>
@@ -398,10 +398,10 @@ Each server's **Name** shows on its cards ("Ollama @ rig") and in the cleanup pr
 | <img src="static/favicon.svg" width="18" alt="" align="top"> **Deck** | Judging new models one at a time |
 | 🌀 **Flow** | Scrolling through everything, with ✕ and ✓ on each card |
 | 📋 **Grid** | Comparing, editing and tidying up: hold ✕ to delete a card, or ☑ Select several (Shift+click for a range, Ctrl/⌘+A for all) |
-| 🏆 **Leaderboard** | Your 10 best and 10 worst |
+| 🏆 **Ranks** | Your 10 best and 10 worst |
 | 📊 **Stats** | Your deck by maker, your choices week by week, and the models you changed your mind on |
 
-The leaderboard scores 50 points per keep plus 10 per star. Unreviewed models aren't ranked.
+Ranks scores 50 points per keep plus 10 per star. Unreviewed models aren't ranked.
 
 ### Sharing
 
@@ -412,7 +412,7 @@ The leaderboard scores 50 points per keep plus 10 per star. Unreviewed models ar
 
 | Share | Image |
 |---|---|
-| 🏆 **Leaderboard** | Your top 3, 5 or 10, with the biggest losers if you like |
+| 🏆 **Ranks** | Your top 3, 5 or 10, with the biggest losers if you like |
 | 🃏 **Deck** | Up to 12 cards you pick, laid out as trading cards |
 | 🂠 **One card** | A single card, with its rank and score |
 
