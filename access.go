@@ -128,6 +128,23 @@ func requireAccess(w http.ResponseWriter, r *http.Request) bool {
 	if signedIn(r) || isPublicPath(r.URL.Path) {
 		return false
 	}
+	// A program with the read-only token (Home Assistant) gets the
+	// scoreboard and its events, and nothing else.
+	if bearer(r) != "" {
+		client := clientAddr(r)
+		switch {
+		case tooManyFailures(client):
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many attempts, wait a minute"})
+		case !tokenOK(r):
+			noteFailure(client)
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "wrong or revoked token"})
+		case !integrationPath(r):
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "the read-only token opens only the scoreboard"})
+		default:
+			return false
+		}
+		return true
+	}
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "sign in with the access key"})
 		return true
@@ -211,7 +228,10 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many attempts, wait a minute"})
 		return
 	}
-	var req struct{ Key string }
+	var req struct {
+		Key      string
+		Remember *bool // "Remember this device": a cookie for a year (the default), else until the browser closes
+	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return
@@ -224,9 +244,17 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "wrong access key"})
 		return
 	}
+	maxAge := 365 * 24 * 3600
+	if req.Remember != nil && !*req.Remember {
+		maxAge = 0 // a session cookie
+	}
+	// Lax, not Strict: Strict leaves the cookie off when a link on another
+	// site opens the deck (a Home Assistant dashboard), so the sign-in page
+	// came back every time. Lax still keeps it off other sites' requests that
+	// change things, and sameOrigin (security.go) refuses those anyway.
 	http.SetCookie(w, &http.Cookie{
-		Name: accessCookie, Value: accessTag, Path: "/", MaxAge: 365 * 24 * 3600,
-		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil,
+		Name: accessCookie, Value: accessTag, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil,
 	})
 	w.WriteHeader(http.StatusNoContent)
 }

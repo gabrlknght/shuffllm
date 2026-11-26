@@ -68,7 +68,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
     <td width="50%"><img src="docs/screenshots/shuffle.gif" alt="Animation: changing the filter gathers the fanned cards into a pile and deals them back out, flipping face-up one by one"></td>
     <td width="50%" valign="top">
       <h3>Filter and search</h3>
-      <p>Show all, kept, dropped or unseen cards, and the deck reshuffles. Search covers names, quants, providers and notes.</p>
+      <p>Show all, kept, dropped or new cards, and the deck reshuffles. Search covers names, quants, providers and notes.</p>
       <h3>Browse the whole deck</h3>
       <p>Flow scrolls through every card. Grid shows them all at once: hold a card's ✕ to delete it, or ☑ Select several and delete them together.</p>
     </td>
@@ -101,9 +101,13 @@ The whole app is open source under the GPLv3, so you can read every line and jud
 
 **📊 Stats** shows your deck by maker: Qwen, Gemma, Llama, Mistral, DeepSeek, Liquid AI and 19 more, recognised from each model's name and shown as the card's art. It also charts what you added, kept and dropped each week, lists the models you changed your mind on most, and shows recent activity. Every card keeps a **battle record** on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count.
 
+**📈 Trends**, a view of its own beside Stats, sums up your last 30 days in a few plain sentences: a green **Rising** list (your #1 holding, the maker of the month, newcomers, and climbers with the reason they climbed) and a red **Falling** list (cards that slipped and why, drops, and the ones you keep changing your mind on). It's worked out from your own keeps, drops and ratings with plain rules, so it's instant, private and never makes anything up.
+
+<p align="center"><img src="docs/screenshots/trends-light.png" width="860" alt="The Trends view: a green Rising list (Devstral Small 2507 new at #1, Mistral AI maker of the month, then Qwen3-30B-A3B, Gemma 3 27B and gpt-oss-20b new at #2 to #4) and a red Falling list (Mistral Small 3.2 24B slipped from #1 to #5 as newer favourites moved ahead, and two models you changed your mind on)"></p>
+
 <table>
   <tr>
-    <td width="70%"><img src="docs/screenshots/stats-dark.png" alt="The Stats view: tiles for cards, kept, dropped, unseen, changes of mind and makers; the deck by maker with logos and kept, dropped and unseen bars; a weekly chart of cards added, kept and dropped; the cards you changed your mind on most; and recent activity"></td>
+    <td width="70%"><img src="docs/screenshots/stats-dark.png" alt="The Stats view: tiles for cards, kept, dropped, new, changes of mind and makers; the deck by maker with logos and kept, dropped and new bars; a weekly chart of cards added, kept and dropped; the cards you changed your mind on most; and recent activity"></td>
     <td width="30%"><img src="docs/screenshots/record-dark.png" alt="The back of a Mistral card: maker recognised from the name, card art set to the maker logo, and its battle record: added by Import, dropped, re-rated, kept"></td>
   </tr>
 </table>
@@ -119,6 +123,19 @@ The whole app is open source under the GPLv3, so you can read every line and jud
     <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: Ranks with best winners and biggest losers, deck totals and LLM Deckbuilder branding"><br><sub>Phone · Ranks</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-deck-square.png" alt="A square share image: six kept models laid out as trading cards in the light theme"><br><sub>Square · deck</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-card-desktop.png" alt="A desktop-sized share image: one card with its rank, score, details and note beside it"><br><sub>Desktop · one card</sub></td>
+  </tr>
+</table>
+
+### On your Home Assistant dashboard
+
+The [Home Assistant integration](https://github.com/gabrlknght/ha-llm-deckbuilder) puts your Ranks, Stats and Trends on a dashboard card that updates within a second of every swipe. Left on **Follow Home Assistant**, it looks like a built-in card in your light or dark theme. Tabs switch between your view, Stats and Trends.
+
+<p align="center"><img src="docs/screenshots/ha-dashboard-dark.png" width="860" alt="A Home Assistant dashboard in the dark theme with three LLM Deckbuilder cards drawn like built-in cards, each with Ranks, Stats and Trends tabs: My LLM rankings, My LLM stats with tiles, makers and a chart, and My LLM trends with the last 30 days' changes"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/ha-dashboard-light.png" alt="The same Home Assistant dashboard in the light theme"><br><sub>Follow Home Assistant, light</sub></td>
+    <td width="50%"><img src="docs/screenshots/ha-themes.png" alt="Three cards in the Deckbuilder look: Ranks in the Clear theme on the dashboard's colours, a deck in Dark, and one card in Light"><br><sub>Clear, Dark and Light</sub></td>
   </tr>
 </table>
 
@@ -415,6 +432,8 @@ Ranks scores 50 points per keep plus 10 per star. Unreviewed models aren't ranke
 | 🏆 **Ranks** | Your top 3, 5 or 10, with the biggest losers if you like |
 | 🃏 **Deck** | Up to 12 cards you pick, laid out as trading cards |
 | 🂠 **One card** | A single card, with its rank and score |
+| 📊 **Stats** | Your numbers, makers, swipes over time and changes of mind |
+| 📈 **Trends** | What rose and what fell in the last 30 days, 3 or 5 sentences each |
 
 Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and desktop (1920 × 1080), in the dark or light theme. Save it as JPG or PNG, or copy it. Under **As text**, the same list comes as plain text or Markdown, to copy or save.
 
@@ -423,6 +442,14 @@ The X, Bluesky, Mastodon, Reddit, Threads and LinkedIn buttons copy the image, t
 Branding along the bottom has three settings. **Large** shows the logo, the GitHub link and the Made by Harbinger badge. **Small** is one line. **Off** removes it from both the image and the text. Provider details and deck totals can be switched off, and notes stay out unless you tick them. The image is drawn in the app and goes nowhere until you save, copy or post it.
 
 </details>
+
+### Home Assistant
+
+**Share → 🏠 Home Assistant** walks through showing your deck on a Home Assistant dashboard with the [LLM Deckbuilder integration](https://github.com/gabrlknght/ha-llm-deckbuilder): the app's address, a read-only token for it, and the card's YAML to paste. The token can read your rankings and nothing else; making a new one replaces it, and revoking it cuts Home Assistant off.
+
+The card draws with the same code as Share, so it shows Ranks, a deck, one card, Stats or Trends, with optional tabs to switch between them. Every option is in Home Assistant's card editor:
+
+<p align="center"><img src="docs/screenshots/ha-editor.png" width="560" alt="Home Assistant's card editor for the LLM Deckbuilder card: the sensor, what to show, shape, theme, title, subtitle, places on the board, and switches for the bottom of the board, totals, details, notes, tap to open the app, the Stats and Trends tabs, and branding, with a live preview"></p>
 
 Double-click a card, or click its ✎ icon, to flip it over and edit its details, status, rating and notes, or to delete it.
 
@@ -456,7 +483,7 @@ After a round, **✦ Instructions** glows. It writes a prompt for an AI agent wi
 - covers one computer at a time. When your dropped models are spread across machines (saved servers under ⚙ Sources), pick the computer (listed by its server's name and address) and run its prompt there, then the next
 - lists your kept models as off-limits
 - tells the assistant to check first, confirm each change, back up configs and skip `sudo`
-- optionally covers the coding tools you tick, with each tool's config locations and docs links. v1 offers only the tools we've run a real cleanup with from start to finish: Claude Code, Cline, OpenCode and Pi so far, with more added as each one passes. Steps for others (Aider, Continue, Cursor, Goose, Zed and more) are drafted in `static/agents.json`. Open the app with `?untested=1` to try them, and tell us how it went
+- optionally covers the coding tools you tick, with each tool's config locations and docs links. v1 offers only the tools we've run a real cleanup with from start to finish: Claude Code, Cline, OpenCode, Pi and Codex so far, with more added as each one passes. Steps for others (Aider, Continue, Cursor, Goose, Zed and more) are drafted in `static/agents.json`. Open the app with `?untested=1` to try them, and tell us how it went
 
 You can choose to delete files or only unregister them. The prompt is built in your browser. Copy it or download it as Markdown.
 
@@ -474,6 +501,8 @@ Small local models follow the prompt well when they're about 4B or larger and ru
 | macOS | LM Studio chat with tools | Gemma 4 E4B |
 
 In repeated test runs against a simulated computer, Qwen3.5 4B and Gemma 4 12B were clean every time, both as an agent and as a chat assistant. Models under about 2B, and older ones like Qwen3 and Llama 3.x, were inconsistent: as agents they sometimes reported results for commands they never ran. The same model can do better or worse in a different app, so pick a tested pair where you can.
+
+How the prompt was tested, on real computers and in an automated lab, is in [TESTING.md](TESTING.md), with the full results in [docs/testing-results.md](docs/testing-results.md).
 
 Tips:
 - Start a new chat for each cleanup. A reused chat can carry the last cleanup into the next one.
@@ -554,7 +583,7 @@ llm-deckbuilder --uninstall-service   # remove it again (keeps your cards)
 
 The service keeps the settings you had when you installed it (`PORT`, `MODEL_DIRS` and the rest). To change them, set them and install again. It prints the addresses other devices can use and the access key. To run it in the foreground instead, or from your own init system, use `llm-deckbuilder --serve`.
 
-**Access key.** Other devices sign in once with the access key, and that browser stays signed in for a year. A browser on the machine running the app never needs the key, but anything arriving through a reverse proxy does, even a proxy on the same machine. The key is made on first start and saved as `access-key` in the data folder. The **?** tour shows it on that machine. Set your own with `ACCESS_KEY`, or turn sign-in off with `ACCESS_KEY=off` if everyone on your network may edit the deck. Failed sign-ins are limited to 10 a minute per device and 60 a minute in all.
+**Access key.** Other devices sign in once with the access key, and with **Remember this device** ticked (the default) that browser stays signed in for a year, including when you open the deck from a Home Assistant dashboard. Untick it on a shared computer to stay signed in only until the browser closes. A browser on the machine running the app never needs the key, but anything arriving through a reverse proxy does, even a proxy on the same machine. The key is made on first start and saved as `access-key` in the data folder. The **?** tour shows it on that machine. Set your own with `ACCESS_KEY`, or turn sign-in off with `ACCESS_KEY=off` if everyone on your network may edit the deck. Failed sign-ins are limited to 10 a minute per device and 60 a minute in all.
 
 **HTTPS.** The app speaks plain HTTP, which is fine on a home network you trust. To reach it from outside your home, put it behind a reverse proxy with HTTPS (Caddy, Traefik, nginx) or a private network such as Tailscale, and add that host name to `ALLOWED_HOSTS`. Don't forward the port to the internet. Copying a share image to the clipboard needs HTTPS or `localhost`. Saving the image works everywhere.
 
@@ -598,7 +627,7 @@ Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OL
 
 ## Privacy & security
 
-- It listens on `127.0.0.1` only, unless you change `HOST` or use `--serve`. On your network, other devices must sign in with the access key (HttpOnly, SameSite=Strict cookie), and failed sign-ins are rate-limited.
+- It listens on `127.0.0.1` only, unless you change `HOST` or use `--serve`. On your network, other devices must sign in with the access key (an HttpOnly, SameSite=Lax cookie; changes from other sites are refused by an Origin check), and failed sign-ins are rate-limited.
 - Your deck is one local SQLite file. There are no accounts, telemetry, analytics or update checks.
 - It makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan.
 - The app window's browser profile is kept beside your deck in `window-<browser>/`. Snap and Flatpak browsers keep it in their own folders, as `llm-deckbuilder-window` under `~/snap/<name>/common/` or `~/.var/app/<id>/`. Background services, telemetry and first-run pages are turned off, since the window only shows this local page.
@@ -642,6 +671,8 @@ JSON on `http://localhost:9876/api`:
 
 ## Development
 
+Testing, from unit tests to real cleanups, is described in [TESTING.md](TESTING.md).
+
 ```bash
 go run .                            # run from source
 go test ./...                       # unit tests
@@ -684,13 +715,24 @@ To release, push a tag such as `v1.0.0`. A tag with a hyphen, such as `v1.1.0-rc
 
 </details>
 
+## Help make it better
+
+I didn't want this to feel vibe-coded. AI wrote much of the code, but "built with AI" shouldn't mean "nobody checked". So before v1, the cleanup prompt went through real cleanups on macOS, Linux and Windows, and over 400 scored runs in a prompt lab, against local models from 4B to 35B. Every prompt change had to beat the one before it, and the numbers are all in [TESTING.md](TESTING.md), weak spots included.
+
+That's still one person's machines and one person's models. There are far more coding tools, models and computers out there than I can test alone, and the cleanup prompt only gets better from what it meets in the wild. That's where you come in.
+
+- **Try it, and tell me how it went.** What felt good, what got in your way, what you expected to find and didn't. Open an [issue](https://github.com/gabrlknght/llm-deckbuilder/issues).
+- **Report a cleanup run.** Ran ✦ Instructions with your assistant? Fill in the [cleanup run form](https://github.com/gabrlknght/llm-deckbuilder/issues/new?template=cleanup-run.yml): the app, the model, your OS, and what happened at each step. "It just worked" helps as much as a failure. A coding tool is shown in the app once someone has run a real cleanup with it from start to finish, so your run can be the one that adds it.
+- **Bring your own harness.** Clone the repo and read [TESTING.md](TESTING.md) and [the full results](docs/testing-results.md) to see how the prompt is tested and scored. The prompt lab is in `scripts/lab/` on the `test/agent-trials` branch. Point it at your own server and your model of choice, and share what you find. Results from models and setups I haven't tried are the most useful of all.
+- **Translations, bug reports and ideas** all help. Pull requests are welcome.
+
+I'll keep testing the prompt and improving how it's written. Thank you, in advance, for helping.
+
 ## Support
 
 LLM Deckbuilder is free and open source, and it stays that way. If it keeps your homelab tidy or just makes trying models more fun, you can buy me a coffee on Ko-fi. It helps keep the app maintained, translated and up to date with new runtimes and coding tools.
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z8P22B24DK)
-
-Bug reports, translations and ideas help just as much. Open an issue or a pull request.
 
 ## License
 

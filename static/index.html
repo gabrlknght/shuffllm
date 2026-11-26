@@ -797,7 +797,10 @@ body {
   content: '✓'; display: grid; place-items: center; color: #fff; font: 800 16px/1 system-ui, sans-serif;
   background: var(--accent); border-color: var(--accent);
 }
-.grid-tools { display: flex; justify-content: flex-end; max-width: 1200px; margin: 0 auto; padding: 0.75rem 1rem 0; }
+.grid-tools { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 0.5rem; max-width: 1200px; margin: 0 auto; padding: 0.75rem 1rem 0; }
+.grid-tools .sel-count { font-weight: 700; white-space: nowrap; margin-right: 0.15rem; }
+.grid-tools .btn.danger:disabled { opacity: 0.45; cursor: default; }
+.sel-delete .sel-ico { line-height: 1; } /* the emoji's font would make the button taller than its neighbours */
 .grid-tools .btn.active { background: var(--accent); color: #fff; border-color: transparent; }
 .select-bar {
   position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50;
@@ -930,6 +933,7 @@ body {
 .toast.multi { white-space: pre-line; border-radius: var(--r-md); text-align: left; line-height: 1.6; max-width: 92vw; }
 .toast { transform: translateX(-50%) translateY(calc(100% + 3rem)); }
 body.grid-selecting .toast { bottom: 5.5rem; } /* above the selection bar */
+body.grid-selecting .toast:not(.show) { transform: translateX(-50%) translateY(calc(100% + 8.5rem)); } /* raised, so hide it further down */
 
 
 /* ════════ Header: title row, then one row of scoreboard (20%) + toolbar (80%) ════════ */
@@ -1093,7 +1097,7 @@ kbd.search-key {
    fit-wrap   the toolbar takes two lines (as at 1179px and below)  */
 .hud.fit-icons .hud-actions .btn .lbl, .hud.fit-views .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hud.fit-icons .hud-actions .btn { padding: 0; width: 32px; height: 32px; justify-content: center; }
-.hud.fit-views .view-toggle button { padding: 0.42rem 0.62rem; }
+.hud.fit-views .view-toggle button { padding: 0.42rem 0.56rem; } /* six icons still leave the search its 220px */
 .hud.fit-wrap .hud-bar { flex-wrap: wrap; }
 .hud.fit-wrap .hud-bar .view-toggle { flex: 1 1 auto; }
 .hud.fit-wrap .hud-bar .view-toggle button { flex: 1; }
@@ -1351,6 +1355,18 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .stats-list li > span:last-child:not(.rec-what) { flex: none; white-space: nowrap; font-size: 0.74rem; }
 .stats-list.recent .rec-what { flex: none; max-width: 48%; text-align: right; font-size: 0.78rem; }
 .stats-list.recent .rec-when { min-width: 0; }
+.trends-view { max-width: 1100px; margin: 0 auto; padding: 8px 4px 0; }
+.trends-view .tr-window { font: 700 1.05rem 'Orbitron', monospace; margin: 0 0 14px; }
+.tr-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px 28px; }
+.tr-side h2 { font: 700 1rem 'Orbitron', monospace; margin: 0 0 10px; }
+.tr-side.up h2 { color: var(--green); } .tr-side.down h2 { color: var(--red); }
+.tr-side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tr-side li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); font-size: 0.95rem; line-height: 1.45; border-left: 4px solid; }
+.tr-side li .sl-mark { margin-top: 1px; }
+.tr-side.up li { border-left-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.tr-side.down li { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.tr-side li.stats-open { cursor: pointer; } .tr-side li.stats-open:hover, .tr-side li.stats-open:focus-visible { outline: 1px solid var(--accent); }
+.tr-quiet { color: var(--text-dim); font-size: 0.95rem; }
 @media (max-width: 1199px) { .stats-grid { grid-template-columns: minmax(0, 1fr); } } /* one column: names keep their room */
 @media (max-width: 1023px) { .stat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
@@ -1600,8 +1616,8 @@ html, body { overflow-x: hidden; overflow-x: clip; }
   <div class="hud-row">
   <div class="scoreboard panel" id="scoreboard" role="group" aria-label="Scoreboard">
     <div class="sb-cell sb-kept"><div class="sb-digits" id="sbKept"></div><div class="sb-label" data-i18n="sb.kept">Kept</div></div>
-    <div class="sb-cell sb-left"><div class="sb-digits" id="sbLeft"></div><div class="sb-label" data-i18n="sb.left">To review</div></div>
     <div class="sb-cell sb-dropped"><div class="sb-digits" id="sbDropped"></div><div class="sb-label" data-i18n="sb.dropped">Dropped</div></div>
+    <div class="sb-cell sb-left"><div class="sb-digits" id="sbLeft"></div><div class="sb-label" data-i18n="sb.left">New</div></div>
     <div class="sb-bar" id="sbBar" aria-hidden="true"><span class="k"></span><span class="d"></span></div>
   </div>
 
@@ -1612,13 +1628,14 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <button onclick="setView('grid', this)" title="See every card at once" data-i18n-attr="title:view.gridTip"><span class="ico" aria-hidden="true">📋</span><span class="lbl" data-i18n="view.grid">Grid</span></button>
       <button onclick="setView('board', this)" title="Ranks: your best winners and biggest losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Ranks</span></button>
       <button onclick="setView('stats', this)" title="Stats: your makers, your choices over time, and the cards you changed your mind on" data-i18n-attr="title:view.statsTip"><span class="ico" aria-hidden="true">📊</span><span class="lbl" data-i18n="view.stats">Stats</span></button>
+      <button onclick="setView('trends', this)" title="Trends: what rose and what fell in the last 30 days" data-i18n-attr="title:view.trendsTip"><span class="ico" aria-hidden="true">📈</span><span class="lbl" data-i18n="view.trends">Trends</span></button>
     </div>
 
     <div class="seg filter-tabs" id="filterTabs" role="group" aria-label="Show" data-i18n-attr="aria-label:filter.group">
       <button class="filter-tab active" data-filter="all" data-i18n="filter.all">All</button>
       <button class="filter-tab" data-filter="approved"><span class="dot kept"></span><span data-i18n="filter.kept">Kept</span></button>
       <button class="filter-tab" data-filter="rejected"><span class="dot dropped"></span><span data-i18n="filter.dropped">Dropped</span></button>
-      <button class="filter-tab" data-filter="unreviewed"><span class="dot unseen"></span><span data-i18n="filter.unseen">Unseen</span></button>
+      <button class="filter-tab" data-filter="unreviewed"><span class="dot unseen"></span><span data-i18n="filter.unseen">New</span></button>
     </div>
 
     <div class="search-box">
@@ -1678,7 +1695,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <div class="form-group">
         <label id="statusLabel" data-i18n="edit.status">Status</label>
         <div class="status-picker" id="statusPicker" role="radiogroup" aria-labelledby="statusLabel">
-          <button type="button" role="radio" data-v="unseen" class="st-unseen"><span aria-hidden="true">⏳</span> <span data-i18n="filter.unseen">Unseen</span></button>
+          <button type="button" role="radio" data-v="unseen" class="st-unseen"><span aria-hidden="true">⏳</span> <span data-i18n="filter.unseen">New</span></button>
           <button type="button" role="radio" data-v="kept" class="st-kept"><span aria-hidden="true">✓</span> <span data-i18n="filter.kept">Kept</span></button>
           <button type="button" role="radio" data-v="dropped" class="st-dropped"><span aria-hidden="true">✕</span> <span data-i18n="filter.dropped">Dropped</span></button>
         </div>
@@ -1827,12 +1844,18 @@ html, body { overflow-x: hidden; overflow-x: clip; }
             <button type="button" data-v="board"><span aria-hidden="true">🏆</span> <span data-i18n="view.board">Ranks</span></button>
             <button type="button" data-v="deck"><span aria-hidden="true">🃏</span> <span data-i18n="share.deck">Deck</span></button>
             <button type="button" data-v="card"><span aria-hidden="true">🂠</span> <span data-i18n="share.card">One card</span></button>
+            <button type="button" data-v="stats"><span aria-hidden="true">📊</span> <span data-i18n="view.stats">Stats</span></button>
+            <button type="button" data-v="trends"><span aria-hidden="true">📈</span> <span data-i18n="view.trends">Trends</span></button>
           </div>
         </div>
         <div class="share-field" id="shareBoardOpts">
           <label class="share-inline"><span data-i18n="share.top">Show the top</span>
             <select id="shareTop"><option>3</option><option>5</option><option>10</option></select></label>
           <label class="share-check"><input type="checkbox" id="shareOpt-losers"> <span data-i18n="share.losers">Add the biggest losers</span></label>
+        </div>
+        <div class="share-field" id="shareTrendOpts">
+          <label class="share-inline"><span data-i18n="share.insights">Insights per side</span>
+            <select id="shareInsights"><option>3</option><option>5</option></select></label>
         </div>
         <div class="share-field" id="shareDeckOpts">
           <span class="share-label"><span data-i18n="share.pick">Cards in your deck</span> <span class="share-count" id="sharePickCount"></span></span>
@@ -1871,7 +1894,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
             </div>
           </div>
         </div>
-        <div class="share-field share-checks">
+        <div class="share-field share-checks" id="shareChecks">
           <label class="share-check"><input type="checkbox" id="shareOpt-meta"> <span data-i18n="share.meta">Provider, quant and size</span></label>
           <label class="share-check"><input type="checkbox" id="shareOpt-stats"> <span data-i18n="share.stats">Deck totals</span></label>
           <label class="share-check"><input type="checkbox" id="shareOpt-notes"> <span data-i18n="share.notes">My notes (off by default: they may be private)</span></label>
@@ -1904,6 +1927,10 @@ html, body { overflow-x: hidden; overflow-x: clip; }
             <button type="button" class="btn" data-act="saveText" data-i18n="share.saveText">Save as file</button>
           </div>
         </details>
+        <details class="share-textbox share-ha" id="shareHA">
+          <summary><span aria-hidden="true">🏠</span> <span data-i18n="ha.title">Home Assistant</span></summary>
+          <div id="shareHABody"></div>
+        </details>
       </div>
     </div>
     <div class="modal-actions">
@@ -1933,7 +1960,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
     <p class="help-tour"><button type="button" class="btn primary" onclick="closeHelp(); startTour()"><span aria-hidden="true">▶</span> <span data-i18n="help.tour">Take the quick tour</span></button></p>
     <div class="help-body">
       <section class="help-sec"><h3 data-i18n="help.flowT">The flow</h3><div data-i18n-html="help.flow">Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.reviewT">Reviewing</h3><div data-i18n-html="help.review"><strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or Unseen, and search names, quants, notes and capabilities.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.reviewT">Reviewing</h3><div data-i18n-html="help.review"><strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or New, and search names, quants, notes and capabilities.</div></section>
       <section class="help-sec"><h3 data-i18n="help.cardsT">Cards</h3><div data-i18n-html="help.cards">Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.</div></section>
       <section class="help-sec"><h3 data-i18n="help.statsT">Stats and battle records</h3><div data-i18n-html="help.stats"><strong>📊 Stats</strong> shows your deck by maker, what you added, kept and dropped each week, the cards you changed your mind on most, and recent activity. Each card keeps a <strong>battle record</strong> on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count. On the back you can also set the card's maker, if its name didn't give it away, and choose its art: the maker's logo or the emoji.</div></section>
       <section class="help-sec"><h3 data-i18n="help.importT">Importing</h3><div data-i18n-html="help.import">Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. If it finds models whose cards you deleted, it asks whether to add them back (choose Not now and it won't ask again; Shift+click Import brings them all back). When the app opens it also checks for cards whose model is gone, after a cleanup say, and offers to remove them, with the ones you dropped ticked. A server that's off never counts as gone. Under Sources you can add servers on other machines or scan your network for them.</div></section>
@@ -2106,6 +2133,8 @@ function render(opts = {}) {
     renderLeaderboard(app, opts);
   } else if (currentView === 'stats') {
     renderStatsView(app);
+  } else if (currentView === 'trends') {
+    renderTrendsView(app);
   } else {
     renderGrid(app, opts);
   }
@@ -2374,6 +2403,28 @@ function statsTiles(hist) {
   return `<div class="stat-tiles">${tile(models.length, 'stats.cards')}${tile(kept, 'stats.kept', 'kept')}${tile(dropped, 'stats.dropped', 'dropped')}
     ${tile(models.length - kept - dropped, 'stats.unseen', 'unseen')}${tile(flips, 'stats.flips')}${tile(makerCount, 'stats.makers')}</div>`;
 }
+// ── Trends view: the last 30 days as a few plain sentences, rising and
+// falling. The same sentences the Share image and the Home Assistant card
+// draw (share-draw.js trendInsights, from the scoreboard's history.trends).
+let trendsSeq = 0;
+async function renderTrendsView(container) {
+  const seq = ++trendsSeq;
+  if (!container.querySelector('.trends-view')) container.innerHTML = `<div class="trends-view"><p class="stats-loading">${esc(t('stats.loading'))}</p></div>`;
+  let sbHist = null;
+  try { sbHist = (await (await fetch(`${API}/scoreboard`)).json()).history || null; } catch (e) {}
+  if (seq !== trendsSeq || currentView !== 'trends') return;
+  if (!sbHist || !window.ShareDraw) { container.innerHTML = `<div class="trends-view"><p class="stats-loading">${esc(t('stats.failed'))}</p></div>`; return; }
+  if (!models.length) { container.innerHTML = emptyStateHTML(); return; }
+  const R = ShareDraw.renderer({ models: () => models, history: () => sbHist, t, lang: () => (window.i18n ? i18n.lang() : 'en'), makers, theme: () => 'dark', asset: p => p, fontsReady: () => Promise.resolve() });
+  const ins = R.trendInsights({ mode: 'trends', insights: 5 });
+  const say = it => esc(it.text).replace(esc(it.name), `<b>${esc(it.name)}</b>`);
+  const side = (list, up) => list.length ? `<section class="tr-side ${up ? 'up' : 'down'}"><h2>${up ? '▲' : '▼'} ${esc(t(up ? 'trends.rising' : 'trends.falling'))}</h2><ul>${list.map(it => {
+    const m = it.m && it.m.id != null && models.find(x => x.id === it.m.id);
+    return `<li${m ? ` class="stats-open" data-id="${m.id}" tabindex="0" role="button"` : ''}>${makerMark(m || it.m, 'sl-mark')}<span>${say(it)}</span></li>`;
+  }).join('')}</ul></section>` : '';
+  const body = ins.rising.length + ins.falling.length ? `<div class="tr-sides">${side(ins.rising, true)}${side(ins.falling, false)}</div>` : `<p class="tr-quiet">${esc(ins.quiet)}</p>`;
+  container.innerHTML = `<div class="trends-view"><p class="tr-window">📈 ${esc(t('trends.window'))}</p>${body}<p class="board-note">${esc(t('trends.note'))}</p></div>`;
+}
 function groupHistory(hist) {
   const by = new Map();
   for (const e of hist) { if (!by.has(e.model_id)) by.set(e.model_id, []); by.get(e.model_id).push(e); }
@@ -2457,11 +2508,11 @@ function statsRecent(hist) {
   return statsPanel('recent', 'stats.recent', '', body);
 }
 document.getElementById('app').addEventListener('click', e => {
-  const row = currentView === 'stats' && e.target.closest('.stats-open[data-id]');
+  const row = (currentView === 'stats' || currentView === 'trends') && e.target.closest('.stats-open[data-id]');
   if (row) openEditModal(+row.dataset.id, null);
 });
 document.getElementById('app').addEventListener('keydown', e => {
-  const row = currentView === 'stats' && (e.key === 'Enter' || e.key === ' ') && e.target.closest('.stats-open[data-id]');
+  const row = (currentView === 'stats' || currentView === 'trends') && (e.key === 'Enter' || e.key === ' ') && e.target.closest('.stats-open[data-id]');
   if (row) { e.preventDefault(); openEditModal(+row.dataset.id, null); }
 });
 
@@ -2643,16 +2694,18 @@ function renderGrid(container, opts = {}) {
   }
   const shown = new Set(filteredModels.map(m => m.id));
   [...gridSel].forEach(id => { if (!shown.has(id)) gridSel.delete(id); }); // only cards on screen stay picked
-  container.innerHTML = `<div class="grid-tools"><button type="button" class="btn${gridSelecting ? ' active' : ''}" id="gridSelectBtn" aria-pressed="${gridSelecting}" onclick="setGridSelecting(!gridSelecting)" title="${esc(t('grid.selectTip'))}">☑ ${esc(t('grid.select'))}</button></div>
+  // Select all and Delete sit beside Select as well as on the floating bar,
+  // so they're found without entering select mode first.
+  container.innerHTML = `<div class="grid-tools" role="toolbar" aria-label="${esc(t('grid.select'))}">${gridSelecting ? `<span class="sel-count" aria-live="polite"></span>` : ''}<button type="button" class="btn" onclick="selectAllGrid()">${esc(t('grid.selectAll'))}</button><button type="button" class="btn danger sel-delete" onclick="deleteSelected()"></button><button type="button" class="btn${gridSelecting ? ' active' : ''}" id="gridSelectBtn" aria-pressed="${gridSelecting}" onclick="setGridSelecting(!gridSelecting)" title="${esc(t('grid.selectTip'))}">☑ ${esc(t('grid.select'))}</button></div>
   <div class="deck-grid${gridSelecting ? ' selecting' : ''} ${opts.shuffle && !reducedMotion.matches ? 'shuffle-in' : ''}">${filteredModels.map((m, i) =>
     `<div class="model-card cat-${safeCat(m.category)}${gridSel.has(m.id) ? ' selected' : ''}" data-id="${m.id}"${gridSelecting ? ` aria-selected="${gridSel.has(m.id)}"` : ''} style="--delay:${Math.min(i, 12) * 40}ms" onkeydown="cardKey(event, ${m.id})" tabindex="0" role="button" aria-label="${esc(t('card.gridLabel', { name: m.name, status: t(m.approved === true ? 'status.kept' : m.approved === false ? 'status.dropped' : 'status.unseen') }))}">${buildCardHTML(m, false)}</div>`
   ).join('')}</div>${gridSelecting ? `<div class="select-bar" role="toolbar" aria-label="${esc(t('grid.select'))}">
-    <span class="sel-count" id="selCount" aria-live="polite"></span>
+    <span class="sel-count"></span>
     <button type="button" class="btn" onclick="selectAllGrid()">${esc(t('grid.selectAll'))}</button>
-    <button type="button" class="btn danger" id="selDelete" onclick="deleteSelected()"></button>
+    <button type="button" class="btn danger sel-delete" onclick="deleteSelected()"></button>
     <button type="button" class="btn" onclick="setGridSelecting(false)">${esc(t('grid.cancel'))}</button>
   </div>` : ''}`;
-  if (gridSelecting) updateSelectBar();
+  updateSelectBar();
   document.body.classList.toggle('grid-selecting', gridSelecting);
 }
 
@@ -2665,9 +2718,11 @@ function setGridSelecting(on) {
   if (currentView === 'grid') render();
 }
 function updateSelectBar() {
-  const n = gridSel.size, c = document.getElementById('selCount'), d = document.getElementById('selDelete');
-  if (c) c.textContent = t('grid.selected', { n });
-  if (d) { d.textContent = '🗑 ' + t('grid.delete', { n }); d.disabled = !n; }
+  const n = gridSel.size;
+  document.querySelectorAll('.sel-count').forEach(c => { c.textContent = t('grid.selected', { n }); });
+  // Nothing picked yet: plain "Delete" rather than "Delete 0 cards"
+  const label = n ? t('grid.delete', { n }) : t('edit.delete').replace(/^🗑\s*/, '');
+  document.querySelectorAll('.sel-delete').forEach(d => { d.innerHTML = `<span class="sel-ico" aria-hidden="true">🗑</span> ${esc(label)}`; d.disabled = !n; });
 }
 function markSelected(id) {
   const card = document.querySelector(`.deck-grid .model-card[data-id="${id}"]`);
@@ -2685,6 +2740,11 @@ function pickGridCard(id, range) {
   updateSelectBar();
 }
 function selectAllGrid() {
+  if (!gridSelecting) { // from the buttons beside Select: start selecting with every card picked
+    filteredModels.forEach(m => gridSel.add(m.id));
+    setGridSelecting(true);
+    return;
+  }
   const all = filteredModels.every(m => gridSel.has(m.id));
   filteredModels.forEach(m => { if (all) gridSel.delete(m.id); else gridSel.add(m.id); markSelected(m.id); });
   updateSelectBar();
@@ -4089,7 +4149,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ── Cleanup instructions: a prompt for an LLM to remove dropped models ──
-let instrContext = { iniPath: '', docker: false, os: '', self: new Set() };
+let instrContext = { iniPath: '', docker: false, os: '', self: new Set(), home: '' };
 
 function updateInstrButton() {
   const reviewed = models.some(m => m.approved !== null);
@@ -4122,6 +4182,7 @@ async function openInstructions() {
   try {
     const v = await (await fetch(`${API}/version`)).json();
     instrContext.os = v.os || '';
+    instrContext.home = v.home || ''; // only sent to this computer's own pages
     instrContext.self = new Set((v.self || []).map(a => a.toLowerCase())); // this computer's names and addresses
   } catch (e) {}
   await loadCodingTools();
@@ -4221,6 +4282,18 @@ function ollamaApiSteps(m, name, del, where, port) {
 // same steps (the name aside) share one copy of them; each keeps its own
 // exact command. Fewer stay one entry each, the form most tested.
 let GROUP_MIN = 4; // let: the prompt tests switch grouping off to compare
+// rc17 A/B (scripts/lab): absPaths writes this computer's home folder into the
+// Coding tools paths. The lab flips it; one branch stays. (runThis lost on
+// 2026-11-26: models with a tool wrote "Run this:" in 4-12 of 14 runs.)
+let PROMPT_AB = { absPaths: true };
+// ~/x → the home folder this prompt is for, when the app knows it (this
+// computer, not Docker). Glob tools don't expand ~ (deb5/deb6 OpenCode runs).
+function homePaths(st) {
+  const home = PROMPT_AB.absPaths && !instrMachine && !instrContext.docker ? instrContext.home : '';
+  if (!home) return st;
+  const win = instrContext.os === 'windows';
+  return st.replace(/`~([\/\\][^`]*)`/g, (_, rest) => '`' + home + (win ? rest.replace(/\//g, '\\') : rest) + '`');
+}
 function planRemove(dropped, opts) {
   const groups = new Map();
   dropped.forEach(m => {
@@ -4402,23 +4475,41 @@ function buildInstructions() {
   // and a verify step that the summary must rest on.
   const plan = planRemove(dropped, opts);
   const exact = plan.some(g => g.items.some(it => it.cmd)) ? ' Where a model has a "Command" line, use exactly that, character for character.' : '';
-  L.push('1. Send your first reply: the message under "Your first reply" at the end, word for word. Then wait for me to answer "I accept".');
+  L.push('1. Send your first reply: the message under "Your first reply" at the end, word for word, including its last line. Then wait for my yes (see "When I answer").');
+  // The first command, shown as the literal form of a Next line: small models
+  // sent an empty "**Next:**" in three apps (Open WebUI, Pi, OpenCode)
+  const firstCmd = (plan.flatMap(g => g.items).find(it => it.cmd || (it.d && it.d.cmd)) || {});
+  const example = firstCmd.cmd || (firstCmd.d && firstCmd.d.cmd) || '';
   if (agent) {
-    L.push('2. Check, changing nothing. For each model under "Remove", run the checks in its steps (or give them to me and wait for what they print) to find what exists. Use only those checks. Tell me what you found and what you couldn\'t find. Only a tool can run a command: writing one in your message doesn\'t run it. If you have no tool for running commands, say so, and give me each command to run instead.');
+    L.push('2. Check, changing nothing. For each model under "Remove", run the checks in its steps (or give them to me and wait for what they print) to find what exists. Use only those checks. Tell me what you found and what you couldn\'t find, for the models under "Remove" only. Only a tool can run a command: writing one in your message doesn\'t run it. '
+      + 'If you have no tool for running commands, say so, and give me each command to run instead.'
+      + (opts.confirm ? ' Then, in the same message, send the first "**Next:**" from step 3.' : ''));
     L.push(opts.confirm
-      ? '3. Remove the models one at a time. Before each command or edit, send me exactly "**Next:**" followed by it, then "Reply OK to run it, or skip." End your message there, and wait for my OK. Then run it, copying it again from these instructions, not from your own message. If you can\'t run commands, ask me to run it and paste back what it printed.' + exact
+      ? '3. Remove the models one at a time, and ask before each one. Before each command or edit, send me "**Next:**" with the command on the same line'
+        + (example ? `, like this: **Next:** \`${example}\`` : '') + '. For an edit: **Next:** edit `<file>`: <what changes>. Then write "Reply OK to run it, or skip." End your message there, and wait for my OK. My OK is for that one command only. Run it, copying it again from these instructions, not from your own message. '
+        + 'If you can\'t run commands, ask me to run it and paste back what it printed.'
+        + ' If a removal failed or you can\'t tell whether it worked, check, then send the same "**Next:**" again and wait. Otherwise send the next "**Next:**" and wait again.'
+        + ' Only when the last removal is done, go straight on to step 4 in the same reply.' + exact
       : '3. Remove the models one at a time, following their steps.' + exact);
     // Gemma 4 12B (OpenCode) looked for project files with a **/ glob from
     // the disk's root after the job was done. Project files are skipped
     // unless named, and the step ends at step 5.
-    if (tools) L.push('4. Coding tools: open only the files listed under "Coding tools", each one once, and remove the models from them' + (opts.confirm ? ' the same way as step 3' : '') + '. If a file doesn\'t mention a model under "Remove", doesn\'t exist or won\'t open, note it and move on. Skip files inside projects unless I named the project folders: don\'t look for projects. Then go straight to step 5.');
+    // Read by path: OpenCode's glob doesn't expand ~ and reported files that
+    // exist as missing (deb5/deb6). Pi + E4B skipped a ticked tool's files
+    // because step 2 had found the model only in Ollama.
+    const tilde = !(PROMPT_AB.absPaths && !instrMachine && !instrContext.docker && instrContext.home);
+    if (tools) L.push('4. Coding tools: open every file listed under "Coding tools", each one once, even if step 2 found nothing and even if the models came from Ollama. Open each one directly by its full path, with cat or your read tool. Don\'t use glob or search tools to find it: a file is missing only if reading it fails.'
+      + (tilde ? ' `~` is my home folder: write it out in full if your tool doesn\'t expand it.' : '')
+      + ' Remove the models from them' + (opts.confirm ? ' the same way as step 3' : '') + '. If a file doesn\'t mention a model under "Remove", or reading it fails, note it and move on. Skip files inside projects unless I named the project folders: don\'t look for projects. Then go straight to step 5.');
   } else {
     L.push('2. Give me commands that check each model under "Remove" without changing anything, like `ls -lh` on its files. Wait for me to paste back what they print.');
     L.push('3. Then give me the commands for one model at a time, and wait for me to say it\'s done before the next.' + (opts.confirm ? ' Flag anything risky before I run it.' : '') + exact);
     if (tools) L.push('4. Coding tools: tell me what to change in the files listed under "Coding tools". If I tell you a file doesn\'t exist, note it and move on.');
   }
   const n = tools ? 5 : 4;
-  L.push(`${n}. Verify: ` + (agent ? 'run the checks from step 2 again (or give them to me and wait for what they print)' : 'give me the checks from step 2 again, and wait for what they print') + '. Do this even when the remove command said it worked: a model counts as removed only if the check shows it\'s gone. Run each check once, then go straight to the summary.');
+  L.push(`${n}. Verify: ` + (agent ? 'run the checks from step 2 again (or give them to me and wait for what they print)' : 'give me the checks from step 2 again, and wait for what they print') + '. Do this even when the remove command said it worked: a model counts as removed only if the check shows it\'s gone.'
+    + (tools ? ' Read each coding-tool file you changed again; don\'t reuse what you read before.' : '')
+    + ' If I already pasted a fresh check after the last removal, use that instead of asking again. Run each check once, then go straight to the summary.');
   // Nemotron went searching LM Studio's folders between the verify check and
   // the summary. A form to fill in, due right after the check, keeps it on track.
   L.push(`${n + 1}. Right after step ${n}, with nothing in between, send this summary as your reply (not to a file), filled in from what step ${n} showed. Then stop: the job is done.`);
@@ -4426,7 +4517,8 @@ function buildInstructions() {
   L.push('   **Summary**');
   L.push('   - Removed: (models the check shows are gone)');
   L.push('   - Still there: (models under "Remove" that the check still shows, or "none")');
-  if (del) L.push('   - Space freed: (add up the sizes the checks showed for the removed models; if they showed none, use the sizes listed here)');
+  // Small models used the deck's size (0.3 GB) over the 270 MB ollama list printed, every time
+  if (del) L.push('   - Space freed: (add up the sizes your step 2 check printed for the removed models, converting MB to GB; use the sizes listed here only if the check printed none)');
   L.push('   - Skipped: (models I skipped or stopped before, or that failed, and why; or "none")');
   L.push('');
   // Replies other than the exact words: "I accept." and "ok" worked, but people
@@ -4447,7 +4539,7 @@ function buildInstructions() {
 
   L.push('## Rules');
   L.push('- Only tell me what a command printed or what a file contains when you actually saw it. Never guess or make up a result. If you can\'t check something, say so.');
-  L.push('- Remove or clear entries for these models. Never swap in a different model.');
+  L.push('- Remove the entries for these models. Never swap in a different model.');
   if (agent) {
     L.push('- If you can\'t run commands yourself, give me each command to run, and wait for me to paste back what it printed.');
     L.push('- If a command fails or isn\'t found, stop and tell me what happened, unless the model\'s steps say what to do then. Don\'t work around it by reading the files behind it. If the same thing fails twice, stop.');
@@ -4459,7 +4551,9 @@ function buildInstructions() {
   if (keepList) L.push('- One model can appear under two names, for example once from a server and once from a config file. If a "Remove" entry points at the same file or config entry as a "Keep" entry, stop and ask me.');
   L.push(del ? '- Do only what each model\'s steps say: they already cover its files and config entries.'
              : '- Keep the model files. Only remove the config entries that list or load them.');
-  L.push('- Back up each config file before editing it. Change only the lines for these models, and update every place that lists the same model.');
+  L.push('- Back up each config file before editing it. Edit whole entries: remove the model\'s whole line, list item or key with its value, and fix the commas around it. Never delete just its name. Change only the lines for these models, and update every place that lists the same model.');
+  // Gemma 4 E4B turned "defaultModel": "x" into "defaultModel": , and broke Pi's settings (lab round 2)
+  L.push('- After editing a config file, read it back and check it is still valid JSON, YAML or TOML. If it isn\'t, restore the backup and tell me.');
   L.push('- Don\'t use sudo, and don\'t edit shell startup files or shared server flags. If a step needs that, tell me instead.');
   if (opts.reply) L.push(`- Reply in ${i18n.englishName()}.`);
   L.push('');
@@ -4513,10 +4607,10 @@ function buildInstructions() {
   if (opts.tools.length && dropped.length) {
     const checked = opts.tools.map(tl => tl.verified).sort()[0];
     L.push(`## Coding tools (${opts.tools.length})`);
-    L.push(`Also remove the models above from these tools. Paths come from each tool's docs, checked ${checked}. If a file isn't where it says, tell me instead of searching for it. Where a step mentions files in each project, skip them unless I've named the project folders.`, '');
+    L.push(`Also remove the models above from these tools. Paths come from each tool's docs, checked ${checked}. Where a step mentions files in each project, skip them unless I've named the project folders.`, '');
     opts.tools.forEach(tl => {
       L.push(`### ${tl.name}`);
-      tl.steps.forEach(st => L.push(`- ${st}`));
+      tl.steps.forEach(st => L.push(`- ${homePaths(st)}`));
       if (tl.docs && tl.docs.length) L.push(`- Docs: ${tl.docs.map(u => `<${u}>`).join(' ')}`);
       L.push('');
     });
@@ -4524,7 +4618,7 @@ function buildInstructions() {
 
   L.push('## Context');
   L.push(`- Made with LLM Deckbuilder on ${date}. Deck: ${pool.length} model${pool.length === 1 ? '' : 's'}, ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed.`);
-  if (del && freed) L.push(`- Removing these should free about ${freed.toFixed(1)} GB.`);
+  if (del && freed) L.push(`- My deck's sizes add up to about ${freed.toFixed(1)} GB. The sizes your checks print are the real ones.`);
   L.push('- Sizes and paths come from my last import and may be out of date. Check before acting.');
   // Which shell to use, so an assistant that can't run commands doesn't have to ask
   const osLine = { windows: 'This computer runs Windows. Use PowerShell commands, not Command Prompt ones (Get-ChildItem, not dir /b).', darwin: 'This computer runs macOS.', linux: 'This computer runs Linux.' }[instrContext.os];
@@ -5108,6 +5202,7 @@ refit();
 // ── Go! ──
 init();
 </script>
+<script src="share-draw.js"></script>
 <script src="share.js"></script>
 <script src="tour.js"></script>
 </body>

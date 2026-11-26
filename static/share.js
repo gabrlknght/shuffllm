@@ -1,44 +1,28 @@
 // ── Share ──
-// Turns the leaderboard, a hand-picked deck or a single card into an image
+// Turns the leaderboard, a hand-picked deck, a single card or your Stats into an image
 // (phone, square or desktop size) or preformatted text. You can save it,
 // copy it, or open a social site's post box. Everything is drawn here, in
 // the page, from the deck already loaded. Nothing is uploaded, and the app
 // itself contacts no social site. A site's post link can't carry an image,
 // so its button copies the image first, ready to paste into the post.
 //
-// Uses the main page's globals: models, t, esc, scoreOf, categoryIcon,
-// safeCat, showToast.
+// The drawing itself is in share-draw.js (shared with the Home Assistant
+// card). Uses the main page's globals: models, t, esc, scoreOf, makers,
+// i18n, showToast.
 (function () {
-  const REPO = 'github.com/gabrlknght/llm-deckbuilder';
-  const REPO_URL = 'https://' + REPO;
-  const MAKER = 'harbinger-industries.net';
-  const SIZES = { phone: [1080, 1920], square: [1080, 1080], desktop: [1920, 1080] };
-  const MAX_PICKS = 12;
-  const HASHTAGS = '#LocalLLM #homelab';
-  const HI_MARK = 'M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z';
-  const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"';
-  const SANS = `"Inter",system-ui,sans-serif,${EMOJI}`;
-  const DISPLAY = `"Orbitron","Inter",sans-serif,${EMOJI}`;
+  let shareHistory = null; // the scoreboard's battle-record summary, for Stats
+  async function loadHistory() {
+    try { const sb = await (await fetch('/api/scoreboard')).json(); shareHistory = sb.history && sb.history.days ? sb.history : null; } catch (e) {}
+    if ((opts.mode === 'stats' || opts.mode === 'trends') && $('shareModal').classList.contains('open')) refresh();
+  }
+  const pageTheme = () => document.documentElement.getAttribute('data-theme') || 'dark';
+  const theme = () => opts.theme || pageTheme(); // the image's theme: chosen here, else the page's
+  const R = ShareDraw.renderer({
+    models: () => models, history: () => shareHistory, t, lang: () => i18n.lang(), makers, theme: pageTheme,
+    asset: p => p, fontsReady: () => Promise.resolve(),
+  });
+  const { SIZES, MAX_PICKS, REPO_URL } = ShareDraw;
 
-  const PALETTES = {
-    dark: {
-      bg: '#10141b', glow: 'rgba(91,156,255,0.16)', surface: '#161c25', surface2: '#1f2733', border: '#2b3442',
-      text: '#e6ebf2', dim: '#8a96a8', accent: '#5b9cff', green: '#34d399', red: '#f87171', gold: '#fbbf24',
-      starOff: '#4a5363', flap: '#0b0f15', flapText: '#e6ebf2', ghost: 'rgba(255,255,255,0.035)', shadow: 'rgba(0,0,0,0.5)',
-      art: { general: ['#1a1a3e', '#2d1b69'], coder: ['#0f2b1a', '#1b4332'], reasoning: ['#2b1a0f', '#694a1b'], chat: ['#1a0f2b', '#4a1b69'], creative: ['#2b0f1a', '#691b4a'], kept: ['#064e3b', '#047857'], dropped: ['#7f1d1d', '#b91c1c'] },
-      badge: 'badges/made-by-harbinger-white.svg', mark: '#ffffff',
-    },
-    light: {
-      bg: '#eef1f5', glow: 'rgba(31,111,224,0.12)', surface: '#ffffff', surface2: '#f3f5f8', border: '#d6dce4',
-      text: '#18202b', dim: '#5b6678', accent: '#1f6fe0', green: '#0a7f56', red: '#c53030', gold: '#b7791f',
-      starOff: '#c4cbd6', flap: '#18202b', flapText: '#f3f5f8', ghost: 'rgba(24,32,43,0.05)', shadow: 'rgba(24,32,43,0.16)',
-      art: { general: ['#dde4ff', '#b7c4fb'], coder: ['#d3f5e1', '#93e2b4'], reasoning: ['#fdf0cf', '#f5cf74'], chat: ['#ece0ff', '#c9b3f7'], creative: ['#fde0ef', '#f4a9cf'], kept: ['#c6f3dd', '#6fd6a6'], dropped: ['#fdd5d5', '#f08f8f'] },
-      badge: 'badges/made-by-harbinger-black.svg', mark: '#1D4ED8',
-    },
-  };
-  const PODIUM = ['#fbbf24', '#d6dde8', '#e09a5b'];
-
-  // Post buttons. {text} is URL-encoded; limit is the site's post length.
   const SOCIAL = [
     { id: 'x', name: 'X', limit: 280, url: s => `https://x.com/intent/post?text=${s}`,
       icon: 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z' },
@@ -54,519 +38,18 @@
   ];
 
   // ── Options (remembered in this browser) ──
-  const DEFAULTS = { mode: 'board', size: 'phone', theme: '', brand: 'large', top: 5, losers: false, meta: true, notes: false, stats: true, title: '', picks: [], card: null, text: 'plain' };
+  const DEFAULTS = { mode: 'board', size: 'phone', theme: '', brand: 'large', top: 5, insights: 3, losers: false, meta: true, notes: false, stats: true, title: '', picks: [], card: null, text: 'plain' };
   let opts = { ...DEFAULTS };
   try { Object.assign(opts, JSON.parse(localStorage.getItem('shareOpts') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('shareOpts', JSON.stringify(opts)); } catch (e) {} };
 
   const $ = id => document.getElementById(id);
-  const ranked = (kept) => models.filter(m => m.approved === kept)
-    .sort((a, b) => kept ? scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name) : scoreOf(a) - scoreOf(b) || a.name.localeCompare(b.name));
-  const byId = id => models.find(m => m.id === id);
-  const emojiOf = m => m.emoji || categoryIcon(m.category);
-  const starText = n => '★'.repeat(n || 0) + '☆'.repeat(5 - (n || 0));
-  const makerName = m => (makers.makerOf(m) || {}).name || '';
-  const metaOf = m => [makerName(m), m.provider, m.quant, m.size_gb ? m.size_gb.toFixed(1) + ' GB' : ''].filter(Boolean);
-  const statusOf = m => m.approved === true ? t('sb.kept') : m.approved === false ? t('sb.dropped') : t('filter.unseen');
-  const theme = () => opts.theme || document.documentElement.getAttribute('data-theme') || 'dark';
-
-  function defaultTitle() {
-    if (opts.mode === 'board') return t('share.titleBoard');
-    if (opts.mode === 'card') return t('share.titleCard'); // the card itself shows the name
-    return t('share.titleDeck');
-  }
-  const title = () => (opts.title || '').trim() || defaultTitle();
-
-  function picks() {
-    let list = opts.picks.map(byId).filter(Boolean);
-    if (!list.length) list = ranked(true).slice(0, 6);
-    if (!list.length) list = models.slice(0, 6);
-    return list.slice(0, MAX_PICKS);
-  }
-  function cardModel() {
-    return byId(opts.card) || ranked(true)[0] || models[0];
-  }
-  function deckStats() {
-    const kept = models.filter(m => m.approved === true).length, dropped = models.filter(m => m.approved === false).length;
-    return { kept, dropped, left: models.length - kept - dropped };
-  }
-
-  // ── Images used in the drawing (same-origin, so the canvas stays exportable) ──
-  const imgCache = {};
-  function loadImg(src) {
-    if (!imgCache[src]) imgCache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-    return imgCache[src];
-  }
-  async function ready() {
-    const fonts = ['700 40px Orbitron', '900 40px Orbitron', '400 40px Inter', '600 40px Inter', '700 40px Inter'];
-    await Promise.all(fonts.map(f => document.fonts.load(f).catch(() => {})));
-    const P = PALETTES[theme()];
-    const [logo, badge] = await Promise.all([loadImg('logo.svg'), loadImg(P.badge)]);
-    // Maker logos for the cards that show one
-    const ids = [...new Set(models.filter(makers.showsLogo).map(m => makers.makerOf(m).id))];
-    const imgs = await Promise.all(ids.map(id => loadImg(makers.logoURL(makers.byId[id]))));
-    makerImgs = Object.fromEntries(ids.map((id, i) => [id, imgs[i]]));
-    return { logo, badge };
-  }
-  let makerImgs = {};
-  const makerImg = m => makers.showsLogo(m) ? makerImgs[makers.makerOf(m).id] || null : null;
-  // A maker's logo on a white disc, as on the cards in the app
-  function logoDisc(c, cx, cy, r, img) {
-    c.save();
-    c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = r * 0.35; c.shadowOffsetY = r * 0.12;
-    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill();
-    c.restore();
-    const s = r * 1.24;
-    c.drawImage(img, cx - s / 2, cy - s / 2, s, s);
-  }
-
-  // ── Drawing helpers ──
-  function rr(c, x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    c.beginPath();
-    c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
-  }
-  // One line if it fits; else two, breaking after a sentence if one ends on
-  // the first line, otherwise at the last space that fits (the rest is fitted)
-  function wrap2(c, text, max) {
-    if (c.measureText(text).width <= max) return [text];
-    const words = text.split(' ');
-    let best = 0, sentence = 0;
-    for (let i = 1; i < words.length; i++) {
-      if (c.measureText(words.slice(0, i).join(' ')).width > max) break;
-      best = i; if (/[.。!?！？]$/.test(words[i - 1])) sentence = i;
-    }
-    const cut = sentence || best;
-    if (!cut) return [fit(c, text, max)];
-    return [words.slice(0, cut).join(' '), fit(c, words.slice(cut).join(' '), max)];
-  }
-  function fit(c, text, max) {
-    text = String(text);
-    if (c.measureText(text).width <= max) return text;
-    let lo = 0, hi = text.length;
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; c.measureText(text.slice(0, mid) + '…').width <= max ? lo = mid : hi = mid - 1; }
-    return text.slice(0, lo).trimEnd() + '…';
-  }
-  // Word-wrap into at most `lines` lines; the last one gets an ellipsis.
-  function wrap(c, text, max, lines) {
-    const words = String(text).split(/\s+/).filter(Boolean), out = [];
-    let line = '';
-    for (let i = 0; i < words.length; i++) {
-      const test = line ? line + ' ' + words[i] : words[i];
-      if (c.measureText(test).width <= max || !line) { line = test; continue; }
-      out.push(line); line = words[i];
-      if (out.length === lines - 1) { line = words.slice(i).join(' '); break; }
-    }
-    if (line) out.push(line);
-    return out.slice(0, lines).map((l, i, a) => i === a.length - 1 ? fit(c, l, max) : l);
-  }
-  // Shrink a font size until the text fits.
-  function sized(c, weight, family, size, text, max, min) {
-    while (size > min) { c.font = `${weight} ${size}px ${family}`; if (c.measureText(text).width <= max) break; size -= 2; }
-    c.font = `${weight} ${size}px ${family}`;
-    return size;
-  }
-  function drawMark(c, x, y, h, color) { // Harbinger Industries mark, 2:1
-    c.save(); c.translate(x, y); c.scale(h / 200, h / 200); c.translate(-225.5, -57.5);
-    c.fillStyle = color; c.fill(new Path2D(HI_MARK)); c.restore();
-  }
-  function stars(c, x, y, size, n, P, align) {
-    c.font = `400 ${size}px ${SANS}`; c.textBaseline = 'middle';
-    const on = '★'.repeat(n || 0), off = '★'.repeat(5 - (n || 0));
-    let w = c.measureText(on + off).width;
-    if (align === 'right') x -= w;
-    c.textAlign = 'left';
-    c.fillStyle = P.gold; c.fillText(on, x, y);
-    c.fillStyle = P.starOff; c.fillText(off, x + c.measureText(on).width, y);
-    return w;
-  }
-  // Split-flap tiles, like the in-app leaderboard
-  function flaps(c, x, y, text, tw, th, color, P) {
-    [...text].forEach((ch, i) => {
-      const tx = x + i * (tw + tw * 0.12);
-      rr(c, tx, y, tw, th, tw * 0.18); c.fillStyle = P.flap; c.fill();
-      c.fillStyle = 'rgba(255,255,255,0.06)'; c.fillRect(tx, y + th / 2 - 0.5, tw, 1);
-      c.font = `700 ${th * 0.62}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = color; c.fillText(ch, tx + tw / 2, y + th / 2 + th * 0.03);
-    });
-    return text.length * tw + (text.length - 1) * tw * 0.12;
-  }
-
-  function drawBackground(c, W, H, P, u) {
-    c.fillStyle = P.bg; c.fillRect(0, 0, W, H);
-    const g = c.createRadialGradient(W * 0.5, -H * 0.1, 0, W * 0.5, -H * 0.1, Math.max(W, H) * 0.9);
-    g.addColorStop(0, P.glow); g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    // faint tilted card outlines, like the app's background grid
-    c.save(); c.strokeStyle = P.ghost; c.lineWidth = 2 * u;
-    const cw = 120 * u, ch = 168 * u, gap = 46 * u;
-    for (let yy = -ch, row = 0; yy < H + ch; yy += ch + gap, row++) {
-      for (let xx = -cw + (row % 2) * (cw + gap) / 2; xx < W + cw; xx += cw + gap) {
-        c.save(); c.translate(xx + cw / 2, yy + ch / 2); c.rotate(((row * 7 + Math.round(xx)) % 5 - 2) * 0.04);
-        rr(c, -cw / 2, -ch / 2, cw, ch, 10 * u); c.stroke(); c.restore();
-      }
-    }
-    c.restore();
-    const foil = c.createLinearGradient(0, 0, W, 0);
-    foil.addColorStop(0, '#4cc9f0'); foil.addColorStop(0.5, '#7aa2ff'); foil.addColorStop(1, '#f28fd0');
-    c.fillStyle = foil; c.fillRect(0, 0, W, 10 * u);
-  }
-
-  // Header: logo, title, subtitle. Returns the y below it.
-  function drawHeader(c, W, P, u, pad, img) {
-    const y = pad + 10 * u, logo = 96 * u;
-    let x = pad;
-    if (img.logo) { c.drawImage(img.logo, x, y, logo, logo); x += logo + 26 * u; }
-    const max = W - x - pad;
-    c.fillStyle = P.text; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    sized(c, 700, DISPLAY, Math.round(58 * u), title(), max, Math.round(30 * u));
-    c.fillText(fit(c, title(), max), x, y + 54 * u);
-    c.font = `500 ${Math.round(28 * u)}px ${SANS}`; c.fillStyle = P.dim;
-    const date = new Date().toLocaleDateString(i18n.lang(), { year: 'numeric', month: 'long' });
-    c.fillText(fit(c, t('share.imgSub', { date }), max), x, y + 94 * u);
-    return y + logo + 34 * u;
-  }
-
-  function drawStats(c, x, y, w, P, u) {
-    const s = deckStats();
-    const items = [[t('sb.kept'), s.kept, P.green], [t('sb.dropped'), s.dropped, P.red], [t('sb.left'), s.left, P.dim]];
-    const h = 64 * u, gap = 16 * u, cw = (w - gap * 2) / 3;
-    items.forEach(([label, n, color], i) => {
-      const cx = x + i * (cw + gap);
-      rr(c, cx, y, cw, h, 12 * u); c.fillStyle = P.surface; c.fill();
-      c.strokeStyle = P.border; c.lineWidth = 2 * u; c.stroke();
-      c.fillStyle = color; c.beginPath(); c.arc(cx + 30 * u, y + h / 2, 9 * u, 0, Math.PI * 2); c.fill();
-      c.font = `700 ${Math.round(34 * u)}px ${DISPLAY}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = P.text;
-      const num = String(n); c.fillText(num, cx + 52 * u, y + h / 2 + 2 * u);
-      const nw = c.measureText(num).width;
-      c.font = `500 ${Math.round(24 * u)}px ${SANS}`; c.fillStyle = P.dim;
-      c.fillText(fit(c, label, cw - nw - 80 * u), cx + 66 * u + nw, y + h / 2 + 1 * u);
-    });
-    return y + h + 30 * u;
-  }
-
-  // Branding along the bottom. Returns its height (0 when off).
-  function brandHeight(u) { return opts.brand === 'large' ? 170 * u : opts.brand === 'small' ? 76 * u : 0; }
-  function drawBrand(c, W, H, P, u, pad, img) {
-    if (opts.brand === 'off') return;
-    c.textBaseline = 'middle';
-    if (opts.brand === 'small') {
-      const y = H - 46 * u;
-      c.font = `500 ${Math.round(24 * u)}px ${SANS}`;
-      const txt = `${t('share.madeWith')} · ${REPO}`;
-      const tw = c.measureText(txt).width, mh = 26 * u, total = mh * 2 + 14 * u + tw;
-      let x = (W - total) / 2;
-      drawMark(c, x, y - mh / 2, mh, P.mark);
-      c.fillStyle = P.dim; c.textAlign = 'left'; c.fillText(txt, x + mh * 2 + 14 * u, y);
-      return;
-    }
-    const top = H - 170 * u;
-    c.fillStyle = P.border; c.fillRect(pad, top, W - pad * 2, 2 * u);
-    const cy = top + 88 * u, logo = 84 * u;
-    let x = pad;
-    if (img.logo) { c.drawImage(img.logo, x, cy - logo / 2, logo, logo); x += logo + 22 * u; }
-    const badgeH = 58 * u, badgeW = img.badge ? badgeH * (img.badge.naturalWidth / img.badge.naturalHeight || 3.6) : 0;
-    const right = W - pad - badgeW - 24 * u, max = right - x;
-    c.textAlign = 'left';
-    // The tagline takes two lines when one is too narrow: name and link move apart to make room
-    c.font = `500 ${Math.round(22 * u)}px ${SANS}`;
-    const tag = wrap2(c, t('brand.tagline'), max), gap = tag.length > 1 ? 14 * u : 0;
-    c.fillStyle = P.text; c.font = `900 ${Math.round(34 * u)}px ${DISPLAY}`;
-    c.fillText(fit(c, 'LLM Deckbuilder', max), x, cy - 34 * u - gap);
-    c.fillStyle = P.dim; c.font = `500 ${Math.round(22 * u)}px ${SANS}`;
-    tag.forEach((line, i) => c.fillText(line, x, cy + 2 * u - gap + i * 28 * u));
-    c.fillStyle = P.accent; c.font = `600 ${Math.round(22 * u)}px ${SANS}`;
-    c.fillText(fit(c, REPO, max), x, cy + 34 * u + gap);
-    if (img.badge) {
-      c.drawImage(img.badge, W - pad - badgeW, cy - badgeH / 2 - 10 * u, badgeW, badgeH);
-      c.fillStyle = P.dim; c.font = `500 ${Math.round(19 * u)}px ${SANS}`; c.textAlign = 'right';
-      c.fillText(MAKER, W - pad, cy + badgeH / 2 + 12 * u);
-    }
-  }
-
-  // ── Leaderboard ──
-  function drawBoard(c, box, P, u) {
-    const sections = [{ kind: 'winners', list: ranked(true).slice(0, opts.top) }];
-    if (opts.losers) sections.push({ kind: 'losers', list: ranked(false).slice(0, opts.top) });
-    const cols = sections.length > 1 && box.w > box.h * 1.3 ? 2 : 1;
-    const colGap = 36 * u, colW = (box.w - colGap * (cols - 1)) / cols;
-    const headH = 64 * u, gap = 14 * u, secGap = 26 * u;
-    // rows per column, then the biggest row height that fits
-    const perCol = cols === 2 ? sections.map(s => [s]) : [sections];
-    let rowH = 150 * u;
-    perCol.forEach(secs => {
-      const n = secs.reduce((a, s) => a + Math.max(1, s.list.length), 0);
-      const avail = box.h - secs.length * headH - (secs.length - 1) * secGap - (n - 1) * gap;
-      rowH = Math.min(rowH, avail / n);
-    });
-    rowH = Math.max(rowH, 30 * u); // rows shrink so every place you asked for fits
-    let shown = 0, wanted = 0;
-    perCol.forEach((secs, ci) => {
-      let y = box.y;
-      const x = box.x + ci * (colW + colGap);
-      secs.forEach((s, si) => {
-        if (si) y += secGap;
-        const win = s.kind === 'winners';
-        c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillStyle = win ? P.green : P.red; c.font = `700 ${Math.round(26 * u)}px ${SANS}`;
-        c.fillText(win ? '▲' : '▼', x + 4 * u, y + headH / 2 - 6 * u);
-        c.fillStyle = P.text; c.font = `700 ${Math.round(32 * u)}px ${DISPLAY}`;
-        c.fillText(t(win ? 'lb.winners' : 'lb.losers'), x + 44 * u, y + headH / 2 - 6 * u);
-        y += headH;
-        wanted += s.list.length;
-        if (!s.list.length) {
-          c.fillStyle = P.dim; c.font = `500 ${Math.round(26 * u)}px ${SANS}`;
-          c.fillText(t(win ? 'lb.emptyWinners' : 'lb.emptyLosers'), x + 8 * u, y + Math.min(rowH, 80 * u) / 2);
-          y += Math.min(rowH, 80 * u) + gap;
-          return;
-        }
-        const beside = starsBeside(c, secs.flatMap(z => z.list), colW, rowH);
-        s.list.forEach((m, i) => {
-          if (y + rowH > box.y + box.h + 1) return;
-          shown++;
-          drawRow(c, x, y, colW, rowH, m, i + 1, win, P, u, beside);
-          y += rowH + gap;
-        });
-      });
-    });
-    return { shown, wanted };
-  }
-
-  // Row geometry, relative to the row's left edge. k scales with row height.
-  // The score is small and quiet: the rank's flaps are the number that counts.
-  function rowGeom(c, w, h) {
-    const k = Math.min(h / 120, w / 620), th = Math.min(68 * k, h * 0.62), tw = th * 0.7; // narrow columns: smaller text, whole names
-    c.font = scoreFont(k);
-    const scoreW = Math.max(c.measureText('100').width, (c.font = ptsFont(k), c.measureText(t('share.pts')).width));
-    const text = 18 * k + 2 * tw + tw * 0.12 + 22 * k + 76 * k;
-    const right = w - 18 * k - scoreW - 18 * k;
-    c.font = `400 ${Math.round(30 * k)}px ${SANS}`;
-    const starW = c.measureText('★★★★★').width + 20 * k;
-    return { k, th, tw, scoreW, text, right, starW };
-  }
-  const scoreFont = k => `700 ${Math.round(30 * k)}px ${SANS}`;
-  const ptsFont = k => `600 ${Math.round(16 * k)}px ${SANS}`;
-  // Stars go beside the names only if every name in the column fits.
-  function starsBeside(c, list, w, h) {
-    const g = rowGeom(c, w, h);
-    c.font = `700 ${Math.round(34 * g.k)}px ${SANS}`;
-    return list.every(m => c.measureText(m.name).width <= g.right - g.starW - g.text);
-  }
-
-  function drawRow(c, x, y, w, h, m, place, win, P, u, besideStars) {
-    rr(c, x, y, w, h, 14 * u); c.fillStyle = P.surface; c.fill();
-    c.strokeStyle = win && place <= 3 ? PODIUM[place - 1] + '88' : P.border; c.lineWidth = 2 * u; c.stroke();
-    const g = rowGeom(c, w, h), k = g.k, th = g.th, tw = g.tw;
-    const color = win ? (place <= 3 ? PODIUM[place - 1] : P.green) : P.red;
-    flaps(c, x + 18 * k, y + (h - th) / 2, String(place).padStart(2, '0'), tw, th, color, P);
-    const cx = x + g.text;
-    c.font = `400 ${Math.round(52 * k)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = P.text;
-    const rowLogo = makerImg(m);
-    if (rowLogo) logoDisc(c, cx - 46 * k, y + h / 2, 27 * k, rowLogo);
-    else c.fillText(emojiOf(m), cx - 46 * k, y + h / 2 + 2 * k);
-    c.textAlign = 'center'; c.fillStyle = P.dim;
-    const sx = x + w - 18 * k - g.scoreW / 2;
-    c.font = scoreFont(k); c.fillText(String(scoreOf(m)), sx, y + h / 2 - 8 * k);
-    c.font = ptsFont(k); c.fillText(t('share.pts'), sx, y + h / 2 + 17 * k);
-    const right = x + g.right, starSize = Math.round(30 * k), starW = g.starW;
-    const max = besideStars ? right - starW - cx : right - cx;
-    if (besideStars) stars(c, right, y + h / 2, starSize, m.rating, P, 'right');
-    const meta = opts.meta ? metaOf(m).join(' · ') : '';
-    const twoLines = meta || !besideStars;
-    c.textAlign = 'left'; c.fillStyle = P.text; c.font = `700 ${Math.round(34 * k)}px ${SANS}`;
-    c.fillText(fit(c, m.name, max), cx, y + h / 2 - (twoLines ? 16 * k : 0));
-    if (twoLines) {
-      let mx = cx;
-      if (!besideStars) mx += stars(c, cx, y + h / 2 + 22 * k, Math.round(24 * k), m.rating, P) + 14 * k;
-      if (meta) {
-        c.fillStyle = P.dim; c.font = `500 ${Math.round(23 * k)}px ${SANS}`; c.textAlign = 'left';
-        c.fillText(fit(c, meta, (besideStars ? right - starW : right) - mx), mx, y + h / 2 + 22 * k); // never under the stars
-      }
-    }
-  }
-
-  // ── Trading cards ──
-  function drawCard(c, x, y, w, h, m, P, u, big) {
-    const k = w / 300, r = 16 * k;
-    c.save();
-    c.shadowColor = P.shadow; c.shadowBlur = 30 * k; c.shadowOffsetY = 10 * k;
-    rr(c, x, y, w, h, r); c.fillStyle = P.surface; c.fill();
-    c.restore();
-    c.save(); rr(c, x, y, w, h, r); c.clip();
-    // art
-    const artH = h * 0.44;
-    const [a, b] = P.art[m.approved === true ? 'kept' : m.approved === false ? 'dropped' : safeCat(m.category)];
-    const g = c.createLinearGradient(x, y, x + w, y + artH);
-    g.addColorStop(0, a); g.addColorStop(1, b);
-    c.fillStyle = g; c.fillRect(x, y, w, artH);
-    c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = 2 * k;
-    for (let d = -artH; d < w; d += 18 * k) { c.beginPath(); c.moveTo(x + d, y + artH); c.lineTo(x + d + artH, y); c.stroke(); }
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.globalAlpha = 0.22; c.font = `400 ${Math.round(34 * k)}px ${SANS}`; c.fillStyle = '#fff';
-    c.fillText(emojiOf(m), x + w - 30 * k, y + artH - 28 * k);
-    c.globalAlpha = 1; c.font = `400 ${Math.round(artH * 0.46)}px ${SANS}`;
-    const artLogo = makerImg(m);
-    if (artLogo) logoDisc(c, x + w / 2, y + artH / 2 + 2 * k, artH * 0.3, artLogo);
-    else c.fillText(emojiOf(m), x + w / 2, y + artH / 2 + 4 * k);
-    if (m.approved !== null && m.approved !== undefined) {
-      const kept = m.approved === true, label = (kept ? '✓ ' : '✕ ') + statusOf(m).toUpperCase();
-      c.font = `700 ${Math.round(15 * k)}px ${SANS}`;
-      const lw = c.measureText(label).width + 22 * k;
-      rr(c, x + 12 * k, y + 12 * k, lw, 30 * k, 15 * k); c.fillStyle = kept ? '#047857' : '#b91c1c'; c.fill();
-      c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(label, x + 23 * k, y + 28 * k);
-    }
-    // body
-    const bx = x + 18 * k, bw = w - 36 * k;
-    let by = y + artH + 30 * k;
-    c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = P.text; c.font = `700 ${Math.round(24 * k)}px ${SANS}`;
-    const nameLines = wrap(c, m.name, bw, 2);
-    nameLines.forEach(l => { c.fillText(l, bx, by); by += 30 * k; });
-    if (opts.meta) {
-      c.fillStyle = P.dim; c.font = `500 ${Math.round(16 * k)}px ${SANS}`;
-      c.fillText(fit(c, [makerName(m), m.provider || t('card.local')].filter(Boolean).join(' · '), bw), bx, by); by += 30 * k;
-      let px = bx;
-      [m.quant, m.size_gb ? m.size_gb.toFixed(1) + 'G' : ''].filter(Boolean).forEach(tag => {
-        c.font = `600 ${Math.round(15 * k)}px ${SANS}`;
-        const tw = c.measureText(tag).width + 18 * k;
-        if (px + tw > bx + bw) return;
-        rr(c, px, by - 13 * k, tw, 26 * k, 6 * k); c.fillStyle = P.surface2; c.fill();
-        c.strokeStyle = P.border; c.lineWidth = 1.5 * k; c.stroke();
-        c.fillStyle = P.text; c.fillText(tag, px + 9 * k, by + 1 * k); px += tw + 8 * k;
-      });
-      if (m.quant || m.size_gb) by += 36 * k;
-    }
-    stars(c, bx, by, Math.round(24 * k), m.rating, P); by += 34 * k;
-    if (opts.notes && m.notes) {
-      c.fillStyle = P.dim; c.font = `italic 400 ${Math.round(16 * k)}px ${SANS}`;
-      const room = Math.max(1, Math.floor((y + h - 44 * k - by) / (22 * k)));
-      wrap(c, `“${m.notes}”`, bw, Math.min(room, big ? 8 : 4)).forEach(l => { c.fillText(l, bx, by); by += 22 * k; });
-    }
-    // footer
-    const fy = y + h - 22 * k;
-    c.fillStyle = P.border; c.fillRect(x, fy - 20 * k, w, 1.5 * k);
-    c.font = `600 ${Math.round(14 * k)}px ${SANS}`; c.fillStyle = P.dim; c.textAlign = 'left';
-    c.fillText(t('cat.' + safeCat(m.category)).toUpperCase(), bx, fy);
-    if (m.approved !== null && m.approved !== undefined) {
-      c.textAlign = 'right'; c.fillStyle = P.text; c.font = `700 ${Math.round(15 * k)}px ${DISPLAY}`;
-      c.fillText(String(scoreOf(m)), x + w - 18 * k, fy);
-    }
-    c.restore();
-    rr(c, x, y, w, h, r); c.strokeStyle = P.border; c.lineWidth = 2 * k; c.stroke();
-  }
-
-  function drawDeck(c, box, P, u, list) {
-    const n = list.length, ratio = 0.7, gap = 28 * u;
-    let best = { w: 0, cols: 1 };
-    for (let cols = 1; cols <= n; cols++) {
-      const rows = Math.ceil(n / cols);
-      const w = Math.min((box.w - gap * (cols - 1)) / cols, ((box.h - gap * (rows - 1)) / rows) * ratio);
-      if (w > best.w) best = { w, cols };
-    }
-    const cw = Math.min(best.w, 560 * u), ch = cw / ratio, cols = best.cols, rows = Math.ceil(n / cols);
-    const top = box.y + (box.h - (rows * ch + (rows - 1) * gap)) / 2;
-    list.forEach((m, i) => {
-      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
-      const left = box.x + (box.w - (inRow * cw + (inRow - 1) * gap)) / 2;
-      drawCard(c, left + (i % cols) * (cw + gap), top + row * (ch + gap), cw, ch, m, P, u, n === 1);
-    });
-    return { shown: n, wanted: n };
-  }
-
-  // One card: on wide images, the card with its details beside it.
-  function drawSingle(c, box, P, u) {
-    const m = cardModel();
-    if (!m) return { shown: 0, wanted: 0 };
-    if (box.w < box.h * 1.25) return drawDeck(c, box, P, u, [m]);
-    const ch = box.h, cw = ch * 0.7;
-    drawCard(c, box.x, box.y, cw, ch, m, P, u, true);
-    const x = box.x + cw + 64 * u, w = box.x + box.w - x;
-    let y = box.y + 40 * u;
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = P.text;
-    sized(c, 700, DISPLAY, Math.round(54 * u), m.name, w, Math.round(30 * u));
-    wrap(c, m.name, w, 2).forEach(l => { c.fillText(l, x, y + 40 * u); y += 64 * u; });
-    y += 20 * u;
-    stars(c, x, y + 20 * u, Math.round(44 * u), m.rating, P); y += 80 * u;
-    c.textBaseline = 'middle';
-    const facts = [];
-    if (m.approved !== null && m.approved !== undefined) {
-      const list = ranked(m.approved), place = list.findIndex(x => x.id === m.id) + 1;
-      facts.push(t('share.rankLine', { status: statusOf(m), place, n: list.length, score: scoreOf(m) }));
-    }
-    if (opts.meta) facts.push(...metaOf(m));
-    c.font = `500 ${Math.round(28 * u)}px ${SANS}`; c.fillStyle = P.dim;
-    facts.forEach(f => { c.fillText(fit(c, f, w), x, y); y += 44 * u; });
-    if (opts.notes && m.notes) {
-      y += 24 * u;
-      c.fillStyle = P.text; c.font = `italic 400 ${Math.round(32 * u)}px ${SANS}`;
-      wrap(c, `“${m.notes}”`, w, Math.max(1, Math.floor((box.y + box.h - y) / (46 * u)))).forEach(l => { c.fillText(l, x, y); y += 46 * u; });
-    }
-    return { shown: 1, wanted: 1 };
-  }
-
-  // Draw the whole image on `canvas` at full size.
-  async function drawImage(canvas) {
-    const img = await ready();
-    const [W, H] = SIZES[opts.size] || SIZES.phone;
-    canvas.width = W; canvas.height = H;
-    const c = canvas.getContext('2d');
-    const P = PALETTES[theme()], u = Math.min(W, H) / 1080, pad = 64 * u;
-    drawBackground(c, W, H, P, u);
-    let y = drawHeader(c, W, P, u, pad, img);
-    if (opts.stats) y = drawStats(c, pad, y, W - pad * 2, P, u);
-    const box = { x: pad, y, w: W - pad * 2, h: H - y - pad - brandHeight(u) };
-    if (opts.brand === 'large') box.h -= 10 * u;
-    const res = opts.mode === 'board' ? drawBoard(c, box, P, u)
-      : opts.mode === 'card' ? drawSingle(c, box, P, u)
-      : drawDeck(c, box, P, u, picks());
-    drawBrand(c, W, H, P, u, pad, img);
-    return res;
-  }
-
-  // ── Text ──
-  function buildText(format) {
-    const md = format === 'markdown', lines = [];
-    const head = s => lines.push(md ? `## ${s}` : s);
-    const row = (m, place) => {
-      const meta = opts.meta ? metaOf(m).join(' · ') : '';
-      const name = md ? `**${m.name}**` : m.name;
-      return `${place ? place + '. ' : md ? '- ' : '• '}${emojiOf(m)} ${name}${meta ? ' · ' + meta : ''} · ${starText(m.rating)}${m.approved != null ? ' · ' + scoreOf(m) : ''}`;
-    };
-    const note = m => { if (opts.notes && m.notes) lines.push(md ? `   > ${m.notes}` : `   “${m.notes}”`); };
-    lines.push(md ? `# ${title()}` : `${opts.mode === 'board' ? '🏆' : '🃏'} ${title()}`, '');
-    if (opts.mode === 'board') {
-      const sections = [['lb.winners', ranked(true)]];
-      if (opts.losers) sections.push(['lb.losers', ranked(false)]);
-      sections.forEach(([key, list], i) => {
-        if (i) lines.push('');
-        head(`${key === 'lb.winners' ? '▲' : '▼'} ${t(key)}`);
-        list.slice(0, opts.top).forEach((m, j) => { lines.push(row(m, j + 1)); note(m); });
-        if (!list.length) lines.push(t(key === 'lb.winners' ? 'lb.emptyWinners' : 'lb.emptyLosers'));
-      });
-    } else {
-      const list = opts.mode === 'card' ? [cardModel()].filter(Boolean) : picks();
-      list.forEach(m => { lines.push(row(m) + ` · ${statusOf(m)}`); note(m); });
-    }
-    if (opts.stats) {
-      const s = deckStats();
-      lines.push('', `${t('sb.kept')} ${s.kept} · ${t('sb.dropped')} ${s.dropped} · ${t('sb.left')} ${s.left}`);
-    }
-    if (opts.brand !== 'off') lines.push('', md ? `${t('share.madeWith')}: [${REPO}](${REPO_URL})` : `${t('share.madeWith')}: ${REPO_URL}`);
-    return lines.join('\n');
-  }
-
-  // A short post for social sites: title, the top three, tags, link.
-  function postText(limit) {
-    const list = opts.mode === 'board' ? ranked(true).slice(0, opts.top) : opts.mode === 'card' ? [cardModel()].filter(Boolean) : picks();
-    const tail = [HASHTAGS];
-    if (opts.brand !== 'off') tail.push(`${t('share.madeWith')} ${REPO_URL}`);
-    for (let n = Math.min(3, list.length); n >= 0; n--) {
-      const body = list.slice(0, n).map((m, i) => `${list.length > 1 ? i + 1 + '. ' : ''}${emojiOf(m)} ${m.name} ${'★'.repeat(m.rating || 0)}`.trim());
-      const text = [title(), '', ...body, '', ...tail].join('\n');
-      if ([...text].length <= limit) return text;
-    }
-    return [title(), '', ...tail].join('\n').slice(0, limit);
-  }
+  const title = () => R.title(opts), defaultTitle = () => R.defaultTitle(opts);
+  const picks = () => R.picks(opts), cardModel = () => R.cardModel(opts), emojiOf = R.emojiOf;
+  const ranked = kept => R.ranked(opts, kept);
+  const drawImage = canvas => R.drawImage(canvas, opts);
+  const buildText = format => R.buildText(opts, format);
+  const postText = limit => R.postText(opts, limit);
 
   // ── Dialog ──
   let drawing = null, again = false, lastRes = null;
@@ -587,6 +70,7 @@
     const [W, H] = SIZES[opts.size];
     $('shareDims').textContent = `${W} × ${H}`;
     $('shareText').value = buildText(opts.text);
+    if ($('shareHAYaml')) $('shareHAYaml').value = haYaml();
   }
 
   function syncControls() {
@@ -599,11 +83,14 @@
     });
     ['losers', 'meta', 'notes', 'stats'].forEach(k => { $('shareOpt-' + k).checked = !!opts[k]; });
     $('shareTop').value = String(opts.top);
+    $('shareInsights').value = String(opts.insights === 5 ? 5 : 3);
     $('shareTitle').value = opts.title || '';
     $('shareTitle').placeholder = defaultTitle();
     $('shareBoardOpts').hidden = opts.mode !== 'board';
     $('shareDeckOpts').hidden = opts.mode !== 'deck';
+    $('shareTrendOpts').hidden = opts.mode !== 'trends';
     $('shareCardOpts').hidden = opts.mode !== 'card';
+    $('shareChecks').hidden = opts.mode === 'stats' || opts.mode === 'trends'; // these have their own numbers, and no details or notes
     // card picker
     const sel = $('shareCard'), cm = cardModel();
     sel.innerHTML = sortedForPicking().map(m => `<option value="${m.id}">${esc(emojiOf(m) + ' ' + m.name)}</option>`).join('');
@@ -631,8 +118,10 @@
     syncControls();
     $('shareModal').classList.add('open');
     refresh();
+    loadHistory(); // fresh each time: the record changes as you swipe
+    if ($('shareHA').open) haLoad(); // fresh "last used" time
   };
-  window.closeShare = function () { $('shareModal').classList.remove('open'); };
+  window.closeShare = function () { $('shareModal').classList.remove('open'); haNew = ''; haRender(); }; // a new token is shown once
 
   function blob(type) {
     return new Promise(res => $('shareCanvas').toBlob(res, type, 0.92));
@@ -689,6 +178,102 @@
     window.openExternal ? window.openExternal(url) : window.open(url, '_blank', 'noopener');
   }
 
+  // ── Home Assistant ──
+  // How to show these rankings on a Home Assistant dashboard: the
+  // integration to install, this app's address, a read-only token, and the
+  // card's settings taken from the options above. The token is shown once;
+  // only its hash is kept.
+  const HA_REPO = 'github.com/gabrlknght/ha-llm-deckbuilder';
+  const HA_ENTITY = 'sensor.llm_deckbuilder_top_model';
+  let haNet = null, haTok = null, haNew = '';
+  const haRow = (text, cls = '') => `<div class="ha-row ${cls}"><code>${esc(text)}</code><button type="button" class="ha-copy" data-copy="${esc(text)}">${esc(t('server.copy'))}</button></div>`;
+  function haAddress() {
+    const urls = (haNet && haNet.urls) || [];
+    const ip = urls.find(u => /^http:\/\/\d+\.\d+\.\d+\.\d+:/.test(u));
+    if (ip || urls[0]) return ip || urls[0];
+    return /^(localhost|127\.|\[::1\])/.test(location.hostname) ? '' : location.origin;
+  }
+  function haYaml() {
+    const q = v => JSON.stringify(String(v)); // valid YAML double-quoted strings
+    // A dashboard card fits its column and takes the dashboard's colours; the
+    // comments name the shape and theme picked here, for a fixed picture.
+    const lines = ['type: custom:llm-deckbuilder-card', `entity: ${HA_ENTITY}`, `mode: ${opts.mode}`,
+      `size: auto  # or ${opts.size}, as drawn here`, `theme: clear  # or auto (like a built-in card), dark, light`, `branding: ${opts.brand !== 'off'}  # a small mark at the bottom`, 'tabs: true'];
+    if (opts.mode === 'board') lines.push(`top: ${opts.top}`, `losers: ${!!opts.losers}`);
+    if (opts.mode === 'deck') { lines.push('picks:'); picks().forEach(m => lines.push(`  - ${q(m.name)}`)); }
+    if (opts.mode === 'card' && cardModel()) lines.push(`card: ${q(cardModel().name)}`);
+    if (opts.mode === 'trends') lines.push(`insights: ${opts.insights === 5 ? 5 : 3}`);
+    if (opts.mode !== 'stats') lines.push(`stats: ${!!opts.stats}`, `meta: ${!!opts.meta}`, `notes: ${!!opts.notes}`);
+    lines.push(`title: ${q((opts.title || '').trim())}`, 'subtitle: ""  # {date} is the month, - hides it');
+    return lines.join('\n');
+  }
+  function haAgo(iso) {
+    const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
+    const rtf = new Intl.RelativeTimeFormat(i18n.lang(), { numeric: 'auto' });
+    if (s < 60) return rtf.format(-Math.round(s), 'second');
+    if (s < 3600) return rtf.format(-Math.round(s / 60), 'minute');
+    if (s < 86400) return rtf.format(-Math.round(s / 3600), 'hour');
+    return rtf.format(-Math.round(s / 86400), 'day');
+  }
+  function haRender() {
+    const body = $('shareHABody');
+    if (!body || !$('shareHA').open) return;
+    if (!haNet || !haTok) { body.innerHTML = `<p>${esc(t('ha.loading'))}</p>`; return; }
+    const addr = haAddress();
+    let h = `<p>${esc(t('ha.intro'))}</p><img class="ha-shot" src="ha-card.webp" width="1248" height="806" loading="lazy" alt="${esc(t('ha.shotAlt'))}">`;
+    if (!haNet.network) h += `<p class="ha-warn">${esc(t('ha.notNetwork'))}</p>`;
+    h += '<ol>';
+    h += `<li><strong>${esc(t('ha.step1'))}</strong>${esc(t('ha.step1How'))}${haRow('https://' + HA_REPO)}</li>`;
+    h += `<li><strong>${esc(t('ha.step2'))}</strong>${addr ? haRow(addr) : `<p>${esc(t('ha.noAddress'))}</p>`}`;
+    if (!haTok.signin) h += `<p>${esc(t('ha.noTokenNeeded'))}</p>`;
+    else {
+      if (haNew) h += `<span>${esc(t('ha.tokenLabel'))}</span>${haRow(haNew, 'ha-token')}<p class="ha-warn">${esc(t('ha.tokenOnce'))}</p>`;
+      else if (haTok.token) {
+        h += `<p>${esc(t('ha.tokenMade', { date: new Date(haTok.created).toLocaleDateString(i18n.lang()) }))} `;
+        h += haTok.last_used ? esc(t('ha.tokenUsed', { ago: haAgo(haTok.last_used), from: haTok.last_from || '?' })) : esc(t('ha.tokenUnused'));
+        h += '</p>';
+      } else h += `<p>${esc(t('ha.tokenNone'))}</p>`;
+      h += `<div class="share-actions"><button type="button" class="btn${haTok.token ? '' : ' primary'}" data-ha="make">${esc(t(haTok.token ? 'ha.tokenRemake' : 'ha.tokenMake'))}</button>`;
+      if (haTok.token) h += `<button type="button" class="btn danger" data-ha="revoke">${esc(t('ha.tokenRevoke'))}</button>`;
+      h += '</div>';
+    }
+    h += '</li>';
+    h += `<li><strong>${esc(t('ha.step3'))}</strong>${esc(t('ha.step3How'))}`
+      + `<textarea class="instr-text share-text ha-yaml" id="shareHAYaml" readonly spellcheck="false" aria-label="${esc(t('ha.step3'))}"></textarea>`
+      + `<div class="share-actions"><button type="button" class="btn" data-ha="yaml">${esc(t('ha.copyYaml'))}</button></div></li>`;
+    h += '</ol>';
+    body.innerHTML = h;
+    $('shareHAYaml').value = haYaml();
+  }
+  async function haLoad() {
+    try {
+      const [n, tk] = await Promise.all([fetch('/api/network', { cache: 'no-store' }), fetch('/api/integration', { cache: 'no-store' })]);
+      haNet = await n.json(); haTok = await tk.json();
+    } catch (e) { haNet = haNet || { urls: [] }; haTok = haTok || { signin: true, token: false }; }
+    haRender();
+  }
+  async function haCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const ta = document.createElement('textarea'); // http on the LAN: no clipboard API
+    ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    $('shareHA').appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); return ok;
+  }
+  async function haAction(what, el) {
+    if (what === 'yaml') { showToast(t(await haCopy(haYaml()) ? 'ha.yamlCopied' : 'share.copyFailed')); return; }
+    if (what === 'revoke' && !el.classList.contains('armed')) { // a second click confirms
+      el.classList.add('armed'); el.textContent = t('ha.tokenRevokeConfirm');
+      setTimeout(() => { if (el.isConnected) { el.classList.remove('armed'); el.textContent = t('ha.tokenRevoke'); } }, 3000);
+      return;
+    }
+    const r = await fetch('/api/integration', { method: what === 'make' ? 'POST' : 'DELETE' }).catch(() => null);
+    if (!r || !r.ok) { showToast(t('ha.tokenFailed')); return; }
+    haNew = what === 'make' ? (await r.json()).token : '';
+    if (what === 'revoke') showToast(t('ha.tokenRevoked'));
+    await haLoad();
+  }
+
   // ── Wiring ──
   function wire() {
     const modal = $('shareModal');
@@ -700,9 +285,19 @@
       if (group && b.dataset.v) return set(group.dataset.opt, b.dataset.v);
       if (b.dataset.act) return act(b.dataset.act);
       if (b.dataset.post) return post(b.dataset.post);
+      if (b.dataset.ha) return haAction(b.dataset.ha, b);
+      if (b.classList.contains('ha-copy')) {
+        haCopy(b.dataset.copy).then(ok => {
+          if (!ok) return showToast(t('share.copyFailed'));
+          b.textContent = t('server.copied') + ' ✓';
+          setTimeout(() => { if (b.isConnected) b.textContent = t('server.copy'); }, 1400);
+        });
+      }
     });
+    $('shareHA').addEventListener('toggle', () => { if ($('shareHA').open) { haRender(); haLoad(); } else haNew = ''; });
     ['losers', 'meta', 'notes', 'stats'].forEach(k => $('shareOpt-' + k).addEventListener('change', e => set(k, e.target.checked)));
     $('shareTop').addEventListener('change', e => set('top', +e.target.value));
+    $('shareInsights').addEventListener('change', e => set('insights', +e.target.value));
     $('shareCard').addEventListener('change', e => { opts.title = ''; set('card', +e.target.value); });
     let typing;
     $('shareTitle').addEventListener('input', e => { opts.title = e.target.value; save(); clearTimeout(typing); typing = setTimeout(refresh, 150); });
@@ -721,7 +316,7 @@
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && modal.classList.contains('open')) { e.stopImmediatePropagation(); closeShare(); }
     }, true);
-    if (window.i18n) i18n.onChange(() => { if (modal.classList.contains('open')) { syncControls(); refresh(); } });
+    if (window.i18n) i18n.onChange(() => { if (modal.classList.contains('open')) { syncControls(); refresh(); haRender(); } });
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', wire) : wire();
 

@@ -149,7 +149,7 @@
     "Also check the other keys that name a model: `review_model`, `agents.default_subagent_model`, `memories.consolidation_model` and `memories.extract_model`. Entries under `tui.model_availability_nux` are keyed by model name and can be removed with it.",
     "Older files may still contain `[profiles.<name>]` tables, which Codex 0.134 and later ignore.",
     "Models run with `codex --oss` (the `oss_provider` setting or `--local-provider`) belong to Ollama or LM Studio, so remove them there.",
-    "Codex's default sandbox blocks network access, and `ollama` reaches its server over the network, even on this computer. If an `ollama` command fails with \"operation not permitted\", don't work around it: tell me to restart Codex with `codex -c sandbox_workspace_write.network_access=true`, or give me the commands to run myself."
+    "Codex's default sandbox blocks network access, and `ollama` reaches its server over the network, even on this computer. If an `ollama` command fails with \"operation not permitted\", don't work around it: tell me to restart Codex with `codex --sandbox workspace-write -c sandbox_workspace_write.network_access=true` (the network setting only works in workspace-write mode), or give me the commands to run myself."
    ],
    "icon": "tool-icons/codex.svg",
    "icon_source": "LobeHub icons (MIT): https://github.com/lobehub/lobe-icons (Codex)"
@@ -203,7 +203,7 @@
    ],
    "steps": [
     "`~/.pi/agent/models.json` (`PI_CODING_AGENT_DIR` moves it). Remove entries from `providers.<id>.models` whose `id` is a model to remove.",
-    "In `~/.pi/agent/settings.json` and each project's `.pi/settings.json`, clear `defaultModel` if it names a removed model, and take removed models out of `enabledModels`.",
+    "In `~/.pi/agent/settings.json` and each project's `.pi/settings.json`, remove the `defaultModel` line if it names a removed model, take removed models out of `enabledModels`, and remove their keys from `compaction.modelOverrides` (keyed as `provider/modelId`). In `models.json`, also remove a `modelOverrides` entry for a removed model.",
     "Models downloaded through Pi's `/llama` menu are kept by the llama.cpp server, not Ollama. If a model to remove came from there, ask me where that server keeps its models before deleting anything."
    ],
    "icon": "tool-icons/pi.svg",
@@ -224,8 +224,8 @@
     "https://code.claude.com/docs/en/llm-gateway-connect.md"
    ],
    "steps": [
-    "Settings files: `~/.claude/settings.json` (`CLAUDE_CONFIG_DIR` moves `~/.claude`), and in each project `.claude/settings.json` and `.claude/settings.local.json`. Managed settings win over all of them: `/etc/claude-code/managed-settings.json` on Linux, `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `C:\\Program Files\\ClaudeCode\\managed-settings.json` on Windows. Managed settings may need an admin, so list any change there instead of making it. Clear `model` if it names a removed model, and check `fallbackModel`, `modelOverrides`, `modelSettings`, `modelPicker`, `advisorModel`, `availableModels` and `deniedModels` for it too.",
-    "The `env` block of each settings file, and shell profiles: `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_CUSTOM_MODEL_OPTION`, `CLAUDE_CODE_SUBAGENT_MODEL` and the deprecated `ANTHROPIC_SMALL_FAST_MODEL`. Remove `ANTHROPIC_BASE_URL`, and `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper`, only if they existed just for the local server or gateway.",
+    "Settings files: `~/.claude/settings.json` (`CLAUDE_CONFIG_DIR` moves `~/.claude`), and in each project `.claude/settings.json` and `.claude/settings.local.json`. Managed settings win over all of them: `/etc/claude-code/managed-settings.json` on Linux, `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `C:\\Program Files\\ClaudeCode\\managed-settings.json` on Windows. Managed settings may need an admin, so list any change there instead of making it. Remove the `model` line if it names a removed model, and check `fallbackModel`, `modelOverrides`, `modelSettings`, `modelPicker`, `advisorModel`, `availableModels` and `deniedModels` for it too.",
+    "The `env` block of each settings file: `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_CUSTOM_MODEL_OPTION`, `CLAUDE_CODE_SUBAGENT_MODEL` and the deprecated `ANTHROPIC_SMALL_FAST_MODEL`. Remove `ANTHROPIC_BASE_URL`, and `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper`, only if they existed just for the local server or gateway. Shell profiles (`~/.bashrc`, `~/.zshrc`, `~/.profile`; on Windows `$PROFILE`) can set the same variables: read them, but don't edit them. If one sets these for a removed model, tell me which lines to change.",
     "Subagents (`~/.claude/agents/*.md`, `.claude/agents/*.md`) and skills or commands (`SKILL.md`, `commands/*.md`) can set `model:` in their frontmatter. Change a removed model to `inherit` or an alias such as `sonnet`.",
     "A removed model isn't rejected at startup; the first request fails. `/status` shows which settings file sets the model. Anthropic doesn't support routing Claude Code to non-Claude models, so a local-model setup came through a gateway or an Anthropic-compatible server; the steps above undo it."
    ],

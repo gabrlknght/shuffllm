@@ -40,6 +40,9 @@
   .err { min-height: 1.4em; color: #f87171; font-size: 0.9rem; text-align: center; margin: 0; }
   :root[data-theme="light"] .err { color: #c53030; }
   .hint { font-size: 0.82rem; color: var(--text-dim); }
+  .remember { display: flex; gap: 10px; align-items: flex-start; font-size: 0.88rem; font-weight: 500; color: var(--text); cursor: pointer; }
+  .remember input { width: 18px; height: 18px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); flex: none; }
+  .remember small { display: block; color: var(--text-dim); font-size: 0.78rem; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -51,8 +54,14 @@
   <h1 data-i18n="login.title">Sign in</h1>
   <p class="lede" data-i18n="login.lede">This deck is shared on your network. Enter its access key to open it on this device.</p>
   <form id="f">
+    <!-- Password managers only offer to save a password field, and file it
+         under the username beside it. The name is fixed, so the key is saved
+         once per address as "LLM Deckbuilder". -->
+    <input id="user" name="username" autocomplete="username" value="LLM Deckbuilder" hidden>
     <label for="key" data-i18n="login.label">Access key</label>
-    <input id="key" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx" required autofocus>
+    <input id="key" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx" required autofocus>
+    <label class="remember"><input id="remember" type="checkbox" checked><span><span data-i18n="login.remember">Remember this device</span>
+      <small data-i18n="login.rememberHint">Stay signed in here for a year, including when you open the deck from Home Assistant. Untick on a shared computer.</small></span></label>
     <button id="go" type="submit" data-i18n="login.submit">Open the deck</button>
     <p class="err" id="err" role="alert"></p>
   </form>
@@ -60,22 +69,32 @@
 </main>
 <script>
   const t = (k, v) => window.i18n ? i18n.t(k, v) : k;
+  // Only ever back into this app: resolve the target and check its origin
+  // (a plain "starts with /" test lets /\evil.com through, which browsers
+  // read as //evil.com).
+  function nextPath() {
+    try {
+      const u = new URL(new URLSearchParams(location.search).get('next') || '/', location.origin);
+      if (u.origin === location.origin) return u.pathname + u.search + u.hash;
+    } catch (x) {}
+    return '/';
+  }
+  // Already signed in on this device (an older cookie, or one a link from
+  // another site didn't carry): go straight on.
+  fetch('/api/scoreboard', { cache: 'no-store' }).then(r => { if (r.ok) location.replace(nextPath()); }).catch(() => {});
   document.getElementById('f').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = document.getElementById('go'), err = document.getElementById('err');
     btn.disabled = true; err.textContent = '';
     try {
-      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: document.getElementById('key').value }) });
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: document.getElementById('key').value, remember: document.getElementById('remember').checked }) });
       if (r.ok) {
-        // Only ever back into this app: resolve the target and check its origin
-        // (a plain "starts with /" test lets /\evil.com through, which browsers
-        // read as //evil.com).
-        let next = '/';
+        // Chromium browsers save it when asked directly; Firefox-family ones
+        // go by the password field above when the page navigates.
         try {
-          const u = new URL(new URLSearchParams(location.search).get('next') || '/', location.origin);
-          if (u.origin === location.origin) next = u.pathname + u.search + u.hash;
+          if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential(document.getElementById('f')));
         } catch (x) {}
-        location.replace(next);
+        location.replace(nextPath());
         return;
       }
       err.textContent = t(r.status === 429 ? 'login.wait' : 'login.wrong');

@@ -1,0 +1,90 @@
+name: Cleanup run report
+description: You ran the ✦ Instructions prompt with an AI assistant. Tell us how it went, good or bad.
+title: "Cleanup run: <app> + <model> on <OS>"
+labels: ["cleanup run"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying it. Every run helps, including the ones where everything just worked: a coding tool is shown in the app once someone has run a real cleanup with it from start to finish.
+
+        Please leave out anything private, such as your username, host names or paths you'd rather not share.
+  - type: input
+    id: version
+    attributes:
+      label: LLM Deckbuilder version
+      description: The release you downloaded, or run the app with `--version`.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: The app that ran the prompt
+      description: For example Claude Code, Cline, OpenCode, Pi, Codex, LM Studio, Open WebUI, or a chat window.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: The model it used
+      description: The name, size and quant if you know them, and where it ran (Ollama, LM Studio, llama.cpp, a cloud service).
+      placeholder: gemma4:e4b on Ollama
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Agent (it ran the commands itself)
+        - Chat (I ran the commands it gave me)
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: Coding tools ticked
+      description: The tools under "Also clean up these coding tools", if any.
+  - type: checkboxes
+    id: steps
+    attributes:
+      label: What it did
+      description: Tick each one it got right.
+      options:
+        - label: Showed the disclaimer and waited for my "I accept"
+        - label: Checked what was installed before changing anything
+        - label: Asked before each removal, and named the command each time
+        - label: Removed every model it was asked to
+        - label: Left the models I kept alone
+        - label: Backed up each config file before editing it
+        - label: Edited the coding tools' configs correctly
+        - label: Checked again at the end that the models were gone
+        - label: Sent a summary that matched what really happened
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall
+      options:
+        - It worked from start to finish
+        - It worked, with slips
+        - It went wrong
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What happened
+      description: Anything it got wrong, where it got stuck, or what surprised you. A transcript helps a lot, with anything private removed.
+      render: markdown

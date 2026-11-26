@@ -81,8 +81,8 @@ func TestRequireAccess(t *testing.T) {
 		t.Errorf("forged cookie: %d", w.Code)
 	}
 
-	login := func(key string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"key":"`+key+`"}`))
+	login := func(key string, extra ...string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"key":"`+key+`"`+strings.Join(extra, "")+`}`))
 		r.RemoteAddr = lan
 		w := httptest.NewRecorder()
 		handleLogin(w, r)
@@ -96,8 +96,13 @@ func TestRequireAccess(t *testing.T) {
 		t.Fatalf("right key: %d", w.Code)
 	}
 	cookies := w.Result().Cookies()
-	if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteStrictMode {
+	// Lax, so opening the deck from a link elsewhere (Home Assistant) keeps
+	// the sign-in; remembered for a year unless the box is unticked
+	if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteLaxMode || cookies[0].MaxAge != 365*24*3600 {
 		t.Fatalf("cookie: %+v", cookies)
+	}
+	if c := login("Correct-Horse-1", `,"remember":false`).Result().Cookies(); len(c) != 1 || c[0].MaxAge != 0 || c[0].Expires.Year() > 1 {
+		t.Errorf("not remembered: a session cookie, got %+v", c)
 	}
 	if w := get("/api/models", lan, cookies[0]); w.Code != 200 {
 		t.Errorf("signed in: %d", w.Code)

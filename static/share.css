@@ -65,6 +65,19 @@
 .share-modal .share-text { height: 180px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); }
 .share-modal .share-text:focus { border-color: var(--accent); }
 
+/* Share → Home Assistant */
+.share-ha p { font-size: 0.8rem; color: var(--text-dim); margin: 0 0 8px; line-height: 1.5; }
+.share-ha ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 10px; font-size: 0.8rem; }
+.share-ha li > strong { display: block; margin-bottom: 4px; }
+.share-ha .ha-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 9px; margin-bottom: 4px; border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border); }
+.share-ha .ha-row code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.78rem; }
+.share-ha .ha-token code { font-weight: 700; }
+.share-ha .ha-copy { flex: none; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: 600 0.7rem 'Inter', sans-serif; padding: 4px 9px; border-radius: var(--r-sm); cursor: pointer; }
+.share-ha .ha-copy:hover { border-color: var(--accent); }
+.share-ha .ha-warn { color: var(--gold); }
+.share-ha .ha-shot { display: block; width: 100%; height: auto; margin: 2px 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border); }
+.share-ha .share-actions { margin-top: 6px; }
+.share-ha .ha-yaml { height: 150px; font-size: 0.75rem; white-space: pre; overflow-wrap: normal; overflow-x: auto; } /* YAML: never wrap a line */
 @media (max-width: 860px) {
   .share-layout { grid-template-columns: 1fr; }
   .share-output { order: -1; }

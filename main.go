@@ -591,6 +591,7 @@ func main() {
 
 	db := openDB()
 	setupAccess(host, defaultDataDir())
+	setupIntegration(defaultDataDir())
 	if !isLoopbackHost(host) {
 		networkURLs = []string{}
 		if _, err := os.Stat("/.dockerenv"); err != nil { // in Docker, the published port is what counts
@@ -621,7 +622,8 @@ func main() {
 		files.ServeHTTP(w, r)
 	}))
 
-	seedIfEmpty(db) // first run: import local models before the page loads
+	seedIfEmpty(db)         // first run: import local models before the page loads
+	refreshDeckRevision(db) // the revision event streams start from
 	quit := func() {
 		closeAppWindow()
 		db.Close()
@@ -677,8 +679,15 @@ func handleMiddleware(db *sql.DB) http.Handler {
 			return
 		}
 
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			defer deckMayHaveChanged(db) // tell Home Assistant and other listeners
+		}
 		path := r.URL.Path
-		if path == "/api/models" {
+		if path == "/api/scoreboard" {
+			handleScoreboard(db)(w, r)
+		} else if path == "/api/integration" {
+			handleIntegration(w, r)
+		} else if path == "/api/models" {
 			handleModels(db)(w, r)
 		} else if path == "/api/models/restore" && r.Method == "POST" {
 			handleRestore(db, w, r)
@@ -730,6 +739,10 @@ func handleMiddleware(db *sql.DB) http.Handler {
 			v := map[string]interface{}{"app": "llm-deckbuilder", "version": version, "window": windowOpen.Load() && localRequest(r), "boot": bootID, "os": runtime.GOOS}
 			if localRequest(r) { // this computer's own names, so the cleanup prompt can tell "here" from another machine
 				v["self"] = selfAddrs()
+				// the home folder, so the cleanup prompt can give coding tools' files by full path
+				if h, err := os.UserHomeDir(); err == nil {
+					v["home"] = h
+				}
 			}
 			writeJSON(w, 200, v)
 		} else if path == "/api/open" {

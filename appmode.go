@@ -157,12 +157,22 @@ func handleEvents(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "text/event-stream")
 	h.Set("Cache-Control", "no-store")
-	if localRequest(r) { // pages open on this computer, e.g. the app window
+	// A program such as Home Assistant isn't a page: it mustn't keep the app
+	// window's run alive or count as the window showing.
+	page := !fromIntegration(r)
+	if page && localRequest(r) { // pages open on this computer, e.g. the app window
 		localPages.Add(1)
 		defer localPages.Add(-1)
 	}
-	lastAlive.Store(time.Now().UnixNano())
+	deck, rev := subscribeDeck()
+	defer unsubscribeDeck(deck)
+	if page {
+		lastAlive.Store(time.Now().UnixNano())
+	}
 	fmt.Fprintf(w, "retry: 2000\ndata: %s\n\n", bootID)
+	if rev != "" {
+		writeDeckEvent(w, rev)
+	}
 	f.Flush()
 	tick := time.NewTicker(25 * time.Second)
 	defer tick.Stop()
@@ -170,8 +180,13 @@ func handleEvents(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
+		case rev := <-deck:
+			writeDeckEvent(w, rev)
+			f.Flush()
 		case <-tick.C:
-			lastAlive.Store(time.Now().UnixNano())
+			if page {
+				lastAlive.Store(time.Now().UnixNano())
+			}
 			fmt.Fprint(w, ": still here\n\n")
 			f.Flush()
 		}
