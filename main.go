@@ -96,12 +96,13 @@ type Model struct {
 	ModelPath string    `json:"model_path"` // its model file, if known (read-only; "host:port:/path" if remote)
 	Maker     string    `json:"maker"`      // who made it (qwen, gemma...): "" = recognise from the name, "none" = no maker
 	Art       string    `json:"art"`        // card art: "" = the maker's logo when known, "emoji" = the emoji
+	Reach     string    `json:"reach"`      // "frontier" (a cloud model), "local", or "" = decide from the card (hand-added Claude, GPT, Gemini are frontier)
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // modelColumns and scanTargets keep every card query reading the same fields.
-const modelColumns = "id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(caps,''),COALESCE(seed_key,''),COALESCE(model_path,''),COALESCE(maker,''),COALESCE(art,''),created_at,updated_at"
+const modelColumns = "id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(caps,''),COALESCE(seed_key,''),COALESCE(model_path,''),COALESCE(maker,''),COALESCE(art,''),COALESCE(reach,''),created_at,updated_at"
 
 // capsScanner reads the comma-separated caps column into a slice.
 type capsScanner struct{ dst *[]string }
@@ -119,7 +120,7 @@ func (c capsScanner) Scan(v interface{}) error {
 }
 
 func (m *Model) scanTargets() []interface{} {
-	return []interface{}{&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, capsScanner{&m.Caps}, &m.SeedKey, &m.ModelPath, &m.Maker, &m.Art, &m.CreatedAt, &m.UpdatedAt}
+	return []interface{}{&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, capsScanner{&m.Caps}, &m.SeedKey, &m.ModelPath, &m.Maker, &m.Art, &m.Reach, &m.CreatedAt, &m.UpdatedAt}
 }
 
 type ReviewRequest struct {
@@ -135,6 +136,7 @@ type ReviewRequest struct {
 	Caps     []string `json:"caps"`
 	Maker    *string  `json:"maker"` // nil: leave as it is
 	Art      *string  `json:"art"`   // nil: leave as it is
+	Reach    *string  `json:"reach"` // nil: leave as it is
 }
 
 // cleanMaker keeps a maker id to the form makers.js uses (or "none").
@@ -152,6 +154,17 @@ func cleanMaker(p *string) interface{} {
 		}
 	}
 	return s
+}
+
+// cleanReach keeps a card's reach to "frontier", "local" or "" (decide from the card).
+func cleanReach(p *string) interface{} {
+	if p == nil {
+		return nil
+	}
+	if *p == "frontier" || *p == "local" {
+		return *p
+	}
+	return ""
 }
 
 func cleanArt(p *string) interface{} {
@@ -210,7 +223,7 @@ func openDB() *sql.DB {
 		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	)`)
 	// Migrate: add columns introduced after the first release (no-op if present)
-	for _, col := range []string{"emoji TEXT DEFAULT ''", "seed_key TEXT DEFAULT NULL", "model_path TEXT DEFAULT NULL", "caps TEXT DEFAULT NULL", "maker TEXT DEFAULT NULL", "art TEXT DEFAULT NULL"} {
+	for _, col := range []string{"emoji TEXT DEFAULT ''", "seed_key TEXT DEFAULT NULL", "model_path TEXT DEFAULT NULL", "caps TEXT DEFAULT NULL", "maker TEXT DEFAULT NULL", "art TEXT DEFAULT NULL", "reach TEXT DEFAULT NULL"} {
 		if _, err := db.Exec("ALTER TABLE models ADD COLUMN " + col); err != nil && !strings.Contains(err.Error(), "duplicate column") {
 			log.Println("column migration:", err)
 		}
@@ -279,8 +292,8 @@ func handleModels(db *sql.DB) http.HandlerFunc {
 				}
 				approved = &v
 			}
-			res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,maker,art) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
-				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, joinCaps(req.Caps), cleanMaker(req.Maker), cleanArt(req.Art))
+			res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,maker,art,reach) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, joinCaps(req.Caps), cleanMaker(req.Maker), cleanArt(req.Art), cleanReach(req.Reach))
 			if err != nil {
 				writeJSON(w, 500, map[string]string{"error": err.Error()})
 				return
@@ -339,9 +352,9 @@ func handleModel(db *sql.DB) http.HandlerFunc {
 				return
 			}
 			_, err := db.Exec(`UPDATE models SET name=?,provider=?,quant=?,size_gb=?,rating=?,approved=?,notes=?,category=?,emoji=?,caps=?,
-				maker=COALESCE(?,maker),art=COALESCE(?,art),updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+				maker=COALESCE(?,maker),art=COALESCE(?,art),reach=COALESCE(?,reach),updated_at=CURRENT_TIMESTAMP WHERE id=?`,
 				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, joinCaps(req.Caps),
-				cleanMaker(req.Maker), cleanArt(req.Art), id)
+				cleanMaker(req.Maker), cleanArt(req.Art), cleanReach(req.Reach), id)
 			if err != nil {
 				writeJSON(w, 500, map[string]string{"error": err.Error()})
 				return
@@ -406,10 +419,10 @@ func handleRestore(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	if created.IsZero() {
 		created = time.Now()
 	}
-	res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,seed_key,model_path,maker,art,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,seed_key,model_path,maker,art,reach,created_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		m.Name, m.Provider, m.Quant, m.SizeGB, m.Rating, approved, m.Notes, cleanCategory(m.Category), m.Emoji, joinCaps(m.Caps),
-		nullable(m.SeedKey), nullable(m.ModelPath), cleanMaker(&m.Maker), cleanArt(&m.Art), created)
+		nullable(m.SeedKey), nullable(m.ModelPath), cleanMaker(&m.Maker), cleanArt(&m.Art), cleanReach(&m.Reach), created)
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return

@@ -2,7 +2,8 @@
 // Who made a model, recognised from its name (qwen3:8b → Qwen), so cards can
 // show the maker's logo and Stats can break the deck down by maker. A card can
 // name its maker itself (edit sheet), or say it has none.
-// Logos: static/makers, from LobeHub Icons (MIT); trademarks of their owners.
+// Logos: static/makers, from LobeHub Icons (MIT), except Thinking Machines (its own
+// wordmark, which LobeHub doesn't have yet); trademarks of their owners.
 // Order matters: the first match wins, so fine-tune families come before the
 // base models they're built on (Hermes before Llama, DeepSeek's distills
 // before Qwen and Llama).
@@ -10,7 +11,6 @@
   const MAKERS = [
     { id: 'hermes', name: 'Nous Research', logo: 'nousresearch', re: /hermes|nous-|nousresearch/ },
     { id: 'deepseek', name: 'DeepSeek', logo: 'deepseek', re: /deepseek/ },
-    { id: 'openai', name: 'OpenAI', logo: 'openai', re: /gpt-?oss/ },
     { id: 'qwen', name: 'Qwen', logo: 'qwen', re: /qwen|qwq|qwopus/ },
     { id: 'gemma', name: 'Gemma', logo: 'gemma', re: /gemma/ },
     { id: 'meta', name: 'Meta Llama', logo: 'meta', re: /(^|[^a-z])(code)?llama(?!\.cpp)|llama-?\d/ },
@@ -33,6 +33,12 @@
     { id: 'stepfun', name: 'StepFun', logo: 'stepfun', re: /stepfun|(^|[^a-z])step-?\d/ },
     { id: 'tii', name: 'TII Falcon', logo: 'tii', re: /falcon/ },
     { id: 'xai', name: 'xAI Grok', logo: 'xai', re: /grok/ },
+    { id: 'thinkingmachines', name: 'Thinking Machines', logo: 'thinkingmachines', re: /inkling/ },
+    // Frontier labs last, so a local fine-tune that names them (Qwen3-…-Claude-Opus-Distill,
+    // …-GPT-5-Distill) still goes to the base model's maker. gpt4all isn't OpenAI.
+    { id: 'openai', name: 'OpenAI', logo: 'openai', re: /gpt-?oss|chatgpt|openai|(^|[^a-z])gpt-\d/ },
+    { id: 'anthropic', name: 'Anthropic Claude', logo: 'claude', re: /claude|anthropic/ },
+    { id: 'gemini', name: 'Google Gemini', logo: 'gemini', re: /gemini/ },
   ];
   const byId = Object.fromEntries(MAKERS.map(m => [m.id, m]));
 

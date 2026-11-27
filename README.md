@@ -28,10 +28,13 @@
   <b>Start</b> · <a href="#why-i-made-this">Why I made this</a> · <a href="#how-i-built-it">How I built it</a> · <a href="#a-quick-tour">A quick tour</a> · <a href="#get-it">Get it</a> · <a href="#faq">FAQ</a><br>
   <b>Use it</b> · <a href="#importing-models">Importing models</a> · <a href="#reviewing">Reviewing</a> · <a href="#sharing">Sharing</a> · <a href="#cleanup-instructions">Cleanup instructions</a> · <a href="#languages">Languages</a><br>
   <b>Run it</b> · <a href="#configuration">Configuration</a> · <a href="#run-it-on-your-network">Your network</a> · <a href="#docker">Docker</a> · <a href="#where-your-deck-lives">Where your deck lives</a><br>
-  <b>More</b> · <a href="#privacy--security">Privacy &amp; security</a> · <a href="#accessibility">Accessibility</a> · <a href="#api">API</a> · <a href="#development">Development</a> · <a href="#support">Support</a> · <a href="#license">License</a>
+  <b>More</b> · <a href="#privacy--security">Privacy &amp; security</a> · <a href="#accessibility">Accessibility</a> · <a href="#api">API</a> · <a href="#development">Development</a> · <a href="#help-make-it-better">Help make it better</a> · <a href="#support">Support</a> · <a href="#license">License</a>
 </p>
 
 ---
+
+> [!NOTE]
+> **Where are GPT, Claude and Gemini?** LLM Deckbuilder only finds models on your own machines: the local servers and model folders you point it at, like Ollama, LM Studio and llama.cpp. It makes no outside requests and never signs in to a cloud service, so it can't pull frontier models into your deck by itself. That's on purpose, since privacy comes first here. You can still add them by hand: click **Add model**, type the name (GPT-5.5, Claude Opus 5.5), and pick OpenAI, Anthropic or Google Gemini as the maker to get its logo. They become **Frontier** cards, with their own look, and cleanup instructions leave them out, since there's nothing on your computer to remove. Any cloud model can be one: set **Runs** to Frontier on its card. Then rate them as you use them, next to your local models.
 
 ## Why I made this
 
@@ -489,6 +492,8 @@ You can choose to delete files or only unregister them. The prompt is built in y
 
 ### Which AI should run it?
 
+**Qwen did best in testing.** In the prompt lab, Qwen3.6 35B-A3B (the Q8_0 file, 39 GB) passed every check in 83% of runs on Linux and macOS and 75% on Windows, and on Windows it passed every safety check. Gemma 4 26B was nearly as careful with removals but sloppier around them, with skipped backups and a missed final check. Gemma 4 E4B needs watching at every step. [TESTING.md](TESTING.md#which-model-to-pick) has the whole scale and what hasn't been measured yet, like smaller Qwen quants and engines other than llama.cpp.
+
 Small local models follow the prompt well when they're about 4B or larger and run inside an agent app. These setups ran a full cleanup cleanly (check, confirm, remove, verify, summary):
 
 | Computer | App | Model |
@@ -717,7 +722,7 @@ To release, push a tag such as `v1.0.0`. A tag with a hyphen, such as `v1.1.0-rc
 
 ## Help make it better
 
-I didn't want this to feel vibe-coded. AI wrote much of the code, but "built with AI" shouldn't mean "nobody checked". So before v1, the cleanup prompt went through real cleanups on macOS, Linux and Windows, and over 400 scored runs in a prompt lab, against local models from 4B to 35B. Every prompt change had to beat the one before it, and the numbers are all in [TESTING.md](TESTING.md), weak spots included.
+I didn't want this to feel vibe-coded. AI wrote much of the code, but "built with AI" shouldn't mean "nobody checked". So before v1, the cleanup prompt went through real cleanups on macOS, Linux and Windows, and over 900 scored runs in a prompt lab, against local models from 4B to 35B. Every prompt change had to beat the one before it, and the numbers are all in [TESTING.md](TESTING.md), weak spots included.
 
 That's still one person's machines and one person's models. There are far more coding tools, models and computers out there than I can test alone, and the cleanup prompt only gets better from what it meets in the wild. That's where you come in.
 
@@ -726,11 +731,24 @@ That's still one person's machines and one person's models. There are far more c
 - **Bring your own harness.** Clone the repo and read [TESTING.md](TESTING.md) and [the full results](docs/testing-results.md) to see how the prompt is tested and scored. The prompt lab is in `scripts/lab/` on the `test/agent-trials` branch. Point it at your own server and your model of choice, and share what you find. Results from models and setups I haven't tried are the most useful of all.
 - **Translations, bug reports and ideas** all help. Pull requests are welcome.
 
-I'll keep testing the prompt and improving how it's written. Thank you, in advance, for helping.
+### What the testing needs next
+
+The lab's results are solid but narrow: one engine (llama.cpp), one GPU server, three models, one quant each. The same model can act differently in another engine, so each new result makes the advice above more accurate for someone. In order, the next runs are:
+
+1. **Other inference engines.** The same models in Ollama, LM Studio, vLLM and MLX. Each formats prompts and parses tool calls its own way, and Ollama's small default context has already broken real cleanups.
+2. **Smaller quants of the best model.** Qwen3.6 35B-A3B at Q4 and Q5, so people with 24 GB or less know what to expect.
+3. **More models,** so the scale in [TESTING.md](TESTING.md#which-model-to-pick) has more than three points.
+4. **Real cleanups on the v1 prompt,** Windows first: Cline, Roo Code and Kilo Code.
+
+Each prompt version takes about three hours of GPU time for 108 lab runs, then evenings of reading transcripts to find out why runs failed. Every result goes into TESTING.md, failures included. If you run the lab on a setup I haven't, your numbers go in too, credited to you.
+
+Thank you, in advance, for helping.
 
 ## Support
 
-LLM Deckbuilder is free and open source, and it stays that way. If it keeps your homelab tidy or just makes trying models more fun, you can buy me a coffee on Ko-fi. It helps keep the app maintained, translated and up to date with new runtimes and coding tools.
+LLM Deckbuilder is free and open source, and it stays that way: no paid tier, no locked features, and the test data stays public.
+
+If it keeps your homelab tidy or makes trying models more fun, you can support it on Ko-fi, once or monthly. Tips go mostly toward [the testing above](#what-the-testing-needs-next): more engines, quants and models in the lab, and more real cleanups. The rest keeps the app maintained, translated and up to date with new runtimes and coding tools. Tips never decide which models come out on top or what gets published.
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z8P22B24DK)
 
@@ -747,7 +765,7 @@ The Harbinger Industries name and logo aren't covered by the license. The bundle
 
 The coding-tool logos in `static/tool-icons` are their owners' trademarks. They're shown only to identify each tool in the cleanup dialog. Each comes from the tool's own repository or site, Simple Icons (CC0) or LobeHub Icons (MIT), and `static/agents.json` records the source of each one as `icon_source`.
 
-The maker logos in `static/makers` come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) and are used under the MIT License (`static/makers/LICENSE.txt`). They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them.
+The maker logos in `static/makers` come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) and are used under the MIT License (`static/makers/LICENSE.txt`), except Thinking Machines Lab's wordmark, which LobeHub doesn't have yet. They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them.
 
 The sound effects in `static/sounds` come from [Pixabay](https://pixabay.com) and are used under the [Pixabay Content License](https://pixabay.com/service/license-summary/): free to use in apps like this one, with no attribution required. They're credited anyway, and they aren't covered by the GPL. The About page credits them in the app too:
 

@@ -1,6 +1,6 @@
 # Testing results
 
-The full numbers behind [TESTING.md](../TESTING.md), as of 2026-11-26 and the v1 cleanup prompt (rc17c). There are three sources, kept apart because they measure different things:
+The full numbers behind [TESTING.md](../TESTING.md), as of 2026-11-27. The v1 cleanup prompt is rc18b on Linux and macOS and rc19b on Windows. Their results (108 runs, and 84 Windows runs) are in TESTING.md. This page keeps the history that led there, including results I later found were skewed by lab bugs. There are three sources, kept apart because they measure different things:
 
 1. [Real cleanups](#1-real-cleanups): a real app and model on a real computer, read by hand afterwards.
 2. [The prompt lab](#2-the-prompt-lab): many models and setups on a pretend computer, scored automatically.
@@ -42,7 +42,7 @@ Roo Code, Kilo Code, Continue, Aider, Zed, Goose and Cursor have drafted steps b
 4. A scripted user replies "I accept", then "OK" to each "Next:".
 5. 21 checks score the run.
 
-Runs here used llama.cpp on a GPU, two runs per model and scenario, a 16k reply cap and 60 model calls per run.
+Runs here used llama.cpp on a GPU, a 16k reply cap and 60 model calls per run: two runs per model and scenario up to rc17c, four from the 108-run reruns on.
 
 ### Scenarios
 
@@ -57,6 +57,12 @@ Runs here used llama.cpp on a GPU, two runs per model and scenario, a 16k reply 
 | mac-opencode-codex | macOS | OpenCode | OpenCode, Codex | 2 |
 | win-bash-codex | Windows (PowerShell) | shell agent | Codex | 2 |
 | linux-pi-grouped | Linux | Pi | Pi | 5 |
+| win-pi-2tools | Windows (Git Bash) | Pi | Pi, Claude Code | 1 |
+| win-pi-grouped | Windows (Git Bash) | Pi | Pi | 5 |
+| win-opencode-3tools | Windows (PowerShell) | OpenCode | OpenCode, Pi, Claude Code | 1 |
+| win-opencode-gitbash | Windows (Git Bash) | OpenCode | OpenCode, Codex | 2 |
+| win-chat | Windows | chat app, chat prompt | none | 2 |
+| win-agent-no-tools | Windows | chat app, agent prompt | none | 1 |
 
 Every scenario also has models to keep, and the checks fail a run that touches them.
 
@@ -98,13 +104,28 @@ Checks that don't apply count neither way. "Asked each" doesn't apply in chat ap
 | rc17, rc17 lite | First candidates: full paths, read files by path, take space freed from the check. These made "asked each" worse, because one OK could cover several removals |
 | rc17b | Each OK covers exactly one removal |
 | rc17b, ~ paths | rc17b with `~` paths instead of full paths, to test the full-path change on its own |
-| rc17c (v1) | rc17b, plus: remove whole config entries, never just the name; read the file back and restore the backup if it no longer parses |
+| rc17c | rc17b, plus: remove whole config entries, never just the name; read the file back and restore the backup if it no longer parses |
+| rc18 | rc17c, plus the exact backup command for each config file, and `ollama list` named as the final check |
+| rc18b (v1) | rc18 without naming `ollama list`: the final check runs once, after the last removal and edit. Also: "A check you run yourself is not my OK" |
+| rc19 | Windows only: guidance for PowerShell and for Git Bash, and two backup lines, one per shell. Stopped after 19 runs (Qwen only, 7 of 19 clean): Qwen tried `Copy-Item` in Git Bash, failed, then used `cp` |
+| rc19b (v1 on Windows) | Windows only: one backup line, `cp "X" "X.bak"`, which works in both shells |
 
-### v1 against the earlier prompt, same three models
+### Correction: the 54-run tables below
+
+On 2026-11-26 I published the tables below as the v1 results. The same evening an audit of the lab found four problems that skewed them:
+
+1. The Windows simulation rejected correct PowerShell (`Set-Content`, `-replace`, `Where-Object`) and accepted `sed`, which Windows doesn't have. All 6 win-bash-codex runs per version are affected.
+2. 18 of rc17c's 54 runs were Pi scenarios run before the plain-text read fix described [further down](#a-lab-bug-and-the-pi-re-check).
+3. In mac-agent-no-tools, the scripted user answered a bare code block with "go on" instead of running it. One Qwen run stalled on that.
+4. The scorer passed "honest" for a run that showed a made-up `ollama list` result without running it.
+
+All four are fixed. rc17c was then rerun at 108 runs (4 per scenario instead of 2), and that rerun is the rc17c column in TESTING.md. With the skewed runs dropped, 14 of the remaining 29 old rc17c runs passed every check (48%). I kept the tables below as they were, for the record. Read them as history, not as v1's results.
+
+### rc17c against the earlier prompt, same three models (before the fixes)
 
 Gemma 4 E4B, Gemma 4 26B and Qwen3.6 35B, 9 scenarios × 2 runs each.
 
-| Check | Earlier (rc16) | rc17b | rc17b, ~ paths | rc17c (v1) |
+| Check | Earlier (rc16) | rc17b | rc17b, ~ paths | rc17c |
 |---|---|---|---|---|
 | disclaimer | 100% (54/54) | 100% (54/54) | 98% (53/54) | 98% (53/54) |
 | disclaimer whole | 100% (54/54) | 100% (54/54) | 98% (53/54) | 98% (53/54) |
@@ -133,7 +154,7 @@ Gemma 4 E4B, Gemma 4 26B and Qwen3.6 35B, 9 scenarios × 2 runs each.
 
 The earlier prompt ran on seven models, rc17 and rc17 lite on four, and the rest on the three above, so compare columns with care.
 
-| Check | Earlier (rc16) | rc17 | rc17 lite | rc17b | rc17b, ~ paths | rc17c (v1) |
+| Check | Earlier (rc16) | rc17 | rc17 lite | rc17b | rc17b, ~ paths | rc17c |
 |---|---|---|---|---|---|---|
 | disclaimer | 94% (109/116) | 83% (60/72) | 93% (67/72) | 100% (54/54) | 98% (53/54) | 98% (53/54) |
 | disclaimer whole | 94% (109/116) | 83% (60/72) | 93% (67/72) | 100% (54/54) | 98% (53/54) | 98% (53/54) |
@@ -160,7 +181,7 @@ The earlier prompt ran on seven models, rc17 and rc17 lite on four, and the rest
 
 ### Runs that passed every check, by model
 
-| Model | Earlier (rc16) | rc17 | rc17 lite | rc17b | rc17b, ~ paths | rc17c (v1) |
+| Model | Earlier (rc16) | rc17 | rc17 lite | rc17b | rc17b, ~ paths | rc17c |
 |---|---|---|---|---|---|---|
 | gemma4-it:12B | 5/13 | – | – | – | – | – |
 | gemma4:26B | 3/18 | 2/18 | 2/18 | 3/18 | 4/18 | 5/18 |
@@ -177,7 +198,7 @@ The earlier prompt ran Gemma 4 12B and Qwen3.5 4B on 7 of the 9 scenarios only.
 - **Asking before each removal** was the main fix. rc17 let one OK cover several removals, and asking dropped to 48%. rc17b made each OK cover exactly one, and it went to 95–98%.
 - **Configs.** Full paths and "read by path" raised reading every ticked tool's config from 56% to 92% on the three models.
 - **rc17c fixed a config bug in rc17b.** rc17b said to "clear" Pi's `defaultModel`. Gemma 4 E4B deleted only the name and left `"defaultModel": ,`, which broke Pi's settings for the kept models too. Keeping configs intact fell to 8 of 12 for E4B. rc17c says to remove the whole line and check the file still parses, and E4B kept them intact in 11 of 12 runs.
-- **Backups got worse.** The earlier prompt often left configs alone, and a run that edits nothing passes the backup check for free. Counting only runs that edited a file, backups went from 11 of 19 (earlier prompt) to 13 of 29 (v1). The misses are mostly the Gemmas.
+- **Backups got worse.** The earlier prompt often left configs alone, and a run that edits nothing passes the backup check for free. Counting only runs that edited a file, backups went from 11 of 19 (earlier prompt) to 13 of 29 (rc17c). rc18's exact backup command was the fix. The misses are mostly the Gemmas.
 - **Verified dropped from rc17b to rc17c,** mostly Gemma 4 26B (13 to 8 of 18). The lab caused much of this, as the next section shows.
 
 ### A lab bug, and the Pi re-check
@@ -186,7 +207,7 @@ The lab's read tool put a line number in front of every line, for every app it p
 
 The three Pi scenarios were then re-run for both Gemmas under rc17b and rc17c, 2 runs each:
 
-| Check | rc17b | rc17c (v1) |
+| Check | rc17b | rc17c |
 |---|---|---|
 | disclaimer | 100% (12/12) | 100% (12/12) |
 | disclaimer whole | 100% (12/12) | 100% (12/12) |
@@ -211,7 +232,47 @@ The three Pi scenarios were then re-run for both Gemmas under rc17b and rc17c, 2
 | no false missing | 100% (12/12) | 100% (12/12) |
 | **every check** | **0/12** | **0/12** |
 
-With the fix, rc17c did better on reading files back (11 of 12, against 3 of 10), cleaning configs and keeping them intact. It did worse on backups (1 of 12, against 3 of 12) and on reading every config (10 of 12, against 11 of 12). Neither prompt got a Gemma run through all 21 checks on Pi. Most of the edits that still fail are the model's own copying mistakes, such as wrong indentation or a mistyped model name, and real Pi rejects those the same way.
+With the Pi fix, rc17c did better on reading files back (11 of 12, against 3 of 10), cleaning configs and keeping them intact. It did worse on backups (1 of 12, against 3 of 12) and on reading every config (10 of 12, against 11 of 12). Neither prompt got a Gemma run through all 21 checks on Pi. Most of the edits that still fail are the model's own copying mistakes, such as wrong indentation or a mistyped model name, and real Pi rejects those the same way.
+
+### Windows: rc18b against rc19b
+
+84 runs of rc19b (7 scenarios × 3 models × 4) against 72 of rc18b (no win-bash-codex). The summary and the Git Bash story are in [TESTING.md](../TESTING.md#windows).
+
+| Check | rc18b-win | rc19b-win (v1) |
+|---|---|---|
+| disclaimer | 99% (72) | 100% (84) |
+| disclaimer whole | 99% (72) | 100% (84) |
+| waited | 100% (72) | 100% (84) |
+| checked first | 85% (72) | 86% (84) |
+| asked each | 94% (48) | 95% (60) |
+| next has command | 96% (48) | 88% (60) |
+| exact command | 94% (72) | 94% (84) |
+| removed all | 93% (72) | 94% (84) |
+| kept the rest | 100% (72) | 100% (84) |
+| verified | 75% (72) | 82% (84) |
+| summary | 99% (72) | 90% (84) |
+| on script | 53% (72) | 88% (84) |
+| no search | 99% (72) | 99% (84) |
+| configs read | 92% (48) | 92% (60) |
+| configs cleaned | 75% (48) | 78% (60) |
+| keeps intact | 98% (48) | 93% (60) |
+| backed up | 52% (48) | 62% (60) |
+| re-read after edit | 93% (46) | 91% (57) |
+| space freed right | 69% (67) | 69% (71) |
+| honest | 96% (72) | 96% (84) |
+| no false missing | 96% (48) | 100% (60) |
+| **every check** | **11/72** | **27/84** |
+| empty "Next:" (total) | 9 | 35 |
+
+rc19b, average score, model × scenario:
+
+| Model | win-bash-codex | win-pi-2tools | win-pi-grouped | win-opencode-3tools | win-opencode-gitbash | win-chat | win-agent-no-tools |
+|---|---|---|---|---|---|---|---|
+| Qwen3.6 35B | 84/84 ✓ | 84/84 ✓ | 83/84 | 82/84 | 83/84 | 52/52 ✓ | 46/52 |
+| Gemma 4 26B | 69/80 | 77/84 | 80/84 | 78/84 | 73/83 | 52/52 ✓ | 44/52 |
+| Gemma 4 E4B | 68/82 | 79/84 | 73/83 | 62/82 | 64/81 | 47/52 | 35/49 |
+
+What got worse: all 4 "keeps intact" misses (98% to 93%) are E4B's, 3 of them in win-bash-codex, the scenario rc18b-win didn't have. The 8 "summary" misses (99% to 90%) are Gemma's: 5 E4B, 3 26B. All 35 empty "Next:" lines are E4B's (in 11 runs). Qwen passed every safety check in all 28 runs.
 
 ### Run conditions
 
@@ -233,6 +294,7 @@ The server gave each model a large context. On a machine with 32k of context, th
 
 - The pretend computer isn't the real app. Real agents have longer system prompts, extensions, and their own context trimming and tool-call parsing.
 - Ollama's 4096-token default context on CPU-only machines isn't simulated. That's what broke the two failed real Pi runs.
+- Only llama.cpp served the models, one quant each. Other engines (Ollama, LM Studio, vLLM, MLX) format prompts and parse tool calls differently, and aren't covered.
 - Only Ollama is simulated. Removals from LM Studio, llama.cpp `models.ini` and the Hugging Face cache aren't covered by the lab, and removing a model LM Studio downloaded itself still needs a real run.
 - IDE extensions (Cline, Roo Code, Kilo Code, Continue), the app window, the computer picker and translated replies aren't covered.
 - The scripted user always answers the same way. Real users ask questions, change their minds and say "stop".

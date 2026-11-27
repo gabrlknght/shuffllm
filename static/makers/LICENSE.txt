@@ -1,6 +1,9 @@
 Maker logos in this folder come from LobeHub Icons (https://github.com/lobehub/lobe-icons),
-package @lobehub/icons-static-svg 1.104.0, used under the MIT License below (sized
-to 256px, single-colour ones filled #111, for this app).
+package @lobehub/icons-static-svg 1.104.0 (claude.svg and gemini.svg from 1.106.0), used under the MIT
+License below (sized to 256px, single-colour ones filled #111, for this app).
+thinkingmachines.svg isn't from LobeHub Icons, which has no Thinking Machines Lab logo
+yet: it's the lab's own wordmark, cropped from its GitHub and Hugging Face avatar, and
+not covered by the MIT License below.
 The logos themselves are trademarks of their owners. LLM Deckbuilder uses them only to
 show who made each model; it isn't affiliated with or endorsed by any of them.
 

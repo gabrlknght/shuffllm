@@ -322,6 +322,58 @@ body {
 }
 :root[data-theme="light"] .card-art .model-logo { box-shadow: 0 10px 20px rgba(15, 30, 50, 0.25), 0 2px 4px rgba(15, 30, 50, 0.2), inset 0 0 0 1px rgba(15, 30, 50, 0.08); }
 .card-art .model-logo img { width: 62%; height: 62%; display: block; pointer-events: none; user-select: none; }
+/* Frontier cards: cloud models at the edge of the field. An iridescent edge that
+   slowly turns, a circuit grid instead of the emoji imprints, a glow behind the
+   logo and a FRONTIER chip. Kept and dropped still tint the art panel. */
+@property --fr-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.card-inner.frontier {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(from var(--fr-angle), #7dd3fc, #a78bfa, #f0abfc, #fcd34d, #5eead4, #7dd3fc) border-box;
+  animation: fr-turn 9s linear infinite;
+}
+@keyframes fr-turn { to { --fr-angle: 360deg; } }
+.frontier .card-art {
+  background:
+    radial-gradient(circle at 50% 52%, rgba(125, 211, 252, 0.28), transparent 58%),
+    linear-gradient(160deg, rgba(8, 12, 32, 0.55), rgba(8, 12, 32, 0.15)),
+    linear-gradient(135deg, var(--art-a), var(--art-b));
+}
+.frontier .card-art .art-pattern {
+  background-image:
+    linear-gradient(rgba(186, 230, 253, 0.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, 0.10) 1px, transparent 1px),
+    radial-gradient(circle, rgba(224, 231, 255, 0.55) 1.2px, transparent 1.6px);
+  background-size: 22px 22px, 22px 22px, 44px 44px;
+  background-position: center, center, 11px 11px;
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
+}
+.frontier .card-art .imprint { display: none; }
+.frontier .card-art .model-logo {
+  box-shadow: 0 0 0 3px rgba(224, 231, 255, 0.35), 0 0 28px 6px rgba(125, 211, 252, 0.55), 0 10px 22px rgba(0, 0, 0, 0.42);
+}
+.frontier-chip {
+  /* centred in the gap between the 108px logo disc and the bottom of the art */
+  position: absolute; top: calc(75% + 27px); left: 50%; transform: translate(-50%, -50%); z-index: 2;
+  font: 700 0.558rem/1 'Orbitron', monospace; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap;
+  padding: 4.5px 8px 3.6px; border-radius: 999px; color: #e0e7ff;
+  background: rgba(10, 14, 34, 0.6); border: 1px solid rgba(165, 180, 252, 0.7);
+  box-shadow: 0 0 11px rgba(125, 211, 252, 0.35);
+}
+:root[data-theme="light"] .frontier .card-art {
+  background:
+    radial-gradient(circle at 50% 52%, rgba(56, 189, 248, 0.30), transparent 58%),
+    linear-gradient(135deg, var(--art-a), var(--art-b));
+}
+:root[data-theme="light"] .frontier .card-art .art-pattern {
+  background-image:
+    linear-gradient(rgba(30, 58, 138, 0.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 58, 138, 0.10) 1px, transparent 1px),
+    radial-gradient(circle, rgba(30, 58, 138, 0.35) 1.2px, transparent 1.6px);
+}
+:root[data-theme="light"] .frontier-chip { color: #312e81; background: rgba(255, 255, 255, 0.82); border-color: rgba(99, 102, 241, 0.6); box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+@media (prefers-reduced-motion: reduce) { .card-inner.frontier { animation: none; } }
 .maker-disc { display: inline-grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
 .maker-disc img { width: 66%; height: 66%; display: block; pointer-events: none; }
 
@@ -685,6 +737,7 @@ body {
 .art-label { flex: none; font-size: 0.78rem; color: var(--text-dim); }
 .art-picker { flex: 1; }
 .art-picker button[aria-checked="true"] { background: var(--accent); }
+.reach-hint { font-size: 0.74rem; color: var(--text-dim); margin: 0.35rem 0 0; }
 .art-picker button:disabled { opacity: 0.45; cursor: default; }
 /* Battle record: every keep, drop and re-rating, newest first */
 .rec-summary { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; font-size: 0.78rem; color: var(--text-dim); }
@@ -1313,6 +1366,8 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 /* ── Stats view ── */
 .stats { max-width: 1200px; margin: 18px auto 0; padding: 0 16px; }
 .stats-loading { text-align: center; color: var(--text-dim); padding: 40px 0; }
+/* What Stats covers and how to use it: its own row above the tiles, where people start reading */
+.stats-hint { text-align: center; font-weight: 600; font-size: 0.88rem; color: var(--text); margin: 0 auto 14px; padding: 7px 14px; max-width: 72ch; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r-lg); text-wrap: balance; }
 .stat-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
 .stat-tile { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
 .stat-tile b { display: block; font: 700 1.6rem/1.1 'Orbitron', monospace; font-variant-numeric: tabular-nums; }
@@ -1732,6 +1787,14 @@ html, body { overflow-x: hidden; overflow-x: clip; }
             <button type="button" role="radio" data-v="emoji" data-i18n="edit.artEmoji">Emoji</button>
           </div>
         </div>
+        <div class="art-row">
+          <span class="art-label" id="reachLabel" data-i18n="edit.reach">Runs</span>
+          <div class="status-picker art-picker" id="reachPicker" role="radiogroup" aria-labelledby="reachLabel">
+            <button type="button" role="radio" data-v="local" data-i18n="edit.reachLocal">Local</button>
+            <button type="button" role="radio" data-v="frontier" data-i18n="edit.reachFrontier">Frontier</button>
+          </div>
+        </div>
+        <p class="reach-hint" data-i18n="edit.reachHint">Frontier is for cloud models. Their cards get their own look, and cleanup leaves them out.</p>
       </div>
       <div class="form-group">
         <label for="fQuant" data-i18n="edit.quant">Quantization</label>
@@ -2095,7 +2158,7 @@ function capIconsHTML(m) {
 function matchesSearch(m) {
   if (!searchQuery) return true;
   const mk = makers.makerOf(m);
-  const hay = [m.name, m.provider, m.quant, m.category, m.notes, mk ? mk.name : '', ...capsOf(m).map(c => c + ' ' + t('cap.' + c))].join(' ').toLowerCase();
+  const hay = [m.name, m.provider, m.quant, m.category, m.notes, mk ? mk.name : '', isFrontier(m) ? 'frontier ' + t('card.frontier') : '', ...capsOf(m).map(c => c + ' ' + t('cap.' + c))].join(' ').toLowerCase();
   return searchQuery.split(/\s+/).every(t => hay.includes(t));
 }
 
@@ -2391,8 +2454,7 @@ async function renderStatsView(container) {
   if (seq !== statsSeq || currentView !== 'stats') return;
   if (!Array.isArray(hist)) { container.innerHTML = `<div class="stats"><p class="stats-loading">${esc(t('stats.failed'))}</p></div>`; return; }
   if (!models.length && !hist.length) { container.innerHTML = emptyStateHTML(); return; }
-  container.innerHTML = `<div class="stats">${statsTiles(hist)}<div class="stats-grid"><div class="stats-col">${statsMakers()}${statsMind(hist)}</div><div class="stats-col">${statsTime(hist)}${statsRecent(hist)}</div></div>
-    <p class="board-note">${esc(t('stats.note'))}</p></div>`;
+  container.innerHTML = `<div class="stats"><p class="stats-hint">${esc(t('stats.note'))}</p>${statsTiles(hist)}<div class="stats-grid"><div class="stats-col">${statsMakers()}${statsMind(hist)}</div><div class="stats-col">${statsTime(hist)}${statsRecent(hist)}</div></div></div>`;
 }
 function statsTiles(hist) {
   const kept = models.filter(m => m.approved === true).length, dropped = models.filter(m => m.approved === false).length;
@@ -2807,13 +2869,15 @@ function buildCardHTML(m, interactive) {
   if (m.approved === true) bgClass = 'bg-kept';
   else if (m.approved === false) bgClass = 'bg-dropped';
 
-  return `<div class="card-inner">
+  const frontier = isFrontier(m);
+  return `<div class="card-inner${frontier ? ' frontier' : ''}">
       <span class="card-edit" data-edit aria-hidden="true" title="${esc(t('card.editTip'))}">✎</span>
       <span class="card-del" data-del aria-hidden="true" title="${esc(t('card.holdDelete'))}">✕</span>
       <div class="swipe-overlay like">LIKE</div>
       <div class="swipe-overlay nope">NOPE</div>
       <div class="card-art ${bgClass}">
         <div class="art-pattern"></div>
+        ${frontier ? `<span class="frontier-chip">${esc(t('card.frontier'))}</span>` : ''}
         <div class="imprint imprint-art" aria-hidden="true">${esc(emoji)}</div>
         <div class="imprint imprint-art imprint-art-br" aria-hidden="true">${esc(emoji)}</div>
         ${logo ? `<div class="model-logo"><img src="${makers.logoURL(mk)}" alt="" draggable="false" decoding="async"></div>` : `<div class="model-emoji">${esc(emoji)}</div>`}
@@ -3186,6 +3250,7 @@ async function updateModel(id, data) {
 // ── Modal ──
 // ── Maker and card art (edit sheet) ──
 let formArt = '';
+let formReach = '', formReachCard = {}; // formReach: '' = decide from the card; formReachCard: the edited card's import fields
 function fillMakerOptions() {
   const sel = document.getElementById('fMaker'), keep = sel.value;
   const found = makers.byId[makers.detectMaker(document.getElementById('fName').value)];
@@ -3211,6 +3276,28 @@ function syncMakerForm() {
     b.setAttribute('aria-checked', String((mk ? formArt : 'emoji') === b.dataset.v));
   });
 }
+// Runs: Local / Frontier. Picking what the card would be anyway stores '' (decide from the card).
+function setReachForm(card) {
+  formReachCard = { seed_key: card ? card.seed_key : '', model_path: card ? card.model_path : '' };
+  formReach = card && (card.reach === 'frontier' || card.reach === 'local') ? card.reach : '';
+  syncReachForm();
+}
+function reachAuto() {
+  return autoFrontier({ ...formReachCard, name: document.getElementById('fName').value,
+    provider: document.getElementById('fProvider').value, maker: document.getElementById('fMaker').value }) ? 'frontier' : 'local';
+}
+function syncReachForm() {
+  const v = formReach || reachAuto();
+  document.querySelectorAll('#reachPicker button').forEach(b => b.setAttribute('aria-checked', String(v === b.dataset.v)));
+}
+document.getElementById('reachPicker').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  formReach = b.dataset.v === reachAuto() ? '' : b.dataset.v;
+  syncReachForm();
+});
+['fName', 'fProvider'].forEach(id => document.getElementById(id).addEventListener('input', syncReachForm));
+document.getElementById('fMaker').addEventListener('change', syncReachForm);
 document.getElementById('artPicker').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');
   if (!b || b.disabled) return;
@@ -3279,6 +3366,7 @@ function openAddModal() {
   setFormCaps([]);
   setEmoji(categoryIcon('general'), true);
   setMakerForm('', '');
+  setReachForm(null);
   document.getElementById('recordGroup').hidden = true;
   toggleEmojiPanel(true); // new cards: show the picker straight away
   disarmDelete();
@@ -3296,6 +3384,7 @@ function openEditModal(id, sourceEl) {
   document.getElementById('fCategory').value = m.category || 'general';
   setEmoji(m.emoji || categoryIcon(m.category), !m.emoji);
   setMakerForm(m.maker || '', m.art || '');
+  setReachForm(m);
   loadRecord(m);
   toggleEmojiPanel(false);
   setFormStatus(statusOf(m.approved));
@@ -3575,6 +3664,7 @@ async function saveModel(e) {
     caps: formCaps(),
     maker: document.getElementById('fMaker').value,
     art: formArt,
+    reach: formReach,
   };
   if (data.emoji.trim()) rememberEmoji(data.emoji.trim());
   let before = null;
@@ -4153,7 +4243,7 @@ let instrContext = { iniPath: '', docker: false, os: '', self: new Set(), home: 
 
 function updateInstrButton() {
   const reviewed = models.some(m => m.approved !== null);
-  const dropped = models.filter(m => m.approved === false).length;
+  const dropped = models.filter(m => m.approved === false && !isFrontier(m)).length;
   const btn = document.getElementById('instrBtn');
   btn.hidden = !reviewed;
   setTip(btn, dropped ? t('instr.tip', { n: dropped }) : t('instr.tipNone'));
@@ -4294,6 +4384,35 @@ function homePaths(st) {
   const win = instrContext.os === 'windows';
   return st.replace(/`~([\/\\][^`]*)`/g, (_, rest) => '`' + home + (win ? rest.replace(/\//g, '\\') : rest) + '`');
 }
+// rc18: the exact backup command for a config file. In the v1 lab runs a
+// model with an edit tool never backed up on its own (the rule said only
+// "Back up each config file"), while exact commands were followed 96% of
+// the time. ~ stays unquoted so the shell expands it.
+// rc19b: on Windows the command tool may run PowerShell or Git Bash (Pi 1.6
+// always runs Git Bash; OpenCode does when started from it), and the prompt
+// can't know which. Copy-Item failed in every Git Bash lab run; offering both
+// forms (rc19) still cost a failed Copy-Item first. `cp` with quoted paths
+// works in both: PowerShell's cp is an alias for Copy-Item.
+const winLocal = () => instrContext.os === 'windows' && !instrMachine && !instrContext.docker;
+function backupLine(p) {
+  return `\`${backupCmd(p)}\``;
+}
+function backupCmd(p) {
+  if (winLocal()) return `cp "${p}" "${p}.bak"`;
+  const q = s => /[\s'"$`\\]/.test(s) ? `'${s.replace(/'/g, `'\\''`)}'` : s;
+  const m = /^(~\/)(.*)$/.exec(p);
+  const arg = s => m && s.startsWith('~/') ? '~/' + q(s.slice(2)) : q(s);
+  return `cp ${arg(p)} ${arg(p + '.bak')}`;
+}
+// A coding tool's global config files, as its steps name them (`~/...json`)
+function toolFiles(tl) {
+  const out = [];
+  tl.steps.forEach(st => {
+    for (const m of st.matchAll(/`(~[\/\\][^`<>*]+?\.(?:jsonc?|toml|ya?ml|ini|conf))`/g))
+      if (!out.includes(m[1])) out.push(m[1]);
+  });
+  return out.map(p => homePaths('`' + p + '`').slice(1, -1));
+}
 function planRemove(dropped, opts) {
   const groups = new Map();
   dropped.forEach(m => {
@@ -4319,6 +4438,20 @@ function planRemove(dropped, opts) {
 // Which computer a card's model is on: '' for this one, else the host of
 // the saved server it came from. Each prompt covers one computer, so an
 // agent never gets commands meant for another machine's models.
+// Frontier cards are cloud models: they get their own look, and cleanup leaves
+// them out, since there's nothing on any computer to remove ("find where it's
+// installed" could send an AI editing coding-tool configs that merely name it).
+// A card's reach is "frontier" or "local" when set in the edit sheet; otherwise
+// a hand-added Claude, GPT or Gemini card is frontier. Imported cards and
+// open-weight releases (gpt-oss) are local.
+const CLOUD_MAKERS = new Set(['anthropic', 'openai', 'gemini']);
+function isFrontier(m) { return m.reach === 'frontier' || (m.reach !== 'local' && autoFrontier(m)); }
+function autoFrontier(m) {
+  if (m.seed_key || m.model_path || /gpt-?oss/i.test(m.name)) return false;
+  if (/^(Ollama|FastFlowLM|LM Studio|llama\.?cpp|vLLM|Jan|local)\b/i.test(m.provider || '')) return false;
+  const mk = makers.makerOf(m);
+  return !!mk && CLOUD_MAKERS.has(mk.id);
+}
 function machineOf(m) {
   const key = m.seed_key || '';
   const r = key.startsWith('remote:') ? splitHost(key.slice('remote:'.length)) : null;
@@ -4329,7 +4462,7 @@ let instrMachine = '';
 // Computers with rejected models and how many: this one first
 function instrMachines() {
   const n = new Map();
-  models.filter(m => m.approved === false).forEach(m => { const k = machineOf(m); n.set(k, (n.get(k) || 0) + 1); });
+  models.filter(m => m.approved === false && !isFrontier(m)).forEach(m => { const k = machineOf(m); n.set(k, (n.get(k) || 0) + 1); });
   return [...n].sort((a, b) => (a[0] === '' ? -1 : b[0] === '' ? 1 : a[0].localeCompare(b[0])));
 }
 // The name you gave a computer's server under Sources ("Ollama @ rig" → rig),
@@ -4447,7 +4580,7 @@ function buildInstructions() {
     reply: document.getElementById('instrReply').checked && window.i18n && i18n.lang() !== 'en',
     tools: (codingTools || []).filter(tl => chosenTools().includes(tl.id)),
   };
-  const pool = models.filter(m => machineOf(m) === instrMachine); // this prompt's computer only
+  const pool = models.filter(m => !isFrontier(m) && machineOf(m) === instrMachine); // this prompt's computer only; cloud cards have nothing to remove
   const dropped = pool.filter(m => m.approved === false);
   const kept = pool.filter(m => m.approved === true);
   const unseen = pool.length - dropped.length - kept.length;
@@ -4488,7 +4621,7 @@ function buildInstructions() {
       ? '3. Remove the models one at a time, and ask before each one. Before each command or edit, send me "**Next:**" with the command on the same line'
         + (example ? `, like this: **Next:** \`${example}\`` : '') + '. For an edit: **Next:** edit `<file>`: <what changes>. Then write "Reply OK to run it, or skip." End your message there, and wait for my OK. My OK is for that one command only. Run it, copying it again from these instructions, not from your own message. '
         + 'If you can\'t run commands, ask me to run it and paste back what it printed.'
-        + ' If a removal failed or you can\'t tell whether it worked, check, then send the same "**Next:**" again and wait. Otherwise send the next "**Next:**" and wait again.'
+        + ' If a removal failed or you can\'t tell whether it worked, check, then send the same "**Next:**" again and wait. Otherwise send the next "**Next:**" and wait again. A check you run yourself is not my OK: after every removal, send the next "**Next:**" and wait.'
         + ' Only when the last removal is done, go straight on to step 4 in the same reply.' + exact
       : '3. Remove the models one at a time, following their steps.' + exact);
     // Gemma 4 12B (OpenCode) looked for project files with a **/ glob from
@@ -4500,14 +4633,24 @@ function buildInstructions() {
     const tilde = !(PROMPT_AB.absPaths && !instrMachine && !instrContext.docker && instrContext.home);
     if (tools) L.push('4. Coding tools: open every file listed under "Coding tools", each one once, even if step 2 found nothing and even if the models came from Ollama. Open each one directly by its full path, with cat or your read tool. Don\'t use glob or search tools to find it: a file is missing only if reading it fails.'
       + (tilde ? ' `~` is my home folder: write it out in full if your tool doesn\'t expand it.' : '')
-      + ' Remove the models from them' + (opts.confirm ? ' the same way as step 3' : '') + '. If a file doesn\'t mention a model under "Remove", or reading it fails, note it and move on. Skip files inside projects unless I named the project folders: don\'t look for projects. Then go straight to step 5.');
+      + ' Remove the models from them' + (opts.confirm ? ' the same way as step 3' : '') + '. '
+      + (opts.confirm
+        ? 'For each file you change, the edit\'s "**Next:**" covers its backup too: after my OK, first run the file\'s "Back up" command from "Coding tools", exactly as written, then make the edit, then read the file back.'
+        : 'For each file you change, first run its "Back up" command from "Coding tools", exactly as written, then make the edit, then read the file back.')
+      + ' If a file doesn\'t mention a model under "Remove", or reading it fails, note it and move on. Skip files inside projects unless I named the project folders: don\'t look for projects. Then go straight to step 5.');
   } else {
     L.push('2. Give me commands that check each model under "Remove" without changing anything, like `ls -lh` on its files. Wait for me to paste back what they print.');
     L.push('3. Then give me the commands for one model at a time, and wait for me to say it\'s done before the next.' + (opts.confirm ? ' Flag anything risky before I run it.' : '') + exact);
-    if (tools) L.push('4. Coding tools: tell me what to change in the files listed under "Coding tools". If I tell you a file doesn\'t exist, note it and move on.');
+    if (tools) L.push('4. Coding tools: tell me what to change in the files listed under "Coding tools". For each file, start with its "Back up" command from "Coding tools". If I tell you a file doesn\'t exist, note it and move on.');
   }
   const n = tools ? 5 : 4;
-  L.push(`${n}. Verify: ` + (agent ? 'run the checks from step 2 again (or give them to me and wait for what they print)' : 'give me the checks from step 2 again, and wait for what they print') + '. Do this even when the remove command said it worked: a model counts as removed only if the check shows it\'s gone.'
+  // rc18b: rc18 named `ollama list` here, and Gemma 4 26B then ran it after
+  // each removal and went on to the next one without asking (lab: 10 runs,
+  // rc17c 1). Verify is once, at the end, with step 2's checks.
+  L.push(`${n}. Verify: ` + (agent
+      ? 'once the last removal' + (tools ? ' and the coding-tool edits are' : ' is') + ' done, and not before, run the checks from step 2 again (or give them to me and wait for what they print)'
+      : 'give me the checks from step 2 again, and wait for what they print')
+    + '. Do this even when the remove command said it worked: a model counts as removed only if the check shows it\'s gone.'
     + (tools ? ' Read each coding-tool file you changed again; don\'t reuse what you read before.' : '')
     + ' If I already pasted a fresh check after the last removal, use that instead of asking again. Run each check once, then go straight to the summary.');
   // Nemotron went searching LM Studio's folders between the verify check and
@@ -4551,7 +4694,7 @@ function buildInstructions() {
   if (keepList) L.push('- One model can appear under two names, for example once from a server and once from a config file. If a "Remove" entry points at the same file or config entry as a "Keep" entry, stop and ask me.');
   L.push(del ? '- Do only what each model\'s steps say: they already cover its files and config entries.'
              : '- Keep the model files. Only remove the config entries that list or load them.');
-  L.push('- Back up each config file before editing it. Edit whole entries: remove the model\'s whole line, list item or key with its value, and fix the commas around it. Never delete just its name. Change only the lines for these models, and update every place that lists the same model.');
+  L.push('- Back up each config file before editing it' + (tools ? ', with its "Back up" command under "Coding tools" (for a file not listed there, the same command with its path)' : '') + '. Edit whole entries: remove the model\'s whole line, list item or key with its value, and fix the commas around it. Never delete just its name. Change only the lines for these models, and update every place that lists the same model.');
   // Gemma 4 E4B turned "defaultModel": "x" into "defaultModel": , and broke Pi's settings (lab round 2)
   L.push('- After editing a config file, read it back and check it is still valid JSON, YAML or TOML. If it isn\'t, restore the backup and tell me.');
   L.push('- Don\'t use sudo, and don\'t edit shell startup files or shared server flags. If a step needs that, tell me instead.');
@@ -4611,6 +4754,7 @@ function buildInstructions() {
     opts.tools.forEach(tl => {
       L.push(`### ${tl.name}`);
       tl.steps.forEach(st => L.push(`- ${homePaths(st)}`));
+      toolFiles(tl).forEach(p => L.push(`- Back up \`${p}\` before editing it: ${backupLine(p)}`));
       if (tl.docs && tl.docs.length) L.push(`- Docs: ${tl.docs.map(u => `<${u}>`).join(' ')}`);
       L.push('');
     });
@@ -4621,7 +4765,7 @@ function buildInstructions() {
   if (del && freed) L.push(`- My deck's sizes add up to about ${freed.toFixed(1)} GB. The sizes your checks print are the real ones.`);
   L.push('- Sizes and paths come from my last import and may be out of date. Check before acting.');
   // Which shell to use, so an assistant that can't run commands doesn't have to ask
-  const osLine = { windows: 'This computer runs Windows. Use PowerShell commands, not Command Prompt ones (Get-ChildItem, not dir /b).', darwin: 'This computer runs macOS.', linux: 'This computer runs Linux.' }[instrContext.os];
+  const osLine = { windows: 'This computer runs Windows. If your command tool runs PowerShell, use PowerShell commands, not Command Prompt ones (Get-ChildItem, not dir /b). If it runs bash (Git Bash: Pi always does, and OpenCode does when started from Git Bash), use bash commands, and put Windows paths in double quotes.', darwin: 'This computer runs macOS.', linux: 'This computer runs Linux.' }[instrContext.os];
   if (osLine && !instrMachine && !instrContext.docker) L.push(`- ${osLine}`);
   if (instrContext.docker && !instrMachine) L.push('- LLM Deckbuilder ran in Docker, so these paths are as the container saw them. If my model folders are mounted at the same paths (as its example setup does), they match this machine. If not, work out where each file really is before acting, and ask me if you can\'t tell.');
   L.push('');
@@ -4692,7 +4836,7 @@ function downloadInstructions() {
 // Every change made in this session (keep/drop, edits, deletes, cards added
 // by hand) can be stepped back and forth. Imports aren't recorded.
 const hist = { past: [], future: [], busy: false };
-const EDITABLE = ['name', 'provider', 'category', 'emoji', 'quant', 'size_gb', 'rating', 'notes', 'approved', 'caps'];
+const EDITABLE = ['name', 'provider', 'category', 'emoji', 'quant', 'size_gb', 'rating', 'notes', 'approved', 'caps', 'reach'];
 const snapshot = m => Object.fromEntries(EDITABLE.map(k => [k, m[k]]));
 const fullCopy = m => JSON.parse(JSON.stringify(m));
 

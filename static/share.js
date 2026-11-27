@@ -19,6 +19,7 @@
   const theme = () => opts.theme || pageTheme(); // the image's theme: chosen here, else the page's
   const R = ShareDraw.renderer({
     models: () => models, history: () => shareHistory, t, lang: () => i18n.lang(), makers, theme: pageTheme,
+    frontier: m => (typeof window.isFrontier === 'function' ? window.isFrontier(m) : m.reach === 'frontier'),
     asset: p => p, fontsReady: () => Promise.resolve(),
   });
   const { SIZES, MAX_PICKS, REPO_URL } = ShareDraw;

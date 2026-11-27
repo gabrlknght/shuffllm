@@ -94,6 +94,27 @@ func TestMakerAndArtKeptUnlessSent(t *testing.T) {
 	}
 }
 
+func TestReachKeptUnlessSent(t *testing.T) {
+	db := testDB(t)
+	var m Model
+	json.Unmarshal(api(t, db, "POST", "/api/models", `{"name":"Claude Opus 5.5","reach":"frontier"}`).Body.Bytes(), &m)
+	if m.Reach != "frontier" {
+		t.Fatalf("reach on create: %q", m.Reach)
+	}
+	api(t, db, "PUT", fmt.Sprintf("/api/models/%d", m.ID), `{"name":"Claude Opus 5.5","approved":false}`) // a swipe doesn't send it
+	json.Unmarshal(api(t, db, "GET", fmt.Sprintf("/api/models/%d", m.ID), "").Body.Bytes(), &m)
+	if m.Reach != "frontier" {
+		t.Errorf("a swipe must not clear reach: %q", m.Reach)
+	}
+	for in, want := range map[string]string{"local": "local", "": "", "cloud": ""} {
+		api(t, db, "PUT", fmt.Sprintf("/api/models/%d", m.ID), fmt.Sprintf(`{"name":"Claude Opus 5.5","reach":%q}`, in))
+		json.Unmarshal(api(t, db, "GET", fmt.Sprintf("/api/models/%d", m.ID), "").Body.Bytes(), &m)
+		if m.Reach != want {
+			t.Errorf("reach %q saved as %q, want %q", in, m.Reach, want)
+		}
+	}
+}
+
 func TestHistoryBackfill(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("DB_DIR", dir)

@@ -15,6 +15,8 @@
 //   makers        makers.js
 //   history()     optional: the scoreboard's "history" (Stats draws its
 //                 history panels from it; without it, only the numbers)
+//   frontier(m)   optional: true for a Frontier (cloud) card, which gets the
+//                 Frontier look; without it, cards saved as reach "frontier"
 (function (root) {
   const REPO = 'github.com/gabrlknght/llm-deckbuilder';
   const REPO_URL = 'https://' + REPO;
@@ -64,6 +66,15 @@
       const emojiOf = m => m.emoji || categoryIcon(m.category);
       const starText = n => '★'.repeat(n || 0) + '☆'.repeat(5 - (n || 0));
       const makerName = m => (makers.makerOf(m) || {}).name || '';
+      const frontierOf = m => (env.frontier ? !!env.frontier(m) : m.reach === 'frontier');
+      const FRONTIER_HUES = ['#7dd3fc', '#a78bfa', '#f0abfc', '#fcd34d', '#5eead4', '#7dd3fc'];
+      // The Frontier edge: the same sky-violet-pink-gold-teal sweep as the app's cards
+      function frontierStroke(c, cx, cy) {
+        const g = c.createConicGradient ? c.createConicGradient(-Math.PI / 2, cx, cy) : null;
+        if (!g) return '#a78bfa';
+        FRONTIER_HUES.forEach((h, i) => g.addColorStop(i / (FRONTIER_HUES.length - 1), h));
+        return g;
+      }
       const metaOf = m => [makerName(m), m.provider, m.quant, m.size_gb ? m.size_gb.toFixed(1) + ' GB' : ''].filter(Boolean);
       const statusOf = m => m.approved === true ? t('sb.kept') : m.approved === false ? t('sb.dropped') : t('filter.unseen');
       const theme = () => (PALETTES[opts.theme] ? opts.theme : env.theme());
@@ -114,7 +125,13 @@
       let makerImgs = {};
       const makerImg = m => makers.showsLogo(m) ? makerImgs[makers.makerOf(m).id] || null : null;
       // A maker's logo on a white disc, as on the cards in the app
-      function logoDisc(c, cx, cy, r, img) {
+      function logoDisc(c, cx, cy, r, img, frontier) {
+        if (frontier) { // a glow and a pale ring, as on Frontier cards
+          c.save();
+          c.shadowColor = 'rgba(125,211,252,0.7)'; c.shadowBlur = r * 0.6;
+          c.beginPath(); c.arc(cx, cy, r * 1.09, 0, Math.PI * 2); c.fillStyle = 'rgba(224,231,255,0.55)'; c.fill();
+          c.restore();
+        }
         c.save();
         c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = r * 0.35; c.shadowOffsetY = r * 0.12;
         c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill();
@@ -236,7 +253,8 @@
         const date = new Date().toLocaleDateString(env.lang(), { year: 'numeric', month: 'long' });
         // opts.subtitle: empty for the default, "-" for none, {date} for this month.
         const sub = (opts.subtitle || '').trim();
-        const line = !sub ? t('share.imgSub', { date }) : sub === '-' ? '' : sub.replace(/\{date\}/g, date);
+        // "on my own hardware" isn't the whole story once the deck has frontier (cloud) cards
+        const line = !sub ? t(models.some(frontierOf) ? 'share.imgSubCloud' : 'share.imgSub', { date }) : sub === '-' ? '' : sub.replace(/\{date\}/g, date);
         sized(c, 700, DISPLAY, Math.round(58 * u), title(), max, Math.round(30 * u));
         c.fillText(fit(c, title(), max), x, y + (line ? 54 : 68) * u); // alone, it centres on the logo
         if (line) {
@@ -390,7 +408,7 @@
         const cx = x + g.text;
         c.font = `400 ${Math.round(52 * k)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = P.text;
         const rowLogo = makerImg(m);
-        if (rowLogo) logoDisc(c, cx - 46 * k, y + h / 2, 27 * k, rowLogo);
+        if (rowLogo) logoDisc(c, cx - 46 * k, y + h / 2, 27 * k, rowLogo, frontierOf(m));
         else c.fillText(emojiOf(m), cx - 46 * k, y + h / 2 + 2 * k);
         c.textAlign = 'center'; c.fillStyle = P.dim;
         const sx = x + w - 18 * k - g.scoreW / 2;
@@ -421,7 +439,7 @@
         const color = win ? (place <= 3 ? PODIUM[place - 1] : P.green) : P.red, th = 46, tw = 32, top = y + 16, cy = top + th / 2;
         const fw = flaps(c, x + 16, top, String(place).padStart(2, '0'), tw, th, color, P);
         const mx = x + 16 + fw + 14 + 21, logo = makerImg(m);
-        if (logo) logoDisc(c, mx, cy, 21, logo);
+        if (logo) logoDisc(c, mx, cy, 21, logo, frontierOf(m));
         else { c.font = `400 36px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = P.text; c.fillText(emojiOf(m), mx, cy + 2); }
         const nx = mx + 21 + 14, right = x + w - 16;
         c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = P.text;
@@ -450,15 +468,41 @@
         const g = c.createLinearGradient(x, y, x + w, y + artH);
         g.addColorStop(0, a); g.addColorStop(1, b);
         c.fillStyle = g; c.fillRect(x, y, w, artH);
-        c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = 2 * k;
-        for (let d = -artH; d < w; d += 18 * k) { c.beginPath(); c.moveTo(x + d, y + artH); c.lineTo(x + d + artH, y); c.stroke(); }
+        const frontier = frontierOf(m), lcy = y + artH / 2 + 2 * k, lr = artH * 0.3;
+        if (frontier) {
+          // a darker panel, a glow behind the logo and a circuit grid, instead of the stripes and the emoji
+          c.fillStyle = 'rgba(8,12,32,0.35)'; c.fillRect(x, y, w, artH);
+          const glow = c.createRadialGradient(x + w / 2, lcy, 0, x + w / 2, lcy, artH * 0.7);
+          glow.addColorStop(0, 'rgba(125,211,252,0.30)'); glow.addColorStop(1, 'rgba(125,211,252,0)');
+          c.fillStyle = glow; c.fillRect(x, y, w, artH);
+          c.strokeStyle = 'rgba(186,230,253,0.10)'; c.lineWidth = 1.2 * k;
+          const step = 22 * k;
+          for (let gx = x + (w / 2) % step; gx < x + w; gx += step) { c.beginPath(); c.moveTo(gx, y); c.lineTo(gx, y + artH); c.stroke(); }
+          for (let gy = y + step; gy < y + artH; gy += step) { c.beginPath(); c.moveTo(x, gy); c.lineTo(x + w, gy); c.stroke(); }
+        } else {
+          c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = 2 * k;
+          for (let d = -artH; d < w; d += 18 * k) { c.beginPath(); c.moveTo(x + d, y + artH); c.lineTo(x + d + artH, y); c.stroke(); }
+        }
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.globalAlpha = 0.22; c.font = `400 ${Math.round(34 * k)}px ${SANS}`; c.fillStyle = '#fff';
-        c.fillText(emojiOf(m), x + w - 30 * k, y + artH - 28 * k);
+        if (!frontier) {
+          c.globalAlpha = 0.22; c.font = `400 ${Math.round(34 * k)}px ${SANS}`; c.fillStyle = '#fff';
+          c.fillText(emojiOf(m), x + w - 30 * k, y + artH - 28 * k);
+        }
         c.globalAlpha = 1; c.font = `400 ${Math.round(artH * 0.46)}px ${SANS}`;
         const artLogo = makerImg(m);
-        if (artLogo) logoDisc(c, x + w / 2, y + artH / 2 + 2 * k, artH * 0.3, artLogo);
+        if (artLogo) logoDisc(c, x + w / 2, lcy, lr, artLogo, frontier);
         else c.fillText(emojiOf(m), x + w / 2, y + artH / 2 + 4 * k);
+        if (frontier) { // the FRONTIER chip, centred between the logo and the bottom of the art
+          const label = t('card.frontier').toUpperCase(), cy = (lcy + lr + y + artH) / 2;
+          c.font = `700 ${Math.round(11 * k)}px ${DISPLAY}`;
+          if ('letterSpacing' in c) c.letterSpacing = `${(1.6 * k).toFixed(1)}px`;
+          const cw = c.measureText(label).width + 18 * k, ch = 20 * k;
+          rr(c, x + w / 2 - cw / 2, cy - ch / 2, cw, ch, ch / 2);
+          c.fillStyle = 'rgba(10,14,34,0.6)'; c.fill();
+          c.strokeStyle = 'rgba(165,180,252,0.7)'; c.lineWidth = 1.2 * k; c.stroke();
+          c.fillStyle = '#e0e7ff'; c.textAlign = 'center'; c.fillText(label, x + w / 2, cy + 0.5 * k);
+          if ('letterSpacing' in c) c.letterSpacing = '0px';
+        }
         if (m.approved !== null && m.approved !== undefined) {
           const kept = m.approved === true, label = (kept ? '✓ ' : '✕ ') + statusOf(m).toUpperCase();
           c.font = `700 ${Math.round(15 * k)}px ${SANS}`;
@@ -502,7 +546,10 @@
           c.fillText(String(scoreOf(m)), x + w - 18 * k, fy);
         }
         c.restore();
-        rr(c, x, y, w, h, r); c.strokeStyle = P.border; c.lineWidth = 2 * k; c.stroke();
+        rr(c, x, y, w, h, r);
+        if (frontierOf(m)) { c.strokeStyle = frontierStroke(c, x + w / 2, y + h / 2); c.lineWidth = 3 * k; }
+        else { c.strokeStyle = P.border; c.lineWidth = 2 * k; }
+        c.stroke();
       }
 
       function drawDeck(c, box, P, u, list) {
