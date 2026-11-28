@@ -85,7 +85,7 @@ func secure(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		securityHeaders(w)
 		if !allowedHost(r.Host) {
-			http.Error(w, "Unrecognized host. If you reach LLM Deckbuilder by a custom name, add it to ALLOWED_HOSTS.", http.StatusMisdirectedRequest)
+			http.Error(w, "Unrecognized host. If you reach ShuffLLM by a custom name, add it to ALLOWED_HOSTS.", http.StatusMisdirectedRequest)
 			return
 		}
 		if requireAccess(w, r) {

@@ -66,7 +66,7 @@
       return html;
     }
     return `<p>${esc(t('tour.networkOff'))}</p>
-      <p class="tour-cmd"><code>llm-deckbuilder --install-service</code></p>
+      <p class="tour-cmd"><code>shuffllm --install-service</code></p>
       <p class="tour-small">${t('tour.networkMore')}</p>`;
   }
 

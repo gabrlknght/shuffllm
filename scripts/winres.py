@@ -21,7 +21,7 @@ LANG = 0x0409  # English (US)
 
 MANIFEST = b"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="HarbingerIndustries.LLMDeckbuilder" version="%s" processorArchitecture="*"/>
+  <assemblyIdentity type="win32" name="HarbingerIndustries.ShuffLLM" version="%s" processorArchitecture="*"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security>
   </trustInfo>
@@ -62,12 +62,12 @@ def version_info(version):
                         0x3F, 0, 0x00040004, 1, 0, 0, 0)  # VOS_NT_WINDOWS32, VFT_APP
     strings = {
         "CompanyName": "Harbinger Industries",
-        "FileDescription": "LLM Deckbuilder",
+        "FileDescription": "ShuffLLM",
         "FileVersion": version,
-        "InternalName": "llm-deckbuilder",
+        "InternalName": "shuffllm",
         "LegalCopyright": "© 2026 Harbinger Industries",
-        "OriginalFilename": "llm-deckbuilder.exe",
-        "ProductName": "LLM Deckbuilder",
+        "OriginalFilename": "shuffllm.exe",
+        "ProductName": "ShuffLLM",
         "ProductVersion": version,
     }
     table = ver_block("040904B0", children=[ver_block(k, utf16z(v), text=True) for k, v in strings.items()])

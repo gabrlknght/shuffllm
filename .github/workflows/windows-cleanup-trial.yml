@@ -31,7 +31,7 @@ jobs:
           node-version: 22
 
       - name: Build the Windows app
-        run: go build -o llm-deckbuilder.exe .
+        run: go build -o shuffllm.exe .
 
       - name: Install Ollama and pull three tiny models
         run: |
@@ -61,7 +61,7 @@ jobs:
       - name: Run the app, import, drop three models and keep one
         run: |
           $env:NO_BROWSER = '1'
-          Start-Process .\llm-deckbuilder.exe -RedirectStandardOutput app.log -RedirectStandardError app-err.log -WindowStyle Hidden
+          Start-Process .\shuffllm.exe -RedirectStandardOutput app.log -RedirectStandardError app-err.log -WindowStyle Hidden
           foreach ($i in 1..30) { try { Invoke-RestMethod http://127.0.0.1:9876/api/version | Out-Null; break } catch { Start-Sleep 1 } }
           Invoke-RestMethod -Method Post http://127.0.0.1:9876/api/seed | ConvertTo-Json -Depth 4
           $verdict = @{ 'smollm2:135m' = $false; 'gemma3:270m' = $false; 'smol-test' = $false; 'qwen3:0.6b' = $true }

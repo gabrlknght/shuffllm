@@ -136,13 +136,13 @@ func TestLoginRateLimit(t *testing.T) {
 }
 
 func TestServiceFiles(t *testing.T) {
-	unit := systemdUnit("/home/u/.local/bin/llm-deckbuilder", map[string]string{"PORT": "9877", "MODEL_DIRS": "/mnt/my models"})
-	for _, want := range []string{"ExecStart=/home/u/.local/bin/llm-deckbuilder --service", "Environment=PORT=9877", `Environment="MODEL_DIRS=/mnt/my models"`, "WantedBy=default.target"} {
+	unit := systemdUnit("/home/u/.local/bin/shuffllm", map[string]string{"PORT": "9877", "MODEL_DIRS": "/mnt/my models"})
+	for _, want := range []string{"ExecStart=/home/u/.local/bin/shuffllm --service", "Environment=PORT=9877", `Environment="MODEL_DIRS=/mnt/my models"`, "WantedBy=default.target"} {
 		if !strings.Contains(unit, want) {
 			t.Errorf("unit missing %q:\n%s", want, unit)
 		}
 	}
-	plist := launchdPlist("/Applications/LLM Deckbuilder.app/Contents/MacOS/llm-deckbuilder", map[string]string{"ACCESS_KEY": "a&b"}, "/tmp/x.log")
+	plist := launchdPlist("/Applications/ShuffLLM.app/Contents/MacOS/shuffllm", map[string]string{"ACCESS_KEY": "a&b"}, "/tmp/x.log")
 	for _, want := range []string{"<string>--service</string>", "<key>ACCESS_KEY</key><string>a&amp;b</string>", "<key>RunAtLoad</key><true/>"} {
 		if !strings.Contains(plist, want) {
 			t.Errorf("plist missing %q", want)
@@ -265,8 +265,8 @@ func TestServicePortCheck(t *testing.T) {
 	if portFree("127.0.0.1", port) {
 		t.Error("a port something listens on is not free")
 	}
-	msg := portBusyError(port, "llm-reviewer").Error()
-	for _, want := range []string{"Docker container llm-reviewer", "docker compose down", "Nothing was installed", "PORT="} {
+	msg := portBusyError(port, "shuffllm").Error()
+	for _, want := range []string{"Docker container shuffllm", "docker compose down", "Nothing was installed", "PORT="} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("message missing %q:\n%s", want, msg)
 		}

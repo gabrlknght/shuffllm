@@ -1,0 +1,138 @@
+/* ── Neo Skyline: the third theme ──
+   A futuristic neon city at night: deep blue-black, cyan and magenta light,
+   amber for New, green for Kept, red for Dropped. Saira for the interface
+   (fonts.css), Orbitron for titles. neo.js adds the sky, the weather, code
+   rain in the card art and the random bloom; --b (0 to 1) is how far a
+   light is swelling at the moment. Effects: html[data-effects] full | calm | off. */
+:root[data-theme="neo"] {
+  --bg: #04060c;
+  --bg-glow: rgba(62, 240, 255, 0.06);
+  --surface: #0b1020;
+  --surface2: #111829;
+  --panel: rgba(10, 14, 26, 0.78);
+  --border: rgba(120, 200, 255, 0.18);
+  --text: #e8ecf6;
+  --text-dim: #8f9ab3;
+  --accent: #3ef0ff;
+  --accent-2: #ff3ea5;
+  --accent-ink: #04121a;
+  --accent-glow: rgba(62, 240, 255, 0.3);
+  --foil: linear-gradient(90deg, #3ef0ff, #a78bfa 50%, #ff3ea5);
+  --green: #38f2b0;
+  --red: #ff3b4d;
+  --gold: #ffb238;
+  --orange: #ff7a1a;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --star-empty: #39425a;
+  --card-shadow: 0 18px 36px rgba(0, 0, 0, 0.6);
+  --card-shadow-top: 0 24px 50px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+:root[data-theme="neo"] body { background: var(--bg); }
+:root[data-theme="neo"] #bgCards, :root[data-theme="neo"] #bgDial { display: none; }
+
+/* The city behind everything: haze, a far skyline, sodium light from below */
+.neo-sky, .neo-skyline, .neo-rain, .neo-scan { display: none; }
+:root[data-theme="neo"] .neo-sky {
+  display: block; position: fixed; inset: 0; z-index: -3; pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 12% 8%, rgba(255, 62, 165, 0.18), transparent 70%),
+    radial-gradient(55% 40% at 88% 18%, rgba(62, 240, 255, 0.14), transparent 70%),
+    radial-gradient(70% 35% at 50% 105%, rgba(255, 150, 40, 0.18), transparent 70%),
+    linear-gradient(#060914, #04060c 60%, #07070c);
+}
+:root[data-theme="neo"] .neo-skyline {
+  display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 30vh; z-index: -2; pointer-events: none; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%);
+}
+:root[data-theme="neo"] .neo-rain { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; width: 100%; height: 100%; }
+:root[data-theme="neo"] .neo-scan {
+  display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+:root[data-effects="calm"] .neo-rain, :root[data-effects="off"] .neo-rain { display: none; }
+
+/* Neon text: a steady glow, swelling with --b */
+:root[data-theme="neo"] .brand-name { color: #e8ecf6; }
+.brand-llm { --b: 0; }
+:root[data-theme="neo"] .brand-llm {
+  color: #ffd9b0;
+  text-shadow: 0 0 calc(2px + var(--b) * 6px) var(--orange), 0 0 calc(10px + var(--b) * 22px) var(--orange), 0 0 calc(22px + var(--b) * 40px) rgba(255, 122, 26, 0.7);
+  transition: text-shadow 0.25s;
+}
+:root[data-theme="neo"] .brand-mark {
+  --b: 0;
+  filter: drop-shadow(0 0 calc(5px + var(--b) * 14px) rgba(255, 110, 20, calc(0.4 + var(--b) * 0.5)));
+  transition: filter 0.25s;
+}
+:root[data-theme="neo"] .flap { background: linear-gradient(180deg, #0d1222 0 49%, #0a0e1a 51% 100%); --green: #38f2b0; --red: #ff3b4d; --gold: #ffb238; }
+:root[data-theme="neo"] .sb-cell { --b: 0; }
+:root[data-theme="neo"] .sb-kept .flap { color: #c9ffe9; text-shadow: 0 0 calc(3px + var(--b) * 6px) #38f2b0, 0 0 calc(10px + var(--b) * 20px) #38f2b0; }
+:root[data-theme="neo"] .sb-left .flap { color: #ffe6b8; text-shadow: 0 0 calc(3px + var(--b) * 6px) #ffb238, 0 0 calc(10px + var(--b) * 20px) #ffb238; }
+:root[data-theme="neo"] .sb-dropped .flap { color: #ffd0d5; text-shadow: 0 0 calc(3px + var(--b) * 6px) #ff3b4d, 0 0 calc(10px + var(--b) * 20px) #ff3b4d; }
+:root[data-theme="neo"] .sb-label { letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Cards: a dark glass panel lit in its status colour */
+:root[data-theme="neo"] .card-inner { --glow: 62, 240, 255; --b: 0; }
+:root[data-theme="neo"] .card-inner.is-kept { --glow: 56, 242, 176; }
+:root[data-theme="neo"] .card-inner.is-new { --glow: 255, 178, 56; }
+:root[data-theme="neo"] .card-inner.is-dropped { --glow: 255, 59, 77; }
+:root[data-theme="neo"] .card-inner:not(.frontier) {
+  background: linear-gradient(180deg, rgba(14, 19, 34, 0.96), rgba(7, 10, 19, 0.98));
+  border-color: rgba(var(--glow), 0.5);
+  box-shadow: 0 0 calc(10px + var(--b) * 26px) rgba(var(--glow), calc(0.16 + var(--b) * 0.32));
+  transition: box-shadow 0.25s;
+}
+:root[data-theme="neo"] .card-inner.is-dropped { filter: saturate(0.4) brightness(0.85); }
+:root[data-theme="neo"] .card-inner.is-dropped:not(.frontier) { border-color: rgba(125, 138, 166, 0.35); }
+:root[data-theme="neo"] .card-art,
+:root[data-theme="neo"] .frontier .card-art {
+  background: radial-gradient(circle at 50% 52%, rgba(var(--glow), 0.28), transparent 60%), linear-gradient(160deg, #0b1222, #060912);
+}
+:root[data-theme="neo"] .frontier .card-inner, :root[data-theme="neo"] .card-inner.frontier { --glow: 167, 139, 250; }
+:root[data-theme="neo"] .card-art .art-pattern,
+:root[data-theme="neo"] .card-art .imprint { display: none; }
+:root[data-theme="neo"] .card-art .model-logo {
+  box-shadow: 0 0 0 3px rgba(var(--glow), 0.35), 0 0 calc(18px + var(--b) * 26px) rgba(var(--glow), calc(0.45 + var(--b) * 0.4));
+  transition: box-shadow 0.25s;
+}
+:root[data-theme="neo"] .card-art .model-logo, :root[data-theme="neo"] .card-art .model-emoji { z-index: 1; }
+.neo-code { display: none; }
+:root[data-theme="neo"] .neo-code {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 75% 85% at center, #000 35%, transparent 92%);
+  mask-image: radial-gradient(ellipse 75% 85% at center, #000 35%, transparent 92%);
+}
+:root[data-theme="neo"] .model-name { font-family: 'Orbitron', var(--font-ui); letter-spacing: 0.02em; }
+:root[data-theme="neo"] .star.filled { color: #ffb238; text-shadow: 0 0 6px rgba(255, 178, 56, 0.6); }
+:root[data-theme="neo"] .rating-bar { box-shadow: 0 0 10px currentColor; }
+:root[data-theme="neo"] .card-footer { letter-spacing: 0.06em; }
+/* A dropped card shows static now and then (Full effects only) */
+.card-inner.neo-static .card-art { animation: neo-static 0.5s steps(2) 1; }
+@keyframes neo-static {
+  0% { filter: contrast(1.6) brightness(1.4) hue-rotate(20deg); }
+  25% { transform: translateX(2px); }
+  50% { filter: none; transform: translateX(-1px); }
+  100% { transform: none; }
+}
+
+/* The effects button shows only in Neo Skyline */
+#effectsBtn { display: none; }
+:root[data-theme="neo"] #effectsBtn { display: inline-flex; }
+#effectsBtn .fx-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.8px solid currentColor; position: relative; }
+:root[data-effects="full"] #effectsBtn .fx-dot { background: currentColor; box-shadow: 0 0 8px var(--accent); }
+:root[data-effects="calm"] #effectsBtn .fx-dot { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+:root[data-theme="neo"] #effectsBtn { color: var(--accent); }
+
+/* Frontier in Neo Skyline: the same turning edge around a dark glass panel */
+:root[data-theme="neo"] .card-inner.frontier::after { background: linear-gradient(180deg, #0e1322, #070a13); }
+:root[data-theme="neo"] .card-inner.frontier { box-shadow: 0 0 calc(10px + var(--b) * 26px) rgba(167, 139, 250, calc(0.2 + var(--b) * 0.3)); transition: box-shadow 0.25s; }
+
+/* Off: no motion at all */
+:root[data-effects="off"] .brand-llm, :root[data-effects="off"] .brand-mark,
+:root[data-effects="off"] .card-inner, :root[data-effects="off"] .card-art .model-logo { transition: none; }
+:root[data-theme="neo"][data-effects="off"] .card-inner.frontier::before { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .card-inner.neo-static .card-art { animation: none; }
+}

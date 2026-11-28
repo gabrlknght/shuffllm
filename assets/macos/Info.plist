@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>LLM Deckbuilder</string>
+	<string>ShuffLLM</string>
 	<key>CFBundleDisplayName</key>
-	<string>LLM Deckbuilder</string>
+	<string>ShuffLLM</string>
 	<key>CFBundleIdentifier</key>
-	<string>net.harbinger-industries.llm-deckbuilder</string>
+	<string>net.harbinger-industries.shuffllm</string>
 	<key>CFBundleExecutable</key>
-	<string>llm-deckbuilder</string>
+	<string>shuffllm</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>

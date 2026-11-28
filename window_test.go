@@ -13,9 +13,9 @@ func TestWindowProfileDir(t *testing.T) {
 	t.Setenv("HOME", "/home/u")
 	t.Setenv("DB_DIR", "/data/deck")
 	cases := map[string]*appBrowser{
-		"/home/u/snap/chromium/common/llm-deckbuilder-window":         {Name: "chromium", Sandbox: "snap:chromium"},
-		"/home/u/.var/app/app.zen_browser.zen/llm-deckbuilder-window": {Name: "zen", Sandbox: "flatpak:app.zen_browser.zen"},
-		"/data/deck/window-google-chrome":                             {Name: "google-chrome"},
+		"/home/u/snap/chromium/common/shuffllm-window":         {Name: "chromium", Sandbox: "snap:chromium"},
+		"/home/u/.var/app/app.zen_browser.zen/shuffllm-window": {Name: "zen", Sandbox: "flatpak:app.zen_browser.zen"},
+		"/data/deck/window-google-chrome":                      {Name: "google-chrome"},
 	}
 	for want, b := range cases {
 		if got := windowProfileDir(b); got != filepath.FromSlash(want) {
@@ -102,11 +102,11 @@ func TestWindowEntry(t *testing.T) {
 	data := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", data)
 	ensureWindowEntry(false)
-	entry, err := os.ReadFile(filepath.Join(data, "applications", "llm-deckbuilder-window.desktop"))
-	if err != nil || !strings.Contains(string(entry), "NoDisplay=true") || !strings.Contains(string(entry), "StartupWMClass=llm-deckbuilder") {
+	entry, err := os.ReadFile(filepath.Join(data, "applications", "shuffllm-window.desktop"))
+	if err != nil || !strings.Contains(string(entry), "NoDisplay=true") || !strings.Contains(string(entry), "StartupWMClass=shuffllm") {
 		t.Fatalf("hidden window entry: %v\n%s", err, entry)
 	}
-	if !isFile(filepath.Join(data, "icons", "hicolor", "scalable", "apps", "llm-deckbuilder.svg")) {
+	if !isFile(filepath.Join(data, "icons", "hicolor", "scalable", "apps", "shuffllm.svg")) {
 		t.Error("icon not installed")
 	}
 	if !strings.Contains(string(entry), "Categories=Development;") || !strings.Contains(string(entry), "Icon=/") {
@@ -114,11 +114,11 @@ func TestWindowEntry(t *testing.T) {
 	}
 	// An entry from an older --install (no StartupWMClass) is brought up to
 	// date, and the hidden one goes away
-	installed := filepath.Join(data, "applications", "llm-deckbuilder.desktop")
-	os.WriteFile(installed, []byte("[Desktop Entry]\nName=LLM Deckbuilder\nExec=old --app\nIcon=llm-deckbuilder\n"), 0644)
+	installed := filepath.Join(data, "applications", "shuffllm.desktop")
+	os.WriteFile(installed, []byte("[Desktop Entry]\nName=ShuffLLM\nExec=old --app\nIcon=shuffllm\n"), 0644)
 	ensureWindowEntry(false)
 	up, _ := os.ReadFile(installed)
-	if !strings.Contains(string(up), "StartupWMClass=llm-deckbuilder") || !strings.Contains(string(up), "--app") {
+	if !strings.Contains(string(up), "StartupWMClass=shuffllm") || !strings.Contains(string(up), "--app") {
 		t.Errorf("old installed entry not upgraded:\n%s", up)
 	}
 	if isFile(windowEntryPath()) {
@@ -141,7 +141,7 @@ func TestFlatpakWindowEntry(t *testing.T) {
 			exec = strings.Trim(strings.TrimPrefix(line, "Exec="), `"`)
 		}
 	}
-	if !strings.Contains(exec, "flatpak") || !strings.Contains(string(entry), "StartupWMClass=llm-deckbuilder") {
+	if !strings.Contains(exec, "flatpak") || !strings.Contains(string(entry), "StartupWMClass=shuffllm") {
 		t.Errorf("flatpak entry:\n%s", entry)
 	}
 	if target, err := os.Readlink(exec); err != nil || target == "" {

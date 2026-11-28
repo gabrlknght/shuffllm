@@ -6,7 +6,7 @@
 Reads the executable headers (ELF / Mach-O / PE); doesn't run anything.
 Also checks the macOS arm64 build carries a code signature (Apple Silicon
 refuses to run unsigned code; Go's linker adds an ad-hoc one), the Mac
-archives hold a complete LLM Deckbuilder.app plus the Terminal shortcut, and
+archives hold a complete ShuffLLM.app plus the Terminal shortcut, and
 the Windows .exe has its icon and version details built in."""
 import io, posixpath, struct, sys, tarfile, zipfile, pathlib
 
@@ -50,13 +50,13 @@ def binary_from(path):
     """(binary bytes, problems with the archive's layout)"""
     if path.suffix == ".zip":
         with zipfile.ZipFile(path) as z:
-            name = next(n for n in z.namelist() if n.endswith("llm-deckbuilder.exe"))
+            name = next(n for n in z.namelist() if n.endswith("shuffllm.exe"))
             data = z.read(name)
             missing = {3: "icon", 14: "icon group", 16: "version details"}.keys() - windows_resources(data)
             return data, [f"exe lacks resource type {sorted(missing)}"] if missing else []
     with tarfile.open(path) as t:
         members = {m.name: m for m in t.getmembers()}
-        member = next(m for m in members.values() if m.name.endswith("/llm-deckbuilder"))
+        member = next(m for m in members.values() if m.name.endswith("/shuffllm"))
         problems = []
         if member.issym():  # macOS: shortcut into the .app
             target = posixpath.normpath(posixpath.join(posixpath.dirname(member.name), member.linkname))

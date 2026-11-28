@@ -41,7 +41,7 @@ try:
     for s in (16, 20, 24, 32, 40, 48, 64, 256):
         render(tile, s).save(win / f"{s}.png", optimize=True)
 
-    # Linux: the launcher icon (also installed by `llm-deckbuilder --install`)
+    # Linux: the launcher icon (also installed by `shuffllm --install`)
     render(tile, 512).save(STATIC / "icon-512.png", optimize=True)
 
     # iPhone/iPad home screen: square and opaque (iOS rounds the corners)

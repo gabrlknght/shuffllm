@@ -130,7 +130,7 @@
   function fileName(ext) {
     const slug = title().toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'deck';
     const [W, H] = SIZES[opts.size];
-    return `llm-deckbuilder-${slug}-${W}x${H}.${ext}`;
+    return `shuffllm-${slug}-${W}x${H}.${ext}`;
   }
   function download(b, name) {
     const a = document.createElement('a');
@@ -184,8 +184,8 @@
   // integration to install, this app's address, a read-only token, and the
   // card's settings taken from the options above. The token is shown once;
   // only its hash is kept.
-  const HA_REPO = 'github.com/gabrlknght/ha-llm-deckbuilder';
-  const HA_ENTITY = 'sensor.llm_deckbuilder_top_model';
+  const HA_REPO = 'github.com/gabrlknght/ha-shuffllm';
+  const HA_ENTITY = 'sensor.shuffllm_top_model';
   let haNet = null, haTok = null, haNew = '';
   const haRow = (text, cls = '') => `<div class="ha-row ${cls}"><code>${esc(text)}</code><button type="button" class="ha-copy" data-copy="${esc(text)}">${esc(t('server.copy'))}</button></div>`;
   function haAddress() {
@@ -198,8 +198,8 @@
     const q = v => JSON.stringify(String(v)); // valid YAML double-quoted strings
     // A dashboard card fits its column and takes the dashboard's colours; the
     // comments name the shape and theme picked here, for a fixed picture.
-    const lines = ['type: custom:llm-deckbuilder-card', `entity: ${HA_ENTITY}`, `mode: ${opts.mode}`,
-      `size: auto  # or ${opts.size}, as drawn here`, `theme: clear  # or auto (like a built-in card), dark, light`, `branding: ${opts.brand !== 'off'}  # a small mark at the bottom`, 'tabs: true'];
+    const lines = ['type: custom:shuffllm-card', `entity: ${HA_ENTITY}`, `mode: ${opts.mode}`,
+      `size: auto  # or ${opts.size}, as drawn here`, `theme: clear  # or auto (like a built-in card), dark, light, neo`, `branding: ${opts.brand !== 'off'}  # a small mark at the bottom`, 'tabs: true'];
     if (opts.mode === 'board') lines.push(`top: ${opts.top}`, `losers: ${!!opts.losers}`);
     if (opts.mode === 'deck') { lines.push('picks:'); picks().forEach(m => lines.push(`  - ${q(m.name)}`)); }
     if (opts.mode === 'card' && cardModel()) lines.push(`card: ${q(cardModel().name)}`);

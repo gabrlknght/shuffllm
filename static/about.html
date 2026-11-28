@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="about.pageTitle">About · LLM Deckbuilder</title>
+<title data-i18n="about.pageTitle">About · ShuffLLM</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,11 +26,11 @@
 <main>
   <div class="top">
     <img src="logo.svg" alt="">
-    <a href="./">LLM Deckbuilder</a>
+    <a href="./">ShuffLLM</a>
   </div>
 
   <h1 data-i18n="about.title">About</h1>
-  <p class="lede" data-i18n="about.lede">LLM Deckbuilder turns the language models on your machine into a deck of cards you swipe, rate and sort.</p>
+  <p class="lede" data-i18n="about.lede">ShuffLLM turns the language models on your machine into a deck of cards you swipe, rate and sort.</p>
 
   <div class="summary">
     <p data-i18n="about.summary">It runs on your computer and keeps your deck in a file there. There are no accounts, tracking or analytics. Your models, notes, ratings and keys never go to Harbinger Industries or anyone else.</p>
@@ -38,11 +38,11 @@
 
   <h2 data-i18n="about.whyTitle">Why I made this</h2>
   <p data-i18n="about.why1">Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.</p>
-  <p data-i18n-html="about.why2">So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. <strong>So I built LLM Deckbuilder to rate every model I run and keep my best. When it's time to clean up, it writes the steps for an AI assistant to remove the rest, checking with me before each one.</strong></p>
-  <p data-i18n="about.why3">LLM Deckbuilder keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.</p>
+  <p data-i18n-html="about.why2">So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. <strong>So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it writes the steps for an AI assistant to remove the rest, checking with me before each one.</strong></p>
+  <p data-i18n="about.why3">ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.</p>
 
   <h2 data-i18n="about.builtTitle">How I built it</h2>
-  <p data-i18n="about.built">I built LLM Deckbuilder with a mix of local and frontier AI. The first draft came from Qwen3.6:35b running on my own machine, which felt right for an app about local models. From there I moved to Claude, Anthropic's frontier model, in Claude Code, to rework and extend it.</p>
+  <p data-i18n="about.built">I built ShuffLLM with a mix of local and frontier AI. The first draft came from Qwen3.6:35b running on my own machine, which felt right for an app about local models. From there I moved to Claude, Anthropic's frontier model, in Claude Code, to rework and extend it.</p>
   <p data-i18n="about.built2">I decided what the app should do and how it should look, sound and feel, and I dogfooded it at every stage. Each build went onto my own machines and my own model collection before the next change, and anything that didn't work or didn't feel right went back. Claude wrote most of the code as it stands today, along with the tests and the translations, and before release we ran a security review and fixed what it found. Claude is credited as a co-author on those commits, so you can see it in the history.</p>
   <p data-i18n="about.built3">The whole app is open source under the GPLv3, so you can read every line and judge it for yourself. The app itself doesn't use AI. It never sends your models, ratings or notes to an AI service. The cleanup instructions are a prompt you copy into your own assistant, if you want to.</p>
 
@@ -63,10 +63,10 @@
   <p class="credits-thanks" data-i18n-html="about.soundsThanks">Most of these sounds are by <strong>MiraclEI</strong>. Thank you! Find more of their work at <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">pixabay.com/users/miraclei-45186201</a>.</p>
 
   <h2 data-i18n="about.makersTitle">Maker logos</h2>
-  <p data-i18n-html="about.makers">The maker logos come from <a href="https://github.com/lobehub/lobe-icons" target="_blank" rel="noopener">LobeHub Icons</a> and are used under the MIT License. They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them.</p>
+  <p data-i18n-html="about.makers">The maker logos come from <a href="https://github.com/lobehub/lobe-icons" target="_blank" rel="noopener">LobeHub Icons</a> and are used under the MIT License. They're trademarks of their owners, shown only to say who made each model. ShuffLLM isn't affiliated with or endorsed by any of them.</p>
 
   <h2 data-i18n="about.warrantyTitle">No warranty</h2>
-  <p data-i18n="about.warranty">LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</p>
+  <p data-i18n="about.warranty">ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</p>
 
   <h2 data-i18n="about.whatTitle">What it is</h2>
   <p data-i18n-html="about.what1">A small program that runs a private web server on your machine and opens the app in its own window. It uses your default browser (Chrome, Edge, Brave, Firefox, Zen and others) with a separate profile, or opens a tab if your browser can't make a window. It listens only on <code>127.0.0.1</code>, port 9876, so other devices can't reach it. Everything it needs, fonts included, is built in.</p>
@@ -74,11 +74,11 @@
 </main>
 <footer class="site-footer">
   <div class="footer-text">
-    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/llm-deckbuilder/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
-    <span class="footer-links"><a href="./" data-i18n="footer.home">LLM Deckbuilder</a><a href="privacy.html" data-i18n="footer.privacy">Privacy &amp; terms</a><a href="https://github.com/gabrlknght/llm-deckbuilder" target="_blank" rel="noopener">GitHub</a><select class="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
+    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/shuffllm/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
+    <span class="footer-links"><a href="./" data-i18n="footer.home">ShuffLLM</a><a href="privacy.html" data-i18n="footer.privacy">Privacy &amp; terms</a><a href="https://github.com/gabrlknght/shuffllm" target="_blank" rel="noopener">GitHub</a><select class="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
   </div>
   <div class="footer-badges">
-    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support LLM Deckbuilder on Ko-fi, thank you!" aria-label="Please support LLM Deckbuilder on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
+    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support ShuffLLM on Ko-fi, thank you!" aria-label="Please support ShuffLLM on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
   <a class="made-by" href="https://harbinger-industries.net" target="_blank" rel="noopener" title="Harbinger Industries">
     <img src="badges/made-by-harbinger-black.svg" alt="Made by Harbinger" width="115" height="32">
   </a>

@@ -4,7 +4,7 @@ License below (sized to 256px, single-colour ones filled #111, for this app).
 thinkingmachines.svg isn't from LobeHub Icons, which has no Thinking Machines Lab logo
 yet: it's the lab's own wordmark, cropped from its GitHub and Hugging Face avatar, and
 not covered by the MIT License below.
-The logos themselves are trademarks of their owners. LLM Deckbuilder uses them only to
+The logos themselves are trademarks of their owners. ShuffLLM uses them only to
 show who made each model; it isn't affiliated with or endorsed by any of them.
 
 MIT License

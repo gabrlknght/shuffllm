@@ -43,7 +43,7 @@ def readable_text(raw):
 
 
 def fetch(url):
-    req = urllib.request.Request(source_url(url), headers={"User-Agent": "llm-deckbuilder-docs-check"})
+    req = urllib.request.Request(source_url(url), headers={"User-Agent": "shuffllm-docs-check"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 

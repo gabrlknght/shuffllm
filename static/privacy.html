@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Privacy &amp; terms · LLM Deckbuilder</title>
+<title>Privacy &amp; terms · ShuffLLM</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,14 +26,14 @@
 <main>
   <div class="top">
     <img src="logo.svg" alt="">
-    <a href="./">LLM Deckbuilder</a>
+    <a href="./">ShuffLLM</a>
   </div>
 
   <p class="lang-note" data-i18n="privacy.note"></p>
   <h1>Privacy &amp; terms</h1>
   <p class="effective">Effective November 21, 2026</p>
 
-  <p class="lede">What LLM Deckbuilder stores, what it reads, and what stays on your computer. See <a href="about.html">About</a> for what the app is.</p>
+  <p class="lede">What ShuffLLM stores, what it reads, and what stays on your computer. See <a href="about.html">About</a> for what the app is.</p>
 
   <h2>What it stores</h2>
   <ul>
@@ -42,7 +42,7 @@
     <li>Imported cards you deleted, so Import doesn't bring them back.</li>
     <li>Each card's history, for its battle record and Stats: when it was added, kept, dropped, re-rated or deleted. Entries for deleted cards keep the card's name.</li>
   </ul>
-  <p>It all lives in one SQLite file in <code>~/.local/share/llm-deckbuilder/</code> on Linux, <code>~/Library/Application Support/llm-deckbuilder/</code> on macOS, <code>%AppData%\llm-deckbuilder\</code> on Windows, or the <code>/data</code> volume in Docker. Your browser keeps your display settings, such as theme, language and card size, the emoji you used recently, the coding tools you ticked in ✦ Instructions, and your ⤴ Share settings. When the app opens in its own window, that window's browser profile is kept in a <code>window-&lt;browser&gt;</code> folder beside your deck. Snap and Flatpak browsers keep it as <code>llm-deckbuilder-window</code> in their own folder. It holds only these display settings, and its background services, telemetry and first-run pages are turned off. On Linux, the app also adds its icon and a hidden launcher entry (two for a Flatpak browser) under <code>~/.local/share</code>, so the window shows the LLM Deckbuilder icon. <code>--uninstall</code> removes them.</p>
+  <p>It all lives in one SQLite file in <code>~/.local/share/shuffllm/</code> on Linux, <code>~/Library/Application Support/shuffllm/</code> on macOS, <code>%AppData%\shuffllm\</code> on Windows, or the <code>/data</code> volume in Docker. Your browser keeps your display settings, such as theme, language and card size, the emoji you used recently, the coding tools you ticked in ✦ Instructions, and your ⤴ Share settings. When the app opens in its own window, that window's browser profile is kept in a <code>window-&lt;browser&gt;</code> folder beside your deck. Snap and Flatpak browsers keep it as <code>shuffllm-window</code> in their own folder. It holds only these display settings, and its background services, telemetry and first-run pages are turned off. On Linux, the app also adds its icon and a hidden launcher entry (two for a Flatpak browser) under <code>~/.local/share</code>, so the window shows the ShuffLLM icon. <code>--uninstall</code> removes them.</p>
 
   <h2>What Import reads</h2>
   <p>Import runs when you click it, and once on first start if your deck is empty. It reads:</p>
@@ -63,33 +63,33 @@
   <p>⤴ Share draws its images and text in your browser from your deck. They go nowhere until you save, copy or post them. A post button only opens that site's post box in your normal browser, with the text you see filled in. Posting is up to you, and the site's own terms apply. Notes are left out unless you tick them.</p>
 
   <h2>Who can reach it</h2>
-  <p>Only this computer, unless you open the app to your network with <code>--serve</code>, <code>--install-service</code>, <code>HOST=0.0.0.0</code>, or <code>REVIEWER_BIND</code> in Docker. Then other devices must sign in with the access key, which is saved in the data folder. Anyone with the key can view and edit your deck. With <code>ACCESS_KEY=off</code>, anyone on your network can. The connection is plain HTTP unless you put the app behind HTTPS. The app never sends saved API keys back out, but the database stores them as plain text, so guard that file like a password.</p>
+  <p>Only this computer, unless you open the app to your network with <code>--serve</code>, <code>--install-service</code>, <code>HOST=0.0.0.0</code>, or <code>SHUFFLLM_BIND</code> in Docker. Then other devices must sign in with the access key, which is saved in the data folder. Anyone with the key can view and edit your deck. With <code>ACCESS_KEY=off</code>, anyone on your network can. The connection is plain HTTP unless you put the app behind HTTPS. The app never sends saved API keys back out, but the database stores them as plain text, so guard that file like a password.</p>
 
   <h2>Removing your data</h2>
-  <p>Delete the folder above, or run <code>docker volume rm llm-reviewer_model-data</code> for Docker. Nothing is stored anywhere else.</p>
+  <p>Delete the folder above, or run <code>docker volume rm shuffllm_model-data</code> for Docker. Nothing is stored anywhere else.</p>
 
   <h2>Terms of use</h2>
-  <p><strong>No warranty, no liability.</strong> LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms. That includes the cleanup instructions: they can delete files and change settings, so review each step before you or your AI assistant runs it.</p>
+  <p><strong>No warranty, no liability.</strong> ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms. That includes the cleanup instructions: they can delete files and change settings, so review each step before you or your AI assistant runs it.</p>
   <p>Follow the rules of any network you scan and the licenses of the models you rate. These terms may change in new versions. The date above shows the last change.</p>
 
   <h2>License</h2>
-  <p>LLM Deckbuilder is free software, © 2026 Harbinger Industries, under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License, version 3</a>. In short:</p>
+  <p>ShuffLLM is free software, © 2026 Harbinger Industries, under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License, version 3</a>. In short:</p>
   <ul>
     <li>You may use, study, change and share it for any purpose, free of charge.</li>
     <li>If you share it or a modified version, keep the copyright and license notices, provide the source, and license your changes under GPLv3. You can't add further restrictions.</li>
     <li>There's no warranty, as far as the law allows. Harbinger Industries isn't liable for damage or loss from using it.</li>
     <li>The Harbinger Industries name and logo aren't covered by the GPL. Use them only to say where the software comes from.</li>
-    <li>The bundled Inter and Orbitron fonts use the SIL Open Font License 1.1.</li>
+    <li>The bundled Inter, Orbitron and Saira fonts use the SIL Open Font License 1.1.</li>
   </ul>
-  <p>This is a summary. The <a href="https://github.com/gabrlknght/llm-deckbuilder/blob/main/LICENSE" target="_blank" rel="noopener">full license text</a> is what applies. Questions go through <a href="https://harbinger-industries.net" target="_blank" rel="noopener">harbinger-industries.net</a>.</p>
+  <p>This is a summary. The <a href="https://github.com/gabrlknght/shuffllm/blob/main/LICENSE" target="_blank" rel="noopener">full license text</a> is what applies. Questions go through <a href="https://harbinger-industries.net" target="_blank" rel="noopener">harbinger-industries.net</a>.</p>
 </main>
 <footer class="site-footer">
   <div class="footer-text">
-    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/llm-deckbuilder/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
-    <span class="footer-links"><a href="./" data-i18n="footer.home">LLM Deckbuilder</a><a href="about.html" data-i18n="footer.about">About</a><a href="https://github.com/gabrlknght/llm-deckbuilder" target="_blank" rel="noopener">GitHub</a><select class="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
+    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/shuffllm/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
+    <span class="footer-links"><a href="./" data-i18n="footer.home">ShuffLLM</a><a href="about.html" data-i18n="footer.about">About</a><a href="https://github.com/gabrlknght/shuffllm" target="_blank" rel="noopener">GitHub</a><select class="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
   </div>
   <div class="footer-badges">
-    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support LLM Deckbuilder on Ko-fi, thank you!" aria-label="Please support LLM Deckbuilder on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
+    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support ShuffLLM on Ko-fi, thank you!" aria-label="Please support ShuffLLM on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
   <a class="made-by" href="https://harbinger-industries.net" target="_blank" rel="noopener" title="Harbinger Industries">
     <img src="badges/made-by-harbinger-black.svg" alt="Made by Harbinger" width="115" height="32">
   </a>

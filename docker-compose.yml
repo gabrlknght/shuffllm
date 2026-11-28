@@ -1,12 +1,12 @@
 services:
-  llm-reviewer:
+  shuffllm:
     build: .
-    image: llm-reviewer
-    container_name: llm-reviewer
+    image: shuffllm
+    container_name: shuffllm
     ports:
-      # Local-only. To expose on your LAN: REVIEWER_BIND=0.0.0.0. Browsers sign in
-      # once with the access key (docker compose exec llm-reviewer cat /data/access-key)
-      - "${REVIEWER_BIND:-127.0.0.1}:${REVIEWER_PORT:-9876}:8080"
+      # Local-only. To expose on your LAN: SHUFFLLM_BIND=0.0.0.0. Browsers sign in
+      # once with the access key (docker compose exec shuffllm cat /data/access-key)
+      - "${SHUFFLLM_BIND:-127.0.0.1}:${SHUFFLLM_PORT:-9876}:8080"
     volumes:
       - model-data:/data
     # Lets the container reach Ollama / LM Studio / llama-server on the host (Linux)
@@ -14,13 +14,13 @@ services:
       - "host.docker.internal:host-gateway"
     # The app runs as an unprivileged user, never root: your own account if
     # APP_UID/APP_GID are set in .env (see .env.example), otherwise the
-    # image's llm-reviewer user. no-new-privileges blocks regaining root.
+    # image's shuffllm user. no-new-privileges blocks regaining root.
     security_opt:
       - no-new-privileges:true
     environment:
       - APP_UID=${APP_UID:-}
       - APP_GID=${APP_GID:-}
-      - PUBLIC_PORT=${REVIEWER_PORT:-9876}
+      - PUBLIC_PORT=${SHUFFLLM_PORT:-9876}
       # Empty = made on first start and kept in /data/access-key; "off" = no sign-in
       - ACCESS_KEY=${ACCESS_KEY:-}
       # Model sources — see .env.example. Empty = auto (default port on the host).
@@ -34,6 +34,6 @@ services:
 
 volumes:
   model-data:
-    # Pinned to the existing volume so data survives project/folder renames.
-    # DO NOT change — see DATA-SAFETY.md.
-    name: llm-reviewer_model-data
+    # Pinned by name so data survives project/folder renames.
+    # DO NOT change without migrating the data; see DATA-SAFETY.md.
+    name: shuffllm_model-data

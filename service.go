@@ -1,14 +1,14 @@
 package main
 
-// `llm-deckbuilder --install-service`: keep LLM Deckbuilder running in the
+// `shuffllm --install-service`: keep ShuffLLM running in the
 // background and reachable from other devices on your network, starting
 // when you log in. Everything goes in your own account, so no sudo:
 //
-//   Linux    a systemd user service  ~/.config/systemd/user/llm-deckbuilder.service
-//   macOS    a LaunchAgent           ~/Library/LaunchAgents/net.harbinger-industries.llm-deckbuilder.plist
-//   Windows  a logon task            Task Scheduler → "LLM Deckbuilder"
+//   Linux    a systemd user service  ~/.config/systemd/user/shuffllm.service
+//   macOS    a LaunchAgent           ~/Library/LaunchAgents/net.harbinger-industries.shuffllm.plist
+//   Windows  a logon task            Task Scheduler → "ShuffLLM"
 //
-// The service runs `llm-deckbuilder --service` (serve mode, no window) with
+// The service runs `shuffllm --service` (serve mode, no window) with
 // the settings you had when you installed it (PORT, MODEL_DIRS, ...).
 // --uninstall-service removes it; your cards stay where they are.
 
@@ -26,9 +26,9 @@ import (
 )
 
 const (
-	serviceName  = "llm-deckbuilder"
-	launchdLabel = "net.harbinger-industries.llm-deckbuilder"
-	windowsTask  = "LLM Deckbuilder"
+	serviceName  = "shuffllm"
+	launchdLabel = "net.harbinger-industries.shuffllm"
+	windowsTask  = "ShuffLLM"
 )
 
 // Settings carried into the service, if set when it's installed.
@@ -68,7 +68,7 @@ func installService() error {
 	case "windows":
 		return installWindowsTask()
 	}
-	return fmt.Errorf("--install-service isn't supported on %s; run `llm-deckbuilder --serve` from your init system", runtime.GOOS)
+	return fmt.Errorf("--install-service isn't supported on %s; run `shuffllm --serve` from your init system", runtime.GOOS)
 }
 
 func uninstallService() error {
@@ -96,7 +96,7 @@ func uninstallService() error {
 	default:
 		return fmt.Errorf("no service to remove on %s", runtime.GOOS)
 	}
-	fmt.Println("✓ LLM Deckbuilder service removed. Your cards are kept in", defaultDataDir())
+	fmt.Println("✓ ShuffLLM service removed. Your cards are kept in", defaultDataDir())
 	return nil
 }
 
@@ -152,7 +152,7 @@ func portBusyError(port, docker string) error {
 	if docker != "" {
 		who = "the Docker container " + docker
 	} else if v, ok := runningVersion("http://127.0.0.1:" + port); ok {
-		who = "LLM Deckbuilder " + v + " (another copy, in a terminal or a window)"
+		who = "ShuffLLM " + v + " (another copy, in a terminal or a window)"
 	}
 	next := "9877"
 	if n, err := strconv.Atoi(port); err == nil {
@@ -164,7 +164,7 @@ func portBusyError(port, docker string) error {
 	}
 	return fmt.Errorf("port %s is in use by %s, so the service couldn't run there. Nothing was installed.\n"+
 		"  %s and try again, or give the service its own port:\n"+
-		"    PORT=%s llm-deckbuilder --install-service", port, who, stop, next)
+		"    PORT=%s shuffllm --install-service", port, who, stop, next)
 }
 
 // waitForService: the service is installed only once it answers as this version.
@@ -200,8 +200,8 @@ func systemdUnitPath() string {
 
 func systemdUnit(bin string, env map[string]string) string {
 	var b strings.Builder
-	b.WriteString("# Written by `llm-deckbuilder --install-service`. Remove with --uninstall-service.\n")
-	b.WriteString("[Unit]\nDescription=LLM Deckbuilder, served to your network\nWants=network-online.target\nAfter=network-online.target\n\n")
+	b.WriteString("# Written by `shuffllm --install-service`. Remove with --uninstall-service.\n")
+	b.WriteString("[Unit]\nDescription=ShuffLLM, served to your network\nWants=network-online.target\nAfter=network-online.target\n\n")
 	b.WriteString("[Service]\n")
 	fmt.Fprintf(&b, "ExecStart=%s --service\n", systemdQuote(bin))
 	for _, k := range serviceEnvKeys {
@@ -256,7 +256,7 @@ func installSystemd() error {
 	if err := waitForService(port, "journalctl --user -u "+serviceName+" -n 20"); err != nil {
 		return err
 	}
-	fmt.Println("✓ LLM Deckbuilder runs as a service now, and starts when you log in.")
+	fmt.Println("✓ ShuffLLM runs as a service now, and starts when you log in.")
 	printServiceNext()
 	fmt.Println("  Logs:     journalctl --user -u", serviceName, "-f")
 	fmt.Println("  To keep it running while you're logged out (a server or a headless box):")
@@ -307,7 +307,7 @@ func installLaunchd() error {
 		return err
 	}
 	home, _ := os.UserHomeDir()
-	logPath := filepath.Join(home, "Library", "Logs", "llm-deckbuilder.log")
+	logPath := filepath.Join(home, "Library", "Logs", "shuffllm.log")
 	p := launchdPlistPath()
 	if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
 		return err
@@ -328,7 +328,7 @@ func installLaunchd() error {
 	if err := waitForService(servicePort(), "tail -n 20 "+logPath); err != nil {
 		return err
 	}
-	fmt.Println("✓ LLM Deckbuilder runs in the background now, and starts when you log in.")
+	fmt.Println("✓ ShuffLLM runs in the background now, and starts when you log in.")
 	fmt.Println("  It runs the program at", bin, "so keep it there (or reinstall the service after moving it).")
 	printServiceNext()
 	fmt.Println("  Logs:     ", logPath)
@@ -356,7 +356,7 @@ func installWindowsTask() error {
 	if err := waitForService(servicePort(), filepath.Join(defaultDataDir(), "service.log")); err != nil {
 		return err
 	}
-	fmt.Println("✓ LLM Deckbuilder runs in the background now, and starts when you log in.")
+	fmt.Println("✓ ShuffLLM runs in the background now, and starts when you log in.")
 	fmt.Println("  It runs the program at", bin, "so keep it there (or reinstall the service after moving it).")
 	fmt.Println("  Settings such as PORT come from your user environment variables (setx PORT 9876).")
 	fmt.Println("  Windows may ask whether to allow it on private networks: allow it.")
@@ -381,7 +381,7 @@ func printServiceNext() {
 		}
 		fmt.Println("  Access key:  ", key, " (other devices ask for it once)")
 	}
-	fmt.Println("  Remove it:     llm-deckbuilder --uninstall-service")
+	fmt.Println("  Remove it:     shuffllm --uninstall-service")
 }
 
 func ensureDataDir() string {

@@ -1,7 +1,7 @@
 {
- "name": "LLM Deckbuilder",
- "short_name": "Deckbuilder",
- "description": "Rate your LLMs like trading cards. Keep your best, clear out the rest.",
+ "name": "ShuffLLM",
+ "short_name": "ShuffLLM",
+ "description": "Rate your LLMs like trading cards. Keep the best, drop the rest.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",

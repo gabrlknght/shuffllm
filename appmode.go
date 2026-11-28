@@ -1,6 +1,6 @@
 package main
 
-// App mode: started from an icon (macOS "LLM Deckbuilder.app", or the Linux
+// App mode: started from an icon (macOS "ShuffLLM.app", or the Linux
 // launcher with --app) there's no terminal to quit from, so the program
 // quits by itself once no browser tab has had it open for a few minutes.
 // Open pages ping /api/alive every 20 seconds (static/alive.js). The
@@ -64,7 +64,7 @@ func handleAlive(w http.ResponseWriter, r *http.Request) {
 // it goes to a file (macOS: Console.app lists it under Log Reports).
 func appLogPath() string {
 	if home, err := os.UserHomeDir(); err == nil && runtime.GOOS == "darwin" {
-		return filepath.Join(home, "Library", "Logs", "llm-deckbuilder-app.log")
+		return filepath.Join(home, "Library", "Logs", "shuffllm-app.log")
 	}
 	return filepath.Join(ensureDataDir(), "app.log")
 }
@@ -83,7 +83,7 @@ func startAppLog() {
 		return
 	}
 	log.SetOutput(io.MultiWriter(os.Stderr, f))
-	log.Printf("── LLM Deckbuilder %s starting (%s/%s, pid %d)", version, runtime.GOOS, runtime.GOARCH, os.Getpid())
+	log.Printf("── ShuffLLM %s starting (%s/%s, pid %d)", version, runtime.GOOS, runtime.GOARCH, os.Getpid())
 }
 
 // watchWindowPages quits once no page has been open for a while (macOS).
@@ -132,7 +132,7 @@ func quitWhenIdle(cleanup func()) {
 	for range time.Tick(15 * time.Second) {
 		last := lastAlive.Load()
 		if last != 0 && time.Since(time.Unix(0, last)) > appIdleQuit {
-			log.Printf("no LLM Deckbuilder page open for %v, quitting", appIdleQuit)
+			log.Printf("no ShuffLLM page open for %v, quitting", appIdleQuit)
 			cleanup()
 			os.Exit(0)
 		}

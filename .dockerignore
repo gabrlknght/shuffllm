@@ -2,7 +2,7 @@
 .env
 *.md
 .pi
-llm-reviewer
+shuffllm
 dist
 test-data
 tmp

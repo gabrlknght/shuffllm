@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="login.pageTitle">Sign in · LLM Deckbuilder</title>
+<title data-i18n="login.pageTitle">Sign in · ShuffLLM</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -49,15 +49,15 @@
 <main>
   <div class="top">
     <img src="logo.svg" alt="">
-    <span style="font: 900 1.05rem 'Orbitron', monospace">LLM Deckbuilder</span>
+    <span style="font: 900 1.05rem 'Orbitron', monospace">ShuffLLM</span>
   </div>
   <h1 data-i18n="login.title">Sign in</h1>
   <p class="lede" data-i18n="login.lede">This deck is shared on your network. Enter its access key to open it on this device.</p>
   <form id="f">
     <!-- Password managers only offer to save a password field, and file it
          under the username beside it. The name is fixed, so the key is saved
-         once per address as "LLM Deckbuilder". -->
-    <input id="user" name="username" autocomplete="username" value="LLM Deckbuilder" hidden>
+         once per address as "ShuffLLM". -->
+    <input id="user" name="username" autocomplete="username" value="ShuffLLM" hidden>
     <label for="key" data-i18n="login.label">Access key</label>
     <input id="key" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx" required autofocus>
     <label class="remember"><input id="remember" type="checkbox" checked><span><span data-i18n="login.remember">Remember this device</span>
@@ -65,7 +65,7 @@
     <button id="go" type="submit" data-i18n="login.submit">Open the deck</button>
     <p class="err" id="err" role="alert"></p>
   </form>
-  <p class="hint" data-i18n-html="login.hint">The key is shown when LLM Deckbuilder starts, in its <strong>?</strong> tour on the machine it runs on, and in the <code>access-key</code> file in its data folder. In Docker: <code>docker compose exec llm-reviewer cat /data/access-key</code></p>
+  <p class="hint" data-i18n-html="login.hint">The key is shown when ShuffLLM starts, in its <strong>?</strong> tour on the machine it runs on, and in the <code>access-key</code> file in its data folder. In Docker: <code>docker compose exec shuffllm cat /data/access-key</code></p>
 </main>
 <script>
   const t = (k, v) => window.i18n ? i18n.t(k, v) : k;

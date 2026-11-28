@@ -4,7 +4,7 @@
 # Only needed for file-based sources in Docker. Running the native binary
 # reads these paths directly — no mounts required.
 services:
-  llm-reviewer:
+  shuffllm:
     environment:
       # Folders to scan for .gguf files (paths INSIDE the container)
       - MODEL_DIRS=${HOME}/models

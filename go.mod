@@ -1,4 +1,4 @@
-module llm-reviewer
+module shuffllm
 
 go 1.26.0
 

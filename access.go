@@ -64,6 +64,7 @@ func setupAccess(host, dataDir string) {
 		key = loadOrMakeKey(filepath.Join(dataDir, "access-key"))
 	}
 	accessKey = key
+	// The old name stays in the salt: changing it would sign every browser out.
 	sum := sha256.Sum256([]byte("llm-deckbuilder access:" + key))
 	accessTag = hex.EncodeToString(sum[:])
 }

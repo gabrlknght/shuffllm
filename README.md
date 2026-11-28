@@ -2,10 +2,10 @@
   <img src="static/logo.svg" width="112" alt="">
 </p>
 
-<h1 align="center">LLM Deckbuilder</h1>
+<h1 align="center">ShuffLLM</h1>
 
 <p align="center">
-  <b>Rate your LLMs like trading cards. Keep your best, clear out the rest.</b><br>
+  <b>Rate your LLMs like trading cards. Keep the best, drop the rest.</b><br>
   Swipe, flip and star the models on your machine, then get a cleanup prompt for your AI assistant to remove the ones you dropped.
 </p>
 
@@ -17,11 +17,11 @@
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/Z8P22B24DK"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support LLM Deckbuilder on Ko-fi"></a>
+  <a href="https://ko-fi.com/Z8P22B24DK"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ShuffLLM on Ko-fi"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/deck-dark.png" width="860" alt="LLM Deckbuilder in the dark theme: a fanned hand of model cards with keep and drop buttons, a compact scoreboard and a toolbar">
+  <img src="docs/screenshots/deck-dark.png" width="860" alt="ShuffLLM in the dark theme: a fanned hand of model cards with keep and drop buttons, a compact scoreboard and a toolbar">
 </p>
 
 <p align="center">
@@ -34,19 +34,19 @@
 ---
 
 > [!NOTE]
-> **Where are GPT, Claude and Gemini?** LLM Deckbuilder only finds models on your own machines: the local servers and model folders you point it at, like Ollama, LM Studio and llama.cpp. It makes no outside requests and never signs in to a cloud service, so it can't pull frontier models into your deck by itself. That's on purpose, since privacy comes first here. You can still add them by hand: click **Add model**, type the name (GPT-5.5, Claude Opus 5.5), and pick OpenAI, Anthropic or Google Gemini as the maker to get its logo. They become **Frontier** cards, with their own look, and cleanup instructions leave them out, since there's nothing on your computer to remove. Any cloud model can be one: set **Runs** to Frontier on its card. Then rate them as you use them, next to your local models.
+> **Where are GPT, Claude and Gemini?** ShuffLLM only finds models on your own machines: the local servers and model folders you point it at, like Ollama, LM Studio and llama.cpp. It makes no outside requests and never signs in to a cloud service, so it can't pull frontier models into your deck by itself. That's on purpose, since privacy comes first here. You can still add them by hand: click **Add model**, type the name (GPT-5.5, Claude Opus 5.5), and pick OpenAI, Anthropic or Google Gemini as the maker to get its logo. They become **Frontier** cards, with their own look, and cleanup instructions leave them out, since there's nothing on your computer to remove. Any cloud model can be one: set **Runs** to Frontier on its card. Then rate them as you use them, next to your local models.
 
 ## Why I made this
 
 Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.
 
-So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built LLM Deckbuilder to rate every model I run and keep my best. When it's time to clean up, it writes the steps for an AI assistant to remove the rest, checking with me before each one.**
+So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it writes the steps for an AI assistant to remove the rest, checking with me before each one.**
 
-LLM Deckbuilder keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.
+ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.
 
 ## How I built it
 
-I built LLM Deckbuilder with a mix of local and frontier AI. The first draft came from Qwen3.6:35b running on my own machine, which felt right for an app about local models. From there I moved to Claude, Anthropic's frontier model, in Claude Code, to rework and extend it.
+I built ShuffLLM with a mix of local and frontier AI. The first draft came from Qwen3.6:35b running on my own machine, which felt right for an app about local models. From there I moved to Claude, Anthropic's frontier model, in Claude Code, to rework and extend it.
 
 I decided what the app should do and how it should look, sound and feel, and I dogfooded it at every stage. Each build went onto my own machines and my own model collection before the next change, and anything that didn't work or didn't feel right went back. Claude wrote most of the code as it stands today, along with the tests and the translations, and before release we ran a security review and fixed what it found. Claude is credited as a co-author on those commits, so you can see it in the history.
 
@@ -123,7 +123,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
 
 <table>
   <tr>
-    <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: Ranks with best winners and biggest losers, deck totals and LLM Deckbuilder branding"><br><sub>Phone · Ranks</sub></td>
+    <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: Ranks with best winners and biggest losers, deck totals and ShuffLLM branding"><br><sub>Phone · Ranks</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-deck-square.png" alt="A square share image: six kept models laid out as trading cards in the light theme"><br><sub>Square · deck</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-card-desktop.png" alt="A desktop-sized share image: one card with its rank, score, details and note beside it"><br><sub>Desktop · one card</sub></td>
   </tr>
@@ -131,14 +131,14 @@ The whole app is open source under the GPLv3, so you can read every line and jud
 
 ### On your Home Assistant dashboard
 
-The [Home Assistant integration](https://github.com/gabrlknght/ha-llm-deckbuilder) puts your Ranks, Stats and Trends on a dashboard card that updates within a second of every swipe. Left on **Follow Home Assistant**, it looks like a built-in card in your light or dark theme. Tabs switch between your view, Stats and Trends.
+The [Home Assistant integration](https://github.com/gabrlknght/ha-shuffllm) puts your Ranks, Stats and Trends on a dashboard card that updates within a second of every swipe. Left on **Follow Home Assistant**, it looks like a built-in card in your light or dark theme. Tabs switch between your view, Stats and Trends.
 
-<p align="center"><img src="docs/screenshots/ha-dashboard-dark.png" width="860" alt="A Home Assistant dashboard in the dark theme with three LLM Deckbuilder cards drawn like built-in cards, each with Ranks, Stats and Trends tabs: My LLM rankings, My LLM stats with tiles, makers and a chart, and My LLM trends with the last 30 days' changes"></p>
+<p align="center"><img src="docs/screenshots/ha-dashboard-dark.png" width="860" alt="A Home Assistant dashboard in the dark theme with three ShuffLLM cards drawn like built-in cards, each with Ranks, Stats and Trends tabs: My LLM rankings, My LLM stats with tiles, makers and a chart, and My LLM trends with the last 30 days' changes"></p>
 
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/ha-dashboard-light.png" alt="The same Home Assistant dashboard in the light theme"><br><sub>Follow Home Assistant, light</sub></td>
-    <td width="50%"><img src="docs/screenshots/ha-themes.png" alt="Three cards in the Deckbuilder look: Ranks in the Clear theme on the dashboard's colours, a deck in Dark, and one card in Light"><br><sub>Clear, Dark and Light</sub></td>
+    <td width="50%"><img src="docs/screenshots/ha-themes.png" alt="Three cards in the ShuffLLM look: Ranks in the Clear theme on the dashboard's colours, a deck in Dark, and one card in Light"><br><sub>Clear, Dark and Light</sub></td>
   </tr>
 </table>
 
@@ -169,11 +169,11 @@ Run it as a service on a homelab box and open it from your laptop or phone. Othe
 ## Get it
 
 > [!IMPORTANT]
-> LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.
+> ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.
 
 | Method | Steps |
 |---|---|
-| **Download** | Get your system's archive from [Releases](https://github.com/gabrlknght/llm-deckbuilder/releases), extract it and run it. It opens in its own window (on macOS, a tab in your default browser). |
+| **Download** | Get your system's archive from [Releases](https://github.com/gabrlknght/shuffllm/releases), extract it and run it. It opens in its own window (on macOS, a tab in your default browser). |
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/docker-dark.svg"><img src="docs/icons/docker-white.svg" width="16" height="16" alt="" align="top"></picture> **Docker** | `docker compose up --build -d`, then open <http://localhost:9876> |
 | **From source** | `go run .` (Go 1.26+, no C compiler needed) |
 
@@ -188,25 +188,25 @@ Run it as a service on a homelab box and open it from your laptop or phone. Othe
 **Download** `…-linux-amd64.tar.gz` (x86-64) or `…-linux-arm64.tar.gz` (ARM64)
 
 ```bash
-tar -xzf llm-deckbuilder-*-linux-*.tar.gz
-cd llm-deckbuilder-*-linux-*/
-./llm-deckbuilder
+tar -xzf shuffllm-*-linux-*.tar.gz
+cd shuffllm-*-linux-*/
+./shuffllm
 ```
 
-**Add it to your app menu** with `./llm-deckbuilder --install`. It copies the program to `~/.local/bin` and adds a launcher, no `sudo` needed. `--uninstall` removes both and keeps your cards.
+**Add it to your app menu** with `./shuffllm --install`. It copies the program to `~/.local/bin` and adds a launcher, no `sudo` needed. `--uninstall` removes both and keeps your cards.
 
 </td>
     <td valign="top">
 
 **Download** `…-darwin-arm64.tar.gz` (Apple silicon) or `…-darwin-amd64.tar.gz` (Intel)
 
-Open the archive and drag **LLM Deckbuilder** into Applications. The `llm-deckbuilder` file beside it is the same program, for Terminal.
+Open the archive and drag **ShuffLLM** into Applications. The `shuffllm` file beside it is the same program, for Terminal.
 
 **First launch.** The app isn't signed with an Apple Developer ID yet, so macOS blocks it once. Open it and dismiss the warning, then click **Open Anyway** in **System Settings → Privacy & Security**. Or run:
 
 ```bash
 xattr -dr com.apple.quarantine \
-  "/Applications/LLM Deckbuilder.app"
+  "/Applications/ShuffLLM.app"
 ```
 
 Control-click → Open no longer works for unsigned apps on macOS 15.
@@ -224,7 +224,7 @@ It opens in its own window from Chrome, Edge, Brave, Chromium or Vivaldi, whiche
 
 **Download** `…-windows-amd64.zip` (x86-64) or `…-windows-arm64.zip` (ARM64)
 
-Extract the zip and double-click `llm-deckbuilder.exe`. It opens in an app window of your default browser, or of Edge if your default can't make one. Close that window, or the console window, to quit.
+Extract the zip and double-click `shuffllm.exe`. It opens in an app window of your default browser, or of Edge if your default can't make one. Close that window, or the console window, to quit.
 
 **First launch.** The app isn't code-signed yet, so SmartScreen warns you the first time. Click **More info → Run anyway**.
 
@@ -234,15 +234,15 @@ Extract the zip and double-click `llm-deckbuilder.exe`. It opens in an app windo
 **Run it** from a copy of this repository:
 
 ```bash
-git clone https://github.com/gabrlknght/llm-deckbuilder
-cd llm-deckbuilder
+git clone https://github.com/gabrlknght/shuffllm
+cd shuffllm
 docker compose up --build -d
 ```
 
 Then open <http://localhost:9876>. Every browser signs in once with the access key, which you can read with:
 
 ```bash
-docker compose exec llm-reviewer cat /data/access-key
+docker compose exec shuffllm cat /data/access-key
 ```
 
 Your deck lives on a Docker volume, so rebuilds keep it. [Docker](#docker) below covers the port, your own key and model files.
@@ -264,11 +264,11 @@ On Windows and Linux, the app opens in its own window, with no tabs or address b
 
 The default browser comes from `xdg-settings` on Linux (deb, tarball, Flatpak and Snap installs all work), the https handler on Windows, and LaunchServices on macOS.
 
-The window carries LLM Deckbuilder's own icon where the system allows:
+The window carries ShuffLLM's own icon where the system allows:
 
 | System | Taskbar and Alt+Tab icon |
 |---|---|
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Linux | LLM Deckbuilder's, with any supported browser. The window is named `llm-deckbuilder`, and a hidden launcher entry (`~/.local/share/applications/llm-deckbuilder-window.desktop`, plus the icon) ties that name to the icon, even if you never ran `--install`. Flatpak browsers get a second hidden entry, because desktops such as Cinnamon match Flatpak windows only against Flatpak entries. Snap browsers keep the browser's icon on Cinnamon, which matches Snap windows by app id |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Linux | ShuffLLM's, with any supported browser. The window is named `shuffllm`, and a hidden launcher entry (`~/.local/share/applications/shuffllm-window.desktop`, plus the icon) ties that name to the icon, even if you never ran `--install`. Flatpak browsers get a second hidden entry, because desktops such as Cinnamon match Flatpak windows only against Flatpak entries. Snap browsers keep the browser's icon on Cinnamon, which matches Snap windows by app id |
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows | Chrome and Edge app windows use the app's icon from its web manifest. Firefox-family windows show the browser's icon |
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;macOS | The icon of the Chromium browser that shows the window (or a tab, with none installed besides your default) |
 
@@ -285,17 +285,17 @@ Each release includes a `SHA256SUMS` file. Run this in the download folder:
 |---|---|
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Linux | `sha256sum -c SHA256SUMS --ignore-missing` |
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;macOS | `shasum -a 256 -c SHA256SUMS --ignore-missing` |
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows (PowerShell) | `(Get-FileHash .\llm-deckbuilder-v1.0.0-windows-amd64.zip).Hash`, then compare with `SHA256SUMS` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows (PowerShell) | `(Get-FileHash .\shuffllm-v1.0.0-windows-amd64.zip).Hash`, then compare with `SHA256SUMS` |
 </details>
 
 ### Where your deck lives
 
 | OS | Location |
 |---|---|
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Linux | `~/.local/share/llm-deckbuilder/models.db` |
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;macOS | `~/Library/Application Support/llm-deckbuilder/models.db` |
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows | `%AppData%\llm-deckbuilder\models.db` |
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/docker-dark.svg"><img src="docs/icons/docker-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Docker | the `llm-reviewer_model-data` volume (`/data/models.db`) |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Linux | `~/.local/share/shuffllm/models.db` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;macOS | `~/Library/Application Support/shuffllm/models.db` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows | `%AppData%\shuffllm\models.db` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/docker-dark.svg"><img src="docs/icons/docker-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Docker | the `shuffllm_model-data` volume (`/data/models.db`) |
 
 Set `DB_DIR` to move it. Delete the folder to start over.
 
@@ -423,6 +423,18 @@ Each server's **Name** shows on its cards ("Ollama @ rig") and in the cleanup pr
 
 Ranks scores 50 points per keep plus 10 per star. Unreviewed models aren't ranked.
 
+### Themes
+
+The theme button steps through **Dark**, **Light** and **Neo Skyline**, a neon city at night: a dark logo with orange neon letters, cards lit in their status colour (green kept, amber new, red dropped), code rain in each card's art, a skyline and rain behind, and lights that swell and flicker now and then. Neo Skyline adds an effects button:
+
+| Effects | What moves |
+|---|---|
+| **Full** | Rain, code rain and flickering lights |
+| **Calm** | Flickering lights only. The code rain stays still |
+| **Off** | Nothing. A steady glow |
+
+If your system asks for reduced motion, it starts on Off. Nothing runs while the tab is in the background, and code rain runs on at most 8 cards at once. Share images and the Home Assistant card can use Neo Skyline too, as still pictures.
+
 ### Sharing
 
 **⤴ Share** turns your deck into something to post:
@@ -438,7 +450,7 @@ Ranks scores 50 points per keep plus 10 per star. Unreviewed models aren't ranke
 | 📊 **Stats** | Your numbers, makers, swipes over time and changes of mind |
 | 📈 **Trends** | What rose and what fell in the last 30 days, 3 or 5 sentences each |
 
-Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and desktop (1920 × 1080), in the dark or light theme. Save it as JPG or PNG, or copy it. Under **As text**, the same list comes as plain text or Markdown, to copy or save.
+Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and desktop (1920 × 1080), in the dark, light or Neo Skyline theme. Save it as JPG or PNG, or copy it. Under **As text**, the same list comes as plain text or Markdown, to copy or save.
 
 The X, Bluesky, Mastodon, Reddit, Threads and LinkedIn buttons copy the image, then open that site's post box with a short list filled in. Paste the image into the post. Sites don't accept images through a link.
 
@@ -448,11 +460,11 @@ Branding along the bottom has three settings. **Large** shows the logo, the GitH
 
 ### Home Assistant
 
-**Share → 🏠 Home Assistant** walks through showing your deck on a Home Assistant dashboard with the [LLM Deckbuilder integration](https://github.com/gabrlknght/ha-llm-deckbuilder): the app's address, a read-only token for it, and the card's YAML to paste. The token can read your rankings and nothing else; making a new one replaces it, and revoking it cuts Home Assistant off.
+**Share → 🏠 Home Assistant** walks through showing your deck on a Home Assistant dashboard with the [ShuffLLM integration](https://github.com/gabrlknght/ha-shuffllm): the app's address, a read-only token for it, and the card's YAML to paste. The token can read your rankings and nothing else; making a new one replaces it, and revoking it cuts Home Assistant off.
 
 The card draws with the same code as Share, so it shows Ranks, a deck, one card, Stats or Trends, with optional tabs to switch between them. Every option is in Home Assistant's card editor:
 
-<p align="center"><img src="docs/screenshots/ha-editor.png" width="560" alt="Home Assistant's card editor for the LLM Deckbuilder card: the sensor, what to show, shape, theme, title, subtitle, places on the board, and switches for the bottom of the board, totals, details, notes, tap to open the app, the Stats and Trends tabs, and branding, with a live preview"></p>
+<p align="center"><img src="docs/screenshots/ha-editor.png" width="560" alt="Home Assistant's card editor for the ShuffLLM card: the sensor, what to show, shape, theme, title, subtitle, places on the board, and switches for the bottom of the board, totals, details, notes, tap to open the app, the Stats and Trends tabs, and branding, with a live preview"></p>
 
 Double-click a card, or click its ✎ icon, to flip it over and edit its details, status, rating and notes, or to delete it.
 
@@ -573,20 +585,20 @@ Nothing needs configuring. These environment variables change the defaults:
 Keep one deck running on a homelab box and open it from your laptop, phone or anything else on your network:
 
 ```bash
-llm-deckbuilder --install-service     # run in the background, start at login (no sudo)
-llm-deckbuilder --uninstall-service   # remove it again (keeps your cards)
+shuffllm --install-service     # run in the background, start at login (no sudo)
+shuffllm --uninstall-service   # remove it again (keeps your cards)
 ```
 
 | System | Installs |
 |---|---|
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Linux | A systemd user service. For a headless box, also run `loginctl enable-linger $USER` so it keeps running while you're logged out |
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;macOS | A LaunchAgent. Logs go to `~/Library/Logs/llm-deckbuilder.log` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;macOS | A LaunchAgent. Logs go to `~/Library/Logs/shuffllm.log` |
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows | A Task Scheduler task that starts at logon, with no console window. Allow it on private networks when Windows asks |
 
 <details open>
 <summary><b>Settings, access key and HTTPS</b></summary>
 
-The service keeps the settings you had when you installed it (`PORT`, `MODEL_DIRS` and the rest). To change them, set them and install again. It prints the addresses other devices can use and the access key. To run it in the foreground instead, or from your own init system, use `llm-deckbuilder --serve`.
+The service keeps the settings you had when you installed it (`PORT`, `MODEL_DIRS` and the rest). To change them, set them and install again. It prints the addresses other devices can use and the access key. To run it in the foreground instead, or from your own init system, use `shuffllm --serve`.
 
 **Access key.** Other devices sign in once with the access key, and with **Remember this device** ticked (the default) that browser stays signed in for a year, including when you open the deck from a Home Assistant dashboard. Untick it on a shared computer to stay signed in only until the browser closes. A browser on the machine running the app never needs the key, but anything arriving through a reverse proxy does, even a proxy on the same machine. The key is made on first start and saved as `access-key` in the data folder. The **?** tour shows it on that machine. Set your own with `ACCESS_KEY`, or turn sign-in off with `ACCESS_KEY=off` if everyone on your network may edit the deck. Failed sign-ins are limited to 10 a minute per device and 60 a minute in all.
 
@@ -604,7 +616,7 @@ docker compose logs -f           # logs
 docker compose down              # stop (keeps your deck; never add -v)
 ```
 
-`REVIEWER_PORT` (default `9876`) sets the port. `REVIEWER_BIND=0.0.0.0` makes it reachable from other devices. Put both in `.env`, as in `.env.example`.
+`SHUFFLLM_PORT` (default `9876`) sets the port. `SHUFFLLM_BIND=0.0.0.0` makes it reachable from other devices. Put both in `.env`, as in `.env.example`.
 
 <details open>
 <summary><b>Access key and user</b></summary>
@@ -612,13 +624,13 @@ docker compose down              # stop (keeps your deck; never add -v)
 In Docker, every browser signs in once with the access key, because the container can't tell your own machine from others. `docker compose up -d` runs in the background, so it doesn't print the key. Read it with either of these:
 
 ```bash
-docker compose logs llm-reviewer | grep "Access key"
-docker compose exec llm-reviewer cat /data/access-key
+docker compose logs shuffllm | grep "Access key"
+docker compose exec shuffllm cat /data/access-key
 ```
 
 The key is made on the first start and kept on the data volume, so rebuilds and restarts keep it. For a key you choose and know, set `ACCESS_KEY` in `.env` (8 characters or more). `ACCESS_KEY=off` turns sign-in off.
 
-The app never runs as root in the container. Set `APP_UID` and `APP_GID` in `.env` to your own `id -u` and `id -g` to run it as your user, or leave them unset to use the image's `llm-reviewer` user. On start, the container hands `/data` to that user, then drops root before the app starts.
+The app never runs as root in the container. Set `APP_UID` and `APP_GID` in `.env` to your own `id -u` and `id -g` to run it as your user, or leave them unset to use the image's `shuffllm` user. On start, the container hands `/data` to that user, then drops root before the app starts.
 
 </details>
 
@@ -635,7 +647,7 @@ Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OL
 - It listens on `127.0.0.1` only, unless you change `HOST` or use `--serve`. On your network, other devices must sign in with the access key (an HttpOnly, SameSite=Lax cookie; changes from other sites are refused by an Origin check), and failed sign-ins are rate-limited.
 - Your deck is one local SQLite file. There are no accounts, telemetry, analytics or update checks.
 - It makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan.
-- The app window's browser profile is kept beside your deck in `window-<browser>/`. Snap and Flatpak browsers keep it in their own folders, as `llm-deckbuilder-window` under `~/snap/<name>/common/` or `~/.var/app/<id>/`. Background services, telemetry and first-run pages are turned off, since the window only shows this local page.
+- The app window's browser profile is kept beside your deck in `window-<browser>/`. Snap and Flatpak browsers keep it in their own folders, as `shuffllm-window` under `~/snap/<name>/common/` or `~/.var/app/<id>/`. Background services, telemetry and first-run pages are turned off, since the window only shows this local page.
 - Share images and text are drawn in the app. Nothing goes to a social site unless you post it there yourself.
 - Import reads `.gguf` headers and sizes. It never changes, moves or uploads model files.
 - The API never returns saved API keys. The database stores them as plain text, readable only by your user account.
@@ -726,8 +738,8 @@ I didn't want this to feel vibe-coded. AI wrote much of the code, but "built wit
 
 That's still one person's machines and one person's models. There are far more coding tools, models and computers out there than I can test alone, and the cleanup prompt only gets better from what it meets in the wild. That's where you come in.
 
-- **Try it, and tell me how it went.** What felt good, what got in your way, what you expected to find and didn't. Open an [issue](https://github.com/gabrlknght/llm-deckbuilder/issues).
-- **Report a cleanup run.** Ran ✦ Instructions with your assistant? Fill in the [cleanup run form](https://github.com/gabrlknght/llm-deckbuilder/issues/new?template=cleanup-run.yml): the app, the model, your OS, and what happened at each step. "It just worked" helps as much as a failure. A coding tool is shown in the app once someone has run a real cleanup with it from start to finish, so your run can be the one that adds it.
+- **Try it, and tell me how it went.** What felt good, what got in your way, what you expected to find and didn't. Open an [issue](https://github.com/gabrlknght/shuffllm/issues).
+- **Report a cleanup run.** Ran ✦ Instructions with your assistant? Fill in the [cleanup run form](https://github.com/gabrlknght/shuffllm/issues/new?template=cleanup-run.yml): the app, the model, your OS, and what happened at each step. "It just worked" helps as much as a failure. A coding tool is shown in the app once someone has run a real cleanup with it from start to finish, so your run can be the one that adds it.
 - **Bring your own harness.** Clone the repo and read [TESTING.md](TESTING.md) and [the full results](docs/testing-results.md) to see how the prompt is tested and scored. The prompt lab is in `scripts/lab/` on the `test/agent-trials` branch. Point it at your own server and your model of choice, and share what you find. Results from models and setups I haven't tried are the most useful of all.
 - **Translations, bug reports and ideas** all help. Pull requests are welcome.
 
@@ -746,7 +758,7 @@ Thank you, in advance, for helping.
 
 ## Support
 
-LLM Deckbuilder is free and open source, and it stays that way: no paid tier, no locked features, and the test data stays public.
+ShuffLLM is free and open source, and it stays that way: no paid tier, no locked features, and the test data stays public.
 
 If it keeps your homelab tidy or makes trying models more fun, you can support it on Ko-fi, once or monthly. Tips go mostly toward [the testing above](#what-the-testing-needs-next): more engines, quants and models in the lab, and more real cleanups. The rest keeps the app maintained, translated and up to date with new runtimes and coding tools. Tips never decide which models come out on top or what gets published.
 
@@ -756,16 +768,16 @@ If it keeps your homelab tidy or makes trying models more fun, you can support i
 
 [GPL-3.0-only](LICENSE). You can use, study, change and share it. If you distribute it or a modified version, include the source and keep it under GPLv3.
 
-**No warranty, no liability.** LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.
+**No warranty, no liability.** ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.
 
-The Harbinger Industries name and logo aren't covered by the license. The bundled Inter and Orbitron fonts use the SIL Open Font License 1.1.
+The Harbinger Industries name and logo aren't covered by the license. The bundled Inter, Orbitron and Saira fonts use the SIL Open Font License 1.1.
 
 <details open>
 <summary><b>Logo and sound credits</b></summary>
 
 The coding-tool logos in `static/tool-icons` are their owners' trademarks. They're shown only to identify each tool in the cleanup dialog. Each comes from the tool's own repository or site, Simple Icons (CC0) or LobeHub Icons (MIT), and `static/agents.json` records the source of each one as `icon_source`.
 
-The maker logos in `static/makers` come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) and are used under the MIT License (`static/makers/LICENSE.txt`), except Thinking Machines Lab's wordmark, which LobeHub doesn't have yet. They're trademarks of their owners, shown only to say who made each model. LLM Deckbuilder isn't affiliated with or endorsed by any of them.
+The maker logos in `static/makers` come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) and are used under the MIT License (`static/makers/LICENSE.txt`), except Thinking Machines Lab's wordmark, which LobeHub doesn't have yet. They're trademarks of their owners, shown only to say who made each model. ShuffLLM isn't affiliated with or endorsed by any of them.
 
 The sound effects in `static/sounds` come from [Pixabay](https://pixabay.com) and are used under the [Pixabay Content License](https://pixabay.com/service/license-summary/): free to use in apps like this one, with no attribution required. They're credited anyway, and they aren't covered by the GPL. The About page credits them in the app too:
 

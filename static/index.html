@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LLM Deckbuilder</title>
+<title>ShuffLLM</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,7 +14,7 @@
   (function () {
     var t = null;
     try { t = localStorage.getItem('theme'); } catch (e) {}
-    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    if (t !== 'light' && t !== 'dark' && t !== 'neo') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
   })();
 </script>
@@ -128,7 +128,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  font-family: var(--font-ui);
   background: radial-gradient(1100px 520px at 50% -180px, var(--bg-glow), transparent 70%) no-repeat, var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -137,7 +137,7 @@ body {
 
 /* ── Buttons ── */
 .btn {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
   font-weight: 600;
   font-size: 0.85rem;
   padding: 0.6rem 1.4rem;
@@ -325,15 +325,19 @@ body {
 /* Frontier cards: cloud models at the edge of the field. An iridescent edge that
    slowly turns, a circuit grid instead of the emoji imprints, a glow behind the
    logo and a FRONTIER chip. Kept and dropped still tint the art panel. */
-@property --fr-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.card-inner.frontier {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    conic-gradient(from var(--fr-angle), #7dd3fc, #a78bfa, #f0abfc, #fcd34d, #5eead4, #7dd3fc) border-box;
-  animation: fr-turn 9s linear infinite;
+/* The edge: a conic sweep on a layer that rotates behind a panel 1.5px smaller
+   than the card. Rotating a layer is moved by the GPU and never repainted;
+   animating the gradient's angle instead repainted it on every frame. */
+.card-inner.frontier { border: 0; padding: 1.5px; isolation: isolate; background: transparent; }
+.card-inner.frontier::before {
+  content: ''; position: absolute; left: 50%; top: 50%; z-index: -2; width: 250%; aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(0deg);
+  background: conic-gradient(#7dd3fc, #a78bfa, #f0abfc, #fcd34d, #5eead4, #7dd3fc);
+  animation: fr-turn 9s linear infinite; will-change: transform;
 }
-@keyframes fr-turn { to { --fr-angle: 360deg; } }
+.card-inner.frontier::after { content: ''; position: absolute; inset: 1.5px; z-index: -1; border-radius: 18.5px; background: var(--surface); }
+.card-inner.frontier > .card-art { border-radius: 18.5px 18.5px 0 0; }
+@keyframes fr-turn { to { transform: translate(-50%, -50%) rotate(360deg); } }
 .frontier .card-art {
   background:
     radial-gradient(circle at 50% 52%, rgba(125, 211, 252, 0.28), transparent 58%),
@@ -373,7 +377,7 @@ body {
     radial-gradient(circle, rgba(30, 58, 138, 0.35) 1.2px, transparent 1.6px);
 }
 :root[data-theme="light"] .frontier-chip { color: #312e81; background: rgba(255, 255, 255, 0.82); border-color: rgba(99, 102, 241, 0.6); box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
-@media (prefers-reduced-motion: reduce) { .card-inner.frontier { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card-inner.frontier::before { animation: none; } }
 .maker-disc { display: inline-grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
 .maker-disc img { width: 66%; height: 66%; display: block; pointer-events: none; }
 
@@ -634,7 +638,7 @@ body {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.9rem;
 }
 .form-group textarea { resize: vertical; min-height: 80px; }
@@ -1076,7 +1080,7 @@ body.grid-selecting .toast:not(.show) { transform: translateX(-50%) translateY(c
   position: relative;
   padding: 0.42rem 0.7rem; border: none; border-radius: var(--r-sm);
   background: transparent; color: var(--text-dim);
-  font: 600 0.8rem 'Inter', sans-serif; cursor: pointer; white-space: nowrap;
+  font: 600 0.8rem var(--font-ui); cursor: pointer; white-space: nowrap;
   transition: background 0.18s, color 0.18s;
 }
 .seg button:hover { color: var(--text); background: var(--surface2); }
@@ -1109,7 +1113,7 @@ body.grid-selecting .toast:not(.show) { transform: translateX(-50%) translateY(c
 #searchClear { border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-size: 0.8rem; padding: 0.4rem 0.65rem 0.4rem 0.2rem; }
 #searchClear:hover { color: var(--text); }
 kbd.search-key {
-  font: 600 0.7rem 'Inter', sans-serif; color: var(--text-dim);
+  font: 600 0.7rem var(--font-ui); color: var(--text-dim);
   border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 3px;
   padding: 0.05rem 0.4rem; margin-right: 0.5rem;
 }
@@ -1239,7 +1243,7 @@ kbd.search-key {
    than .icon-btn and the header breakpoints, which zero the padding. */
 .hud-actions .btn.lang-btn { width: auto !important; min-width: 0; padding: 0 0.6rem !important; gap: 0.32rem; }
 .lang-globe { font-size: 0.85rem; line-height: 1; }
-.lang-code { font: 700 0.66rem 'Inter', sans-serif; letter-spacing: 0.04em; display: inline-block; min-width: 2.4ch; text-align: center; }
+.lang-code { font: 700 0.66rem var(--font-ui); letter-spacing: 0.04em; display: inline-block; min-width: 2.4ch; text-align: center; }
 .lang-menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 120; min-width: 190px;
   display: flex; flex-direction: column; padding: 5px;
@@ -1247,7 +1251,7 @@ kbd.search-key {
 }
 .lang-menu button {
   text-align: left; padding: 0.5rem 0.7rem; border: none; border-radius: var(--r-sm);
-  background: transparent; color: var(--text); font: 500 0.84rem 'Inter', system-ui, sans-serif; cursor: pointer;
+  background: transparent; color: var(--text); font: 500 0.84rem var(--font-ui); cursor: pointer;
 }
 .lang-menu button:hover, .lang-menu button:focus-visible { background: var(--surface2); outline: none; }
 .lang-menu button[aria-checked="true"] { color: var(--accent); font-weight: 700; }
@@ -1261,7 +1265,7 @@ kbd.search-key {
   --on: #34d399;
   display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px 0 10px;
   border-radius: 999px; border: 1px solid rgba(52,211,153,0.45); background: rgba(52,211,153,0.1);
-  color: var(--on); font: 800 0.66rem/1 'Inter', sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--on); font: 800 0.66rem/1 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase;
   white-space: nowrap; cursor: pointer; transition: background 0.18s, border-color 0.18s;
 }
 .server-badge:hover, .server-badge[aria-expanded="true"] { background: rgba(52,211,153,0.2); border-color: var(--on); }
@@ -1278,7 +1282,7 @@ kbd.search-key {
   width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 110px); overflow-y: auto;
   padding: 12px 14px 14px; text-align: left;
   background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
-  font: 400 0.82rem/1.45 'Inter', system-ui, sans-serif;
+  font: 400 0.82rem/1.45 var(--font-ui);
 }
 .sp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .sp-head strong { flex: 1; font-size: 0.9rem; }
@@ -1290,7 +1294,7 @@ kbd.search-key {
 .sp-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 9px; margin-bottom: 4px; border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border); }
 .sp-row code { flex: 1; min-width: 0; }
 .sp-row .sp-key { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; }
-.sp-copy { flex: none; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: 600 0.7rem 'Inter', sans-serif; padding: 4px 9px; border-radius: var(--r-sm); cursor: pointer; }
+.sp-copy { flex: none; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: 600 0.7rem var(--font-ui); padding: 4px 9px; border-radius: var(--r-sm); cursor: pointer; }
 .sp-copy:hover { border-color: var(--accent); }
 .sp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sp-actions .btn { flex: 1 1 auto; justify-content: center; font-size: 0.76rem; padding: 0.5rem 0.7rem; }
@@ -1305,9 +1309,12 @@ kbd.search-key {
 }
 .icon-btn .ico-sun circle { fill: currentColor; stroke: none; }
 .icon-btn .ico-moon path { fill: currentColor; stroke: none; }
-/* Dark theme shows the sun (what you'd switch to), light shows the moon */
-:root[data-theme="dark"] .icon-btn .ico-moon, :root:not([data-theme]) .icon-btn .ico-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
-:root[data-theme="light"] .icon-btn .ico-sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+/* The button shows the theme it switches to: Dark → Light (sun) → Neo Skyline (city) → Dark (moon) */
+.icon-btn .ico-neo path { stroke: currentColor; }
+:root[data-theme="dark"] .icon-btn .ico-moon, :root:not([data-theme]) .icon-btn .ico-moon,
+:root[data-theme="dark"] .icon-btn .ico-neo, :root:not([data-theme]) .icon-btn .ico-neo { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+:root[data-theme="light"] .icon-btn .ico-sun, :root[data-theme="light"] .icon-btn .ico-moon { opacity: 0; transform: rotate(90deg) scale(0.5); }
+:root[data-theme="neo"] .icon-btn .ico-sun, :root[data-theme="neo"] .icon-btn .ico-neo { opacity: 0; transform: rotate(90deg) scale(0.5); }
 /* Sound: waves when on, a cross when muted */
 .icon-btn .ico-speaker .cone { fill: currentColor; stroke: none; }
 .icon-btn .ico-speaker .wave, .icon-btn .ico-speaker .cross { transition: opacity 0.25s; }
@@ -1331,7 +1338,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
   position: fixed; z-index: 400; max-width: 260px;
   padding: 6px 9px; border-radius: var(--r-sm);
   background: var(--text); color: var(--bg);
-  font: 500 0.74rem/1.4 'Inter', sans-serif;
+  font: 500 0.74rem/1.4 var(--font-ui);
   box-shadow: 0 6px 18px rgba(0,0,0,0.3);
   pointer-events: auto;
 }
@@ -1397,7 +1404,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .stats-chart svg { width: 100%; height: auto; max-height: 260px; display: block; }
 .stats-chart rect { transition: opacity 0.15s; }
 .stats-chart .a rect { fill: var(--accent); } .stats-chart .k rect { fill: var(--green); } .stats-chart .d rect { fill: var(--red); }
-.stats-chart text { fill: var(--text-dim); font: 600 10px 'Inter', sans-serif; }
+.stats-chart text { fill: var(--text-dim); font: 600 10px var(--font-ui); }
 .stats-chart .wk { font-weight: 500; }
 .stats-chart .axis { stroke: var(--border); stroke-width: 1; }
 .stats-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -1442,7 +1449,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .lb-mark { font-size: 0.8rem; }
 .winners .lb-mark { color: var(--green); }
 .losers .lb-mark { color: var(--red); }
-.lb-count { margin-left: auto; font: 500 0.72rem 'Inter', sans-serif; color: var(--text-dim); }
+.lb-count { margin-left: auto; font: 500 0.72rem var(--font-ui); color: var(--text-dim); }
 .lb-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .lb-row {
   width: 100%; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
@@ -1537,7 +1544,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .tool-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tool-mono {
   flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
-  font: 700 0.68rem 'Inter', sans-serif; letter-spacing: -0.01em; color: #fff;
+  font: 700 0.68rem var(--font-ui); letter-spacing: -0.01em; color: #fff;
   background: linear-gradient(140deg, hsl(var(--h) var(--s) 50%), hsl(var(--h) var(--s) 34%));
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
 }
@@ -1613,6 +1620,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .card-body, .card-footer { position: relative; z-index: 1; }
 
 </style>
+<link rel="stylesheet" href="neo.css">
 <!-- after the main styles, so the share dialog's rules win over .modal and .seg -->
 <link rel="stylesheet" href="share.css">
 <link rel="stylesheet" href="tour.css">
@@ -1631,11 +1639,11 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 
 <header class="hud">
   <div class="hud-top">
-    <a class="brand" href="./" aria-label="LLM Deckbuilder home" data-i18n-attr="aria-label:brand.home">
+    <a class="brand" href="./" aria-label="ShuffLLM home" data-i18n-attr="aria-label:brand.home">
       <img class="brand-mark" src="logo.svg" alt="" width="52" height="52">
       <span>
-        <span class="brand-name">LLM Deckbuilder</span>
-        <span class="brand-tag" data-i18n="brand.tagline" data-i18n-attr="title:brand.tagline">Rate your LLMs like trading cards. Keep your best, clear out the rest.</span>
+        <span class="brand-name">Shuff<span class="brand-llm">LLM</span></span>
+        <span class="brand-tag" data-i18n="brand.tagline" data-i18n-attr="title:brand.tagline">Rate your LLMs like trading cards. Keep the best, drop the rest.</span>
       </span>
     </a>
 
@@ -1651,7 +1659,9 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <button class="btn icon-btn" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Switch to light theme" title="Switch to light theme">
         <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
         <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>
+        <svg class="ico-neo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21h19M4 21V12h3.5v9M8.5 21V6.5h4V21M13.5 21v-11h3.5v11M18 21v-7h2.5v7"/><path class="neo-sign" d="M10.5 9v3"/></svg>
       </button>
+      <button class="btn icon-btn" id="effectsBtn" type="button" onclick="neoEffects.cycle()" aria-label="Effects" title="Effects"><span class="fx-dot" aria-hidden="true"></span></button>
       <button class="btn icon-btn" id="soundBtn" type="button" onclick="sfx.toggle()" aria-pressed="true" aria-label="Mute sounds" title="Mute sounds">
         <svg class="ico-speaker" viewBox="0 0 24 24" aria-hidden="true"><path class="cone" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>
@@ -1834,11 +1844,11 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 
 <footer class="site-footer">
   <div class="footer-text">
-    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/llm-deckbuilder/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
-    <span class="footer-links"><a href="about.html" data-i18n="footer.about">About</a><a href="privacy.html" data-i18n="footer.privacy">Privacy &amp; terms</a><a href="https://github.com/gabrlknght/llm-deckbuilder" target="_blank" rel="noopener">GitHub</a><span class="footer-version" id="footerVersion"></span><select class="lang-select" id="langSelect" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
+    <span class="footer-copy"><svg class="hi-mark" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><path transform="translate(-225.5 -57.5)" d="M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z"/></svg><span>© 2026 <a href="https://harbinger-industries.net" target="_blank" rel="noopener">Harbinger Industries</a> · <a href="https://github.com/gabrlknght/shuffllm/blob/main/LICENSE" target="_blank" rel="noopener" title="GNU General Public License v3" data-i18n-attr="title:footer.gpl">GPLv3</a></span></span>
+    <span class="footer-links"><a href="about.html" data-i18n="footer.about">About</a><a href="privacy.html" data-i18n="footer.privacy">Privacy &amp; terms</a><a href="https://github.com/gabrlknght/shuffllm" target="_blank" rel="noopener">GitHub</a><span class="footer-version" id="footerVersion"></span><select class="lang-select" id="langSelect" aria-label="Language" data-i18n-attr="aria-label:lang.button"></select></span>
   </div>
   <div class="footer-badges">
-    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support LLM Deckbuilder on Ko-fi, thank you!" aria-label="Please support LLM Deckbuilder on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
+    <a class="kofi" href="https://ko-fi.com/Z8P22B24DK" target="_blank" rel="noopener" title="Please support ShuffLLM on Ko-fi, thank you!" aria-label="Please support ShuffLLM on Ko-fi, thank you!" data-i18n-attr="title:footer.kofi;aria-label:footer.kofi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg><span data-i18n="footer.kofiLabel">Tip me on Ko-fi</span></a>
   <a class="made-by" href="https://harbinger-industries.net" target="_blank" rel="noopener" title="Harbinger Industries">
     <img src="badges/made-by-harbinger-black.svg" alt="Made by Harbinger" width="115" height="32">
   </a>
@@ -1880,7 +1890,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <div class="tool-chips" id="toolChips"></div>
       <p class="tool-note" data-i18n="instr.toolsNote">Herdr runs these agents but has no model settings of its own. Tick the agents you use in it.</p>
     </fieldset>
-    <label class="instr-ack" id="instrAckWrap"><input type="checkbox" id="instrAck"> <span data-i18n="instr.ack">I understand these instructions can delete model files and change settings on my computer. I review and run them at my own risk, and LLM Deckbuilder's author, Avik Nandy, and Harbinger Industries are not liable for any damage to my AI setup.</span></label>
+    <label class="instr-ack" id="instrAckWrap"><input type="checkbox" id="instrAck"> <span data-i18n="instr.ack">I understand these instructions can delete model files and change settings on my computer. I review and run them at my own risk, and ShuffLLM's author, Avik Nandy, and Harbinger Industries are not liable for any damage to my AI setup.</span></label>
     <p class="instr-ack-hint" id="instrAckHint" data-i18n="instr.ackHint">Tick the box above to see the prompt.</p>
     <div class="instr-preview" id="instrPreview" hidden>
       <div class="preview-bar" aria-hidden="true"><span class="preview-file">cleanup-prompt.md</span><span class="preview-meta" id="instrMeta"></span></div>
@@ -1946,6 +1956,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
             <div class="seg share-seg" data-opt="theme" role="group" aria-label="Theme" data-i18n-attr="aria-label:share.theme">
               <button type="button" data-v="dark" data-i18n="share.dark">Dark</button>
               <button type="button" data-v="light" data-i18n="share.light">Light</button>
+              <button type="button" data-v="neo" data-i18n="share.neo">Neo Skyline</button>
             </div>
           </div>
           <div>
@@ -2019,7 +2030,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 <div class="modal-overlay" id="helpModal">
   <div class="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <h2 id="helpTitle" data-i18n="help.title">Help</h2>
-    <p class="src-intro" data-i18n-html="help.intro">Everything LLM Deckbuilder does, in one place. Press <kbd>?</kbd> any time to open or close it.</p>
+    <p class="src-intro" data-i18n-html="help.intro">Everything ShuffLLM does, in one place. Press <kbd>?</kbd> any time to open or close it.</p>
     <p class="help-tour"><button type="button" class="btn primary" onclick="closeHelp(); startTour()"><span aria-hidden="true">▶</span> <span data-i18n="help.tour">Take the quick tour</span></button></p>
     <div class="help-body">
       <section class="help-sec"><h3 data-i18n="help.flowT">The flow</h3><div data-i18n-html="help.flow">Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.</div></section>
@@ -2030,11 +2041,11 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <section class="help-sec"><h3 data-i18n="help.instrT">Cleanup instructions</h3><div data-i18n-html="help.instr">After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown.</div></section>
       <section class="help-sec"><h3 data-i18n="help.shareT">Sharing</h3><div data-i18n-html="help.share">⤴ Share makes an image of your Ranks, a deck you pick or one card, sized for a phone, a square post or a desktop, in dark or light. Save it, copy it, or post it to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn: the image is copied first, ready to paste. The same list comes as text or Markdown. Branding can be large, small or off, and notes stay out unless you tick them.</div></section>
       <section class="help-sec"><h3 data-i18n="help.displayT">Look and sound</h3><div data-i18n-html="help.display">In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider at the end of the toolbar sets the card size.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.networkT">Your network</h3><div data-i18n-html="help.network">Run <code>llm-deckbuilder --install-service</code> to keep it running in the background and open it from your phone or laptop, or <code>--serve</code> to run it in a terminal. Other devices sign in once with the access key, which the tour shows on the machine running the app. Docker works too. See <em>Run it on your network</em> in the README.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.networkT">Your network</h3><div data-i18n-html="help.network">Run <code>shuffllm --install-service</code> to keep it running in the background and open it from your phone or laptop, or <code>--serve</code> to run it in a terminal. Other devices sign in once with the access key, which the tour shows on the machine running the app. Docker works too. See <em>Run it on your network</em> in the README.</div></section>
       <section class="help-sec"><h3 data-i18n="help.keysT">Keyboard</h3><div data-i18n-html="help.keys"><table class="help-keys"><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Deck: drop / keep. Flow: previous / next</td></tr><tr><td><kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Flow: first, last, back 5, forward 5</td></tr><tr><td><kbd>Enter</kbd></td><td>Open the focused card</td></tr><tr><td><kbd>R</kbd></td><td>Deck: a random card</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr><tr><td><kbd>/</kbd></td><td>Search</td></tr><tr><td><kbd>?</kbd></td><td>Open or close Help</td></tr><tr><td><kbd>Esc</kbd></td><td>Close or clear</td></tr></table></div></section>
       <section class="help-sec"><h3 data-i18n="help.troubleT">If something's off</h3><div data-i18n-html="help.trouble"><strong>No models after Import?</strong> Start Ollama or LM Studio, or set <code>MODEL_DIRS</code> to your <code>.gguf</code> folders. <strong>It opened in a browser tab?</strong> Your default browser can't make an app window and no other one was found. The README lists the browsers that can. <strong>Another device can't connect?</strong> The app has to run with <code>--serve</code> or as a service, and your firewall has to allow the port. <strong>Copy image doesn't work?</strong> Browsers allow it only over HTTPS or on this machine, so save the image instead.</div></section>
       <section class="help-sec"><h3 data-i18n="help.privacyT">Your data</h3><div data-i18n-html="help.privacy">Your deck is one file on this computer. There are no accounts, tracking or analytics. <a href="privacy.html">Privacy &amp; terms</a> lists what's read, stored and never sent. <a href="about.html">About</a> covers why the app exists, and its credits.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.warrantyT">No warranty</h3><div data-i18n-html="help.warranty">LLM Deckbuilder is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</div></section>
+      <section class="help-sec"><h3 data-i18n="help.warrantyT">No warranty</h3><div data-i18n-html="help.warranty">ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</div></section>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="closeHelp()" data-i18n="common.done">Done</button>
@@ -2870,7 +2881,8 @@ function buildCardHTML(m, interactive) {
   else if (m.approved === false) bgClass = 'bg-dropped';
 
   const frontier = isFrontier(m);
-  return `<div class="card-inner${frontier ? ' frontier' : ''}">
+  const status = m.approved === true ? 'is-kept' : m.approved === false ? 'is-dropped' : 'is-new';
+  return `<div class="card-inner ${status}${frontier ? ' frontier' : ''}">
       <span class="card-edit" data-edit aria-hidden="true" title="${esc(t('card.editTip'))}">✎</span>
       <span class="card-del" data-del aria-hidden="true" title="${esc(t('card.holdDelete'))}">✕</span>
       <div class="swipe-overlay like">LIKE</div>
@@ -4593,7 +4605,7 @@ function buildInstructions() {
   const L = [];
 
   L.push('# Remove rejected models from my local LLM setup', '');
-  L.push(`I rated my local models in LLM Deckbuilder and rejected the ${dropped.length} below. ` +
+  L.push(`I rated my local models in ShuffLLM and rejected the ${dropped.length} below. ` +
     (instrMachine ? `They're all on ${instrMachine}${machineName(instrMachine) ? ` (${machineName(instrMachine)})` : ''}: run this there. ` : '') +
     (agent ? 'Remove them from my system.' : 'Tell me how to remove them. I\'ll run the commands myself.'), '');
 
@@ -4761,13 +4773,13 @@ function buildInstructions() {
   }
 
   L.push('## Context');
-  L.push(`- Made with LLM Deckbuilder on ${date}. Deck: ${pool.length} model${pool.length === 1 ? '' : 's'}, ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed.`);
+  L.push(`- Made with ShuffLLM on ${date}. Deck: ${pool.length} model${pool.length === 1 ? '' : 's'}, ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed.`);
   if (del && freed) L.push(`- My deck's sizes add up to about ${freed.toFixed(1)} GB. The sizes your checks print are the real ones.`);
   L.push('- Sizes and paths come from my last import and may be out of date. Check before acting.');
   // Which shell to use, so an assistant that can't run commands doesn't have to ask
   const osLine = { windows: 'This computer runs Windows. If your command tool runs PowerShell, use PowerShell commands, not Command Prompt ones (Get-ChildItem, not dir /b). If it runs bash (Git Bash: Pi always does, and OpenCode does when started from Git Bash), use bash commands, and put Windows paths in double quotes.', darwin: 'This computer runs macOS.', linux: 'This computer runs Linux.' }[instrContext.os];
   if (osLine && !instrMachine && !instrContext.docker) L.push(`- ${osLine}`);
-  if (instrContext.docker && !instrMachine) L.push('- LLM Deckbuilder ran in Docker, so these paths are as the container saw them. If my model folders are mounted at the same paths (as its example setup does), they match this machine. If not, work out where each file really is before acting, and ask me if you can\'t tell.');
+  if (instrContext.docker && !instrMachine) L.push('- ShuffLLM ran in Docker, so these paths are as the container saw them. If my model folders are mounted at the same paths (as its example setup does), they match this machine. If not, work out where each file really is before acting, and ask me if you can\'t tell.');
   L.push('');
   // The first reply is a script, not an instruction to interpret: small local
   // models echo text they're told to "show" and skip the question they're told
@@ -4775,7 +4787,7 @@ function buildInstructions() {
   L.push('## Your first reply');
   L.push('Before anything else, send me exactly the message below, word for word, and nothing else. Then stop and wait for my answer.');
   L.push('');
-  L.push('> **Disclaimer.** These instructions come from LLM Deckbuilder, free software provided as is, without any warranty (GPLv3). Following them can delete model files and change settings. I review and run them at my own risk: LLM Deckbuilder\'s author, Avik Nandy, and Harbinger Industries are not responsible for any loss of or damage to my models, files, settings or AI tools.');
+  L.push('> **Disclaimer.** These instructions come from ShuffLLM, free software provided as is, without any warranty (GPLv3). Following them can delete model files and change settings. I review and run them at my own risk: ShuffLLM\'s author, Avik Nandy, and Harbinger Industries are not responsible for any loss of or damage to my models, files, settings or AI tools.');
   L.push('>');
   L.push('> **Reply "I accept" to start, or tell me what to change.**');
   return { text: L.join('\n'), dropped: dropped.length };
@@ -5122,18 +5134,23 @@ function closeRoundTip() {
 })();
 
 // ── Theme ──
+const THEMES = ['dark', 'light', 'neo']; // the button steps through them in this order
 function applyThemeButton() {
-  const light = document.documentElement.getAttribute('data-theme') === 'light';
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
   const btn = document.getElementById('themeBtn');
-  const label = t(light ? 'theme.toDark' : 'theme.toLight');
+  const label = t({ dark: 'theme.toDark', light: 'theme.toLight', neo: 'theme.toNeo' }[next]);
   btn.setAttribute('aria-label', label);
   setTip(btn, label);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#eef1f5' : '#10141b');
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', { light: '#eef1f5', neo: '#04060c' }[cur] || '#10141b');
+  // Neo Skyline has its own logo: dark cards, orange neon letters
+  const mark = document.querySelector('.brand-mark');
+  if (mark) mark.src = cur === 'neo' ? 'logo-neo.svg' : 'logo.svg';
 }
 let themeFadeTimer;
 function toggleTheme() {
   const root = document.documentElement;
-  const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  const next = THEMES[(THEMES.indexOf(root.getAttribute('data-theme')) + 1) % THEMES.length];
   if (!reducedMotion.matches) {
     root.classList.add('theme-fade');
     clearTimeout(themeFadeTimer);
@@ -5231,7 +5248,7 @@ fetch(`${API}/version`).then(r => r.json()).then(v => {
     else if (net.key) h += `<div class="sp-label">${esc(t('tour.networkKey'))}</div>` + row(net.key, 'sp-key');
     else {
       h += `<p>${esc(t('server.keyHidden'))}</p>`;
-      if (net.mode === 'docker') h += row('docker compose exec llm-reviewer cat /data/access-key');
+      if (net.mode === 'docker') h += row('docker compose exec shuffllm cat /data/access-key');
     }
     if (net.data_dir) h += `<div class="sp-label">${esc(t('server.dataDir'))}</div>` + row(net.data_dir);
     h += '<div class="sp-actions">';
@@ -5348,6 +5365,7 @@ init();
 </script>
 <script src="share-draw.js"></script>
 <script src="share.js"></script>
+<script src="neo.js"></script>
 <script src="tour.js"></script>
 </body>
 </html>

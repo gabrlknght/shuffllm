@@ -1,7 +1,7 @@
 // Loaded by every page. Never talks to anything but this app.
 //
 // 1. Tells the app a page is still open. Started from its icon (app mode),
-//    LLM Deckbuilder quits by itself a few minutes after the last page stops
+//    ShuffLLM quits by itself a few minutes after the last page stops
 //    pinging. In the app window, a closing page says "bye", so the app
 //    quits right away unless the page comes straight back (a reload).
 // 2. In the app window, links to other sites open in your normal browser,

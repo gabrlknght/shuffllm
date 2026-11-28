@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke-test a release archive the way a user would run it.
-#   scripts/smoke.sh dist/llm-deckbuilder-v1.0.0-linux-amd64.tar.gz [version] [runner]
+#   scripts/smoke.sh dist/shuffllm-v1.0.0-linux-amd64.tar.gz [version] [runner]
 # runner: optional command prefix, e.g. "qemu-aarch64-static" or "arch -x86_64".
 set -euo pipefail
 
@@ -34,8 +34,8 @@ case "$archive" in
     fi ;;
   *) fail "unknown archive type" ;;
 esac
-# (on macOS the top-level llm-deckbuilder is a shortcut into the .app)
-bin=$(find "$work" -maxdepth 2 \( -type f -o -type l \) \( -name llm-deckbuilder -o -name llm-deckbuilder.exe \) | head -1)
+# (on macOS the top-level shuffllm is a shortcut into the .app)
+bin=$(find "$work" -maxdepth 2 \( -type f -o -type l \) \( -name shuffllm -o -name shuffllm.exe \) | head -1)
 [ -n "$bin" ] || fail "binary not found in archive"
 ok "$(basename "$(dirname "$bin")")"
 
@@ -44,9 +44,9 @@ step "README included"
 
 if [ -L "$bin" ]; then
   step "macOS app bundle"
-  app="$(dirname "$bin")/LLM Deckbuilder.app/Contents"
-  [ -f "$app/Info.plist" ] && [ -f "$app/Resources/AppIcon.icns" ] && [ -x "$app/MacOS/llm-deckbuilder" ] \
-    && ok "LLM Deckbuilder.app" || fail "incomplete .app"
+  app="$(dirname "$bin")/ShuffLLM.app/Contents"
+  [ -f "$app/Info.plist" ] && [ -f "$app/Resources/AppIcon.icns" ] && [ -x "$app/MacOS/shuffllm" ] \
+    && ok "ShuffLLM.app" || fail "incomplete .app"
 fi
 
 step "executable bit kept"
@@ -68,7 +68,7 @@ ok "pid $pid"
 base="http://localhost:$port"
 step "page served"
 page=$(curl -fs "$base/") || fail "page request failed"
-[[ "$page" == *'<title>LLM Deckbuilder</title>'* ]] && ok || fail "page title missing"
+[[ "$page" == *'<title>ShuffLLM</title>'* ]] && ok || fail "page title missing"
 
 step "assets served (fonts, translations)"
 ja=$(curl -fs "$base/i18n/ja.json") || fail "translations missing"

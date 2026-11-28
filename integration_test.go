@@ -155,7 +155,7 @@ func TestScoreboard(t *testing.T) {
 	if sb.Stats != (ScoreStats{Total: 6, Kept: 3, Dropped: 2, Left: 1}) {
 		t.Errorf("stats: %+v", sb.Stats)
 	}
-	if sb.Revision == "" || sb.App != "llm-deckbuilder" {
+	if sb.Revision == "" || sb.App != "shuffllm" {
 		t.Errorf("header: %+v", sb)
 	}
 

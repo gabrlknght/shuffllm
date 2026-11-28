@@ -43,7 +43,7 @@ func TestClearStaleWindowBrowser(t *testing.T) {
 	if _, err := exec.LookPath("pgrep"); err != nil {
 		t.Skip("no pgrep")
 	}
-	t.Setenv("DB_DIR", filepath.Join(t.TempDir(), "Application Support", "llm-deckbuilder")) // a space, as on macOS
+	t.Setenv("DB_DIR", filepath.Join(t.TempDir(), "Application Support", "shuffllm")) // a space, as on macOS
 	b := &appBrowser{Name: "zen", Family: "firefox"}
 	stale := fakeBrowser(t, windowProfileDir(b), false)
 	everyday := fakeBrowser(t, filepath.Join(t.TempDir(), "Zen", "Profiles", "abcd.default"), false)
@@ -85,7 +85,7 @@ func TestClearStaleFindsTheLockHolder(t *testing.T) {
 			t.Skip("no " + tool)
 		}
 	}
-	t.Setenv("DB_DIR", filepath.Join(t.TempDir(), "Application Support", "llm-deckbuilder"))
+	t.Setenv("DB_DIR", filepath.Join(t.TempDir(), "Application Support", "shuffllm"))
 	b := &appBrowser{Name: "zen", Family: "firefox"}
 	profile := windowProfileDir(b)
 	if err := os.MkdirAll(profile, 0700); err != nil {

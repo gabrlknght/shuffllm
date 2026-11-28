@@ -31,14 +31,17 @@ var staticFiles embed.FS
 var version = "dev"
 
 const (
-	appDirName    = "llm-deckbuilder"
-	legacyDirName = "llm-model-deck" // app's name before the rename
+	appDirName = "shuffllm"
 )
 
+// legacyDirNames are the app's data folders under earlier names, newest
+// first: LLM Deckbuilder, and before that LLM Model Deck.
+var legacyDirNames = []string{"llm-deckbuilder", "llm-model-deck"}
+
 // defaultDataDir: DB_DIR if set (Docker sets /data — unaffected by renames),
-// else the OS's per-user data directory, e.g. ~/.local/share/llm-deckbuilder
-// on Linux, ~/Library/Application Support/llm-deckbuilder on macOS,
-// %AppData%\llm-deckbuilder on Windows.
+// else the OS's per-user data directory, e.g. ~/.local/share/shuffllm
+// on Linux, ~/Library/Application Support/shuffllm on macOS,
+// %AppData%\shuffllm on Windows.
 func defaultDataDir() string {
 	if d := os.Getenv("DB_DIR"); d != "" {
 		return d
@@ -59,7 +62,16 @@ func defaultDataDir() string {
 	if base == "" {
 		return "."
 	}
-	return migrateDataDir(filepath.Join(base, legacyDirName), filepath.Join(base, appDirName))
+	current := filepath.Join(base, appDirName)
+	for _, name := range legacyDirNames {
+		if d := migrateDataDir(filepath.Join(base, name), current); d != current {
+			return d // the move failed: keep using that old folder
+		}
+		if _, err := os.Stat(current); err == nil {
+			return current
+		}
+	}
+	return current
 }
 
 // migrateDataDir moves the pre-rename data folder to the new name, once.
@@ -489,7 +501,7 @@ func main() {
 		uninstall = flag.Bool("uninstall", false, "remove from your app menu (keeps your cards)")
 	}
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "LLM Deckbuilder %s: rate your LLMs like trading cards. Keep your best, clear out the rest.\n\n", version)
+		fmt.Fprintf(flag.CommandLine.Output(), "ShuffLLM %s: rate your LLMs like trading cards. Keep the best, drop the rest.\n\n", version)
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags]\n\nFlags:\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, DB_DIR, OLLAMA_URL, LMSTUDIO_URL,\nOPENAI_ENDPOINTS, MODEL_DIRS, GGUF_SCAN, SEED_INI. The README explains each.")
@@ -497,7 +509,7 @@ func main() {
 	}
 	flag.Parse()
 	if *showVersion {
-		fmt.Println("llm-deckbuilder", version)
+		fmt.Println("shuffllm", version)
 		return
 	}
 	if install != nil && (*install || *uninstall) {
@@ -565,7 +577,7 @@ func main() {
 		base := "http://127.0.0.1:" + port
 		running, ok := runningVersion(base)
 		if ok && running == version {
-			fmt.Printf("LLM Deckbuilder is already running at %s\n", url)
+			fmt.Printf("ShuffLLM is already running at %s\n", url)
 			if openUI {
 				if runningServes(base) { // the service: open a window from here, it has none
 					openWindowFor(url)
@@ -584,16 +596,16 @@ func main() {
 		}
 		if err != nil && ok {
 			// Don't silently show the other version (e.g. right after an upgrade).
-			who := "LLM Deckbuilder " + running
+			who := "ShuffLLM " + running
 			if running == "an older version" {
-				who = "An older version of LLM Deckbuilder"
+				who = "An older version of ShuffLLM"
 			}
 			next := "9877"
 			if n, err := strconv.Atoi(port); err == nil {
 				next = strconv.Itoa(n + 1)
 			}
 			log.Printf("⚠  %s is already running on port %s, so this copy (%s) didn't start.", who, port, version)
-			fmt.Fprintf(os.Stderr, "   Quit it (Ctrl+C in its terminal, or pkill -f llm-deckbuilder) and try again,\n")
+			fmt.Fprintf(os.Stderr, "   Quit it (Ctrl+C in its terminal, or pkill -f shuffllm) and try again,\n")
 			fmt.Fprintf(os.Stderr, "   or run both at once:  PORT=%s %s\n", next, os.Args[0])
 			os.Exit(1)
 		}
@@ -649,7 +661,7 @@ func main() {
 		log.Printf("quitting (%v)", <-sig)
 		quit()
 	}()
-	fmt.Printf("LLM Deckbuilder %s at %s\n", version, url)
+	fmt.Printf("ShuffLLM %s at %s\n", version, url)
 	if networkURLs != nil {
 		if len(networkURLs) > 0 {
 			fmt.Println("   Other devices: " + strings.Join(networkURLs, "  "))
@@ -659,7 +671,7 @@ func main() {
 		if accessKey != "" {
 			fmt.Println("   Access key:    " + accessKey + "  (other devices ask for it once; saved in the data folder)")
 			if _, err := os.Stat("/.dockerenv"); err == nil {
-				fmt.Println("   Read it again any time:  docker compose exec llm-reviewer cat /data/access-key")
+				fmt.Println("   Read it again any time:  docker compose exec shuffllm cat /data/access-key")
 			}
 		}
 	}
@@ -749,7 +761,7 @@ func handleMiddleware(db *sql.DB) http.Handler {
 			handleSources(db)(w, r)
 		} else if path == "/api/version" {
 			// window: this page is in the app window, so outside links go through /api/open
-			v := map[string]interface{}{"app": "llm-deckbuilder", "version": version, "window": windowOpen.Load() && localRequest(r), "boot": bootID, "os": runtime.GOOS}
+			v := map[string]interface{}{"app": "shuffllm", "version": version, "window": windowOpen.Load() && localRequest(r), "boot": bootID, "os": runtime.GOOS}
 			if localRequest(r) { // this computer's own names, so the cleanup prompt can tell "here" from another machine
 				v["self"] = selfAddrs()
 				// the home folder, so the cleanup prompt can give coding tools' files by full path

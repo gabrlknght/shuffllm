@@ -50,13 +50,13 @@ func openBrowser(url string) error {
 	return nil
 }
 
-// runningVersion reports which LLM Deckbuilder (if any) answers on this
+// runningVersion reports which ShuffLLM (if any) answers on this
 // address. Builds before /api/version existed report "an older version".
 func runningVersion(base string) (string, bool) {
 	client := http.Client{Timeout: 1500 * time.Millisecond}
 	if resp, err := client.Get(base + "/api/version"); err == nil {
 		var v struct{ App, Version string }
-		ok := resp.StatusCode == 200 && json.NewDecoder(resp.Body).Decode(&v) == nil && v.App == "llm-deckbuilder"
+		ok := resp.StatusCode == 200 && json.NewDecoder(resp.Body).Decode(&v) == nil && (v.App == "shuffllm" || v.App == "llm-deckbuilder")
 		resp.Body.Close()
 		if ok {
 			return v.Version, true
@@ -68,7 +68,7 @@ func runningVersion(base string) (string, bool) {
 	return "", false
 }
 
-// alreadyRunning reports whether an LLM Deckbuilder answers on this address,
+// alreadyRunning reports whether a ShuffLLM answers on this address,
 // as opposed to some unrelated program holding the port.
 func alreadyRunning(base string) bool {
 	client := http.Client{Timeout: 1500 * time.Millisecond}
@@ -106,7 +106,7 @@ func takeOver(base, port, running string) bool {
 	if runningServes(base) {
 		return false
 	}
-	log.Printf("LLM Deckbuilder %s is running; this is %s, so taking over", running, version)
+	log.Printf("ShuffLLM %s is running; this is %s, so taking over", running, version)
 	client := http.Client{Timeout: 2 * time.Second}
 	resp, err := client.Post(base+"/api/quit", "application/json", nil)
 	asked := err == nil && resp.StatusCode == http.StatusNoContent
@@ -121,7 +121,7 @@ func takeOver(base, port, running string) bool {
 				continue
 			}
 			name, _ := exec.Command("ps", "-p", f, "-o", "comm=").Output()
-			if strings.Contains(string(name), "llm-deckbuilder") {
+			if n := string(name); strings.Contains(n, "shuffllm") || strings.Contains(n, "llm-deckbuilder") {
 				if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.SIGTERM) == nil {
 					asked = true
 				}

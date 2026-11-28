@@ -1,7 +1,7 @@
 package main
 
-// `llm-deckbuilder --install` (Linux only): copy this program to ~/.local/bin and
-// add LLM Deckbuilder to the desktop's app menu with its icon. Everything
+// `shuffllm --install` (Linux only): copy this program to ~/.local/bin and
+// add ShuffLLM to the desktop's app menu with its icon. Everything
 // goes in the user's own folders (no sudo); --uninstall removes it again
 // (your cards stay where they are).
 
@@ -14,16 +14,16 @@ import (
 
 const desktopFile = `[Desktop Entry]
 Type=Application
-Name=LLM Deckbuilder
+Name=ShuffLLM
 GenericName=LLM model rating
-Comment=Rate your LLMs like trading cards and keep your best
+Comment=Rate your LLMs like trading cards. Keep the best, drop the rest
 Exec="%s" --app
 Icon=%s
 Terminal=false
 Categories=Development;
 Keywords=LLM;AI;models;llama;ollama;
 StartupNotify=false
-StartupWMClass=llm-deckbuilder
+StartupWMClass=shuffllm
 `
 
 func dataHome() string {
@@ -37,11 +37,11 @@ func dataHome() string {
 func installPaths() (bin, desktop string, icons map[string]string) {
 	home, _ := os.UserHomeDir()
 	share := dataHome()
-	bin = filepath.Join(home, ".local", "bin", "llm-deckbuilder")
-	desktop = filepath.Join(share, "applications", "llm-deckbuilder.desktop")
+	bin = filepath.Join(home, ".local", "bin", "shuffllm")
+	desktop = filepath.Join(share, "applications", "shuffllm.desktop")
 	icons = map[string]string{
-		"icon.svg":     filepath.Join(share, "icons", "hicolor", "scalable", "apps", "llm-deckbuilder.svg"),
-		"icon-512.png": filepath.Join(share, "icons", "hicolor", "512x512", "apps", "llm-deckbuilder.png"),
+		"icon.svg":     filepath.Join(share, "icons", "hicolor", "scalable", "apps", "shuffllm.svg"),
+		"icon-512.png": filepath.Join(share, "icons", "hicolor", "512x512", "apps", "shuffllm.png"),
 	}
 	return
 }
@@ -72,18 +72,19 @@ func installDesktop() error {
 		return err
 	}
 	os.Remove(windowEntryPath()) // the full entry replaces the window's hidden one
-	fmt.Println("✓ Installed LLM Deckbuilder", version)
+	removeLegacyInstall()
+	fmt.Println("✓ Installed ShuffLLM", version)
 	fmt.Println("  program:  ", bin)
 	fmt.Println("  app menu: ", desktop)
 	fmt.Println("  It may take a moment to appear in your app menu. Started from there, it opens")
 	fmt.Println("  in its own window and quits when you close it.")
-	fmt.Println("  To remove it: llm-deckbuilder --uninstall (keeps your cards)")
+	fmt.Println("  To remove it: shuffllm --uninstall (keeps your cards)")
 	return nil
 }
 
 func uninstallDesktop() error {
 	bin, desktop, icons := installPaths()
-	paths := []string{desktop, windowEntryPath(), flatpakEntryPath(), filepath.Join(flatpakShimDir(), "llm-deckbuilder"), flatpakShimDir(), bin}
+	paths := []string{desktop, windowEntryPath(), flatpakEntryPath(), filepath.Join(flatpakShimDir(), "shuffllm"), flatpakShimDir(), bin}
 	for _, p := range icons {
 		paths = append(paths, p)
 	}
@@ -94,7 +95,7 @@ func uninstallDesktop() error {
 			return err
 		}
 	}
-	fmt.Println("✓ LLM Deckbuilder removed from the app menu. Your cards are kept in", defaultDataDir())
+	fmt.Println("✓ ShuffLLM removed from the app menu. Your cards are kept in", defaultDataDir())
 	return nil
 }
 
@@ -134,22 +135,22 @@ func copySelf(bin string) error {
 // The app window's own launcher entry, for when --install hasn't been run:
 // hidden from the app menu (NoDisplay), it only tells the desktop which
 // icon belongs to windows with our class, so the taskbar and Alt+Tab show
-// LLM Deckbuilder rather than the browser or a blank icon. --install
+// ShuffLLM rather than the browser or a blank icon. --install
 // replaces it with the full entry; --uninstall removes both.
 const windowEntryFile = `[Desktop Entry]
 Type=Application
-Name=LLM Deckbuilder
-Comment=Rate your LLMs like trading cards and keep your best
+Name=ShuffLLM
+Comment=Rate your LLMs like trading cards. Keep the best, drop the rest
 Exec="%s"
 Icon=%s
 Terminal=false
 NoDisplay=true
 Categories=Development;
-StartupWMClass=llm-deckbuilder
+StartupWMClass=shuffllm
 `
 
 func windowEntryPath() string {
-	return filepath.Join(dataHome(), "applications", "llm-deckbuilder-window.desktop")
+	return filepath.Join(dataHome(), "applications", "shuffllm-window.desktop")
 }
 
 // ensureWindowEntry writes the icons and the hidden entry if the full
@@ -197,11 +198,11 @@ func ensureWindowEntry(flatpakBrowser bool) {
 // it decides that from the Exec program's path containing "flatpak"
 // (cinnamon-menus gmenu-desktopappinfo.c, cinnamon-window-tracker.c).
 // So for a Flatpak browser, a second hidden entry runs this program
-// through a link whose path says "flatpak". It still opens LLM
-// Deckbuilder, so pinning the window to the panel works.
-func flatpakShimDir() string { return filepath.Join(dataHome(), "llm-deckbuilder-flatpak-window") }
+// through a link whose path says "flatpak". It still opens
+// ShuffLLM, so pinning the window to the panel works.
+func flatpakShimDir() string { return filepath.Join(dataHome(), "shuffllm-flatpak-window") }
 func flatpakEntryPath() string {
-	return filepath.Join(dataHome(), "applications", "llm-deckbuilder-flatpak-window.desktop")
+	return filepath.Join(dataHome(), "applications", "shuffllm-flatpak-window.desktop")
 }
 
 func ensureFlatpakWindowEntry(icon string) {
@@ -209,7 +210,7 @@ func ensureFlatpakWindowEntry(icon string) {
 	if err != nil {
 		return
 	}
-	link := filepath.Join(flatpakShimDir(), "llm-deckbuilder")
+	link := filepath.Join(flatpakShimDir(), "shuffllm")
 	if cur, err := os.Readlink(link); err != nil || cur != self {
 		os.MkdirAll(flatpakShimDir(), 0755)
 		os.Remove(link)
@@ -223,5 +224,27 @@ func ensureFlatpakWindowEntry(icon string) {
 	}
 	if os.MkdirAll(filepath.Dir(flatpakEntryPath()), 0755) == nil {
 		os.WriteFile(flatpakEntryPath(), []byte(entry), 0644)
+	}
+}
+
+// removeLegacyInstall takes out what --install put in place under the
+// app's old name, LLM Deckbuilder, so the menu doesn't show both.
+func removeLegacyInstall() {
+	home, _ := os.UserHomeDir()
+	share := dataHome()
+	old := "llm-deckbuilder"
+	for _, p := range []string{
+		filepath.Join(home, ".local", "bin", old),
+		filepath.Join(share, "applications", old+".desktop"),
+		filepath.Join(share, "applications", old+"-window.desktop"),
+		filepath.Join(share, "applications", old+"-flatpak-window.desktop"),
+		filepath.Join(share, old+"-flatpak-window", old),
+		filepath.Join(share, old+"-flatpak-window"),
+		filepath.Join(share, "icons", "hicolor", "scalable", "apps", old+".svg"),
+		filepath.Join(share, "icons", "hicolor", "512x512", "apps", old+".png"),
+	} {
+		if os.Remove(p) == nil {
+			fmt.Println("  removed the old LLM Deckbuilder entry", p)
+		}
 	}
 }

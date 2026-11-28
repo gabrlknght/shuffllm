@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -170,5 +172,27 @@ func TestQuickChangesFold(t *testing.T) {
 	put(`{"name":"gemma4:4b","approved":null,"rating":5}`) // a later change of mind stays
 	if got := kinds(t, db, m.ID); got != "added dropped rated(0>5) cleared" {
 		t.Errorf("a change a while later is recorded: %q", got)
+	}
+}
+
+func TestDataDirMovesFromLLMDeckbuilder(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", base)
+	t.Setenv("DB_DIR", "")
+	old := filepath.Join(base, "llm-deckbuilder")
+	os.MkdirAll(old, 0700)
+	os.WriteFile(filepath.Join(old, "models.db"), []byte("x"), 0600)
+	if runtime.GOOS != "linux" {
+		t.Skip("XDG_DATA_HOME only applies on Linux")
+	}
+	got := defaultDataDir()
+	if got != filepath.Join(base, "shuffllm") {
+		t.Fatalf("data dir = %s", got)
+	}
+	if b, err := os.ReadFile(filepath.Join(got, "models.db")); err != nil || string(b) != "x" {
+		t.Fatalf("deck not moved: %v", err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatalf("old folder still there")
 	}
 }

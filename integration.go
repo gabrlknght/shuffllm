@@ -59,6 +59,7 @@ func setupIntegration(dataDir string) {
 }
 
 func hashToken(tok string) string {
+	// The old name stays in the salt: changing it would unpair Home Assistant.
 	sum := sha256.Sum256([]byte("llm-deckbuilder integration:" + tok))
 	return hex.EncodeToString(sum[:])
 }
@@ -343,7 +344,7 @@ func scoreOf(approved *bool, rating int) int {
 }
 
 func buildScoreboard(db *sql.DB) (Scoreboard, error) {
-	sb := Scoreboard{App: "llm-deckbuilder", Version: version, Models: []ScoreModel{}}
+	sb := Scoreboard{App: "shuffllm", Version: version, Models: []ScoreModel{}}
 	rows, err := db.Query("SELECT " + modelColumns + " FROM models")
 	if err != nil {
 		return sb, err

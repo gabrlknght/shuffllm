@@ -1,5 +1,5 @@
 # Build output
-/llm-reviewer
+/shuffllm
 *.exe
 
 # Local data — never commit databases

@@ -18,7 +18,7 @@
 //   frontier(m)   optional: true for a Frontier (cloud) card, which gets the
 //                 Frontier look; without it, cards saved as reach "frontier"
 (function (root) {
-  const REPO = 'github.com/gabrlknght/llm-deckbuilder';
+  const REPO = 'github.com/gabrlknght/shuffllm';
   const REPO_URL = 'https://' + REPO;
   const MAKER = 'harbinger-industries.net';
   const SIZES = { phone: [1080, 1920], square: [1080, 1080], desktop: [1920, 1080] };
@@ -26,7 +26,9 @@
   const HASHTAGS = '#LocalLLM #homelab';
   const HI_MARK = 'M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z';
   const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"';
-  const SANS = `"Inter",system-ui,sans-serif,${EMOJI}`;
+  const INTER = `"Inter",system-ui,sans-serif,${EMOJI}`;
+  const SAIRA = `"Saira","Inter",system-ui,sans-serif,${EMOJI}`;
+  let SANS = INTER; // Saira while drawing a palette that asks for it (Neo Skyline)
   const DISPLAY = `"Orbitron","Inter",sans-serif,${EMOJI}`;
 
   const PALETTES = {
@@ -43,6 +45,15 @@
       starOff: '#c4cbd6', flap: '#18202b', flapText: '#f3f5f8', ghost: 'rgba(24,32,43,0.05)', shadow: 'rgba(24,32,43,0.16)',
       art: { general: ['#dde4ff', '#b7c4fb'], coder: ['#d3f5e1', '#93e2b4'], reasoning: ['#fdf0cf', '#f5cf74'], chat: ['#ece0ff', '#c9b3f7'], creative: ['#fde0ef', '#f4a9cf'], kept: ['#c6f3dd', '#6fd6a6'], dropped: ['#fdd5d5', '#f08f8f'] },
       badge: 'badges/made-by-harbinger-black.svg', mark: '#1D4ED8',
+    },
+    // Neo Skyline: a futuristic neon city at night
+    neo: {
+      bg: '#04060c', glow: 'rgba(62,240,255,0.14)', surface: '#0b1020', surface2: '#111829', border: 'rgba(120,200,255,0.24)',
+      text: '#e8ecf6', dim: '#8f9ab3', accent: '#3ef0ff', green: '#38f2b0', red: '#ff3b4d', gold: '#ffb238',
+      starOff: '#39425a', flap: '#0a0e1a', flapText: '#e8ecf6', ghost: 'rgba(62,240,255,0.045)', shadow: 'rgba(0,0,0,0.6)',
+      art: { general: ['#0b1222', '#060912'], coder: ['#071a16', '#060912'], reasoning: ['#1a1208', '#060912'], chat: ['#140b22', '#060912'], creative: ['#1f0a16', '#060912'], kept: ['#06261c', '#0b3a2a'], dropped: ['#2a0b10', '#3d0f16'] },
+      badge: 'badges/made-by-harbinger-white.svg', mark: '#3ef0ff',
+      logo: 'logo-neo.svg', sans: true, neon: true,
     },
   };
   const PODIUM = ['#fbbf24', '#d6dde8', '#e09a5b'];
@@ -110,11 +121,13 @@
         return imgCache[src];
       }
       async function ready() {
-        const fonts = ['700 40px Orbitron', '900 40px Orbitron', '400 40px Inter', '600 40px Inter', '700 40px Inter'];
+        const P = palette();
+        SANS = P.sans ? SAIRA : INTER; // set before anything is measured
+        const body = P.sans ? 'Saira' : 'Inter';
+        const fonts = ['700 40px Orbitron', '900 40px Orbitron', `400 40px ${body}`, `600 40px ${body}`, `700 40px ${body}`];
         await env.fontsReady();
         await Promise.all(fonts.map(f => document.fonts.load(f).catch(() => {})));
-        const P = palette();
-        const [logo, badge] = await Promise.all([loadImg(env.asset('logo.svg')), loadImg(env.asset(P.badge))]);
+        const [logo, badge] = await Promise.all([loadImg(env.asset(P.logo || 'logo.svg')), loadImg(env.asset(P.badge))]);
         // Maker logos for the cards that show one; Stats shows every maker's
         const ids = [...new Set((opts.mode === 'stats' || opts.mode === 'trends' ? models.map(m => makers.makerOf(m)).filter(Boolean).map(mk => mk.id)
           : models.filter(makers.showsLogo).map(m => makers.makerOf(m).id)))];
@@ -219,6 +232,13 @@
         const g = c.createRadialGradient(W * 0.5, -H * 0.1, 0, W * 0.5, -H * 0.1, Math.max(W, H) * 0.9);
         g.addColorStop(0, P.glow); g.addColorStop(1, 'rgba(0,0,0,0)');
         c.fillStyle = g; c.fillRect(0, 0, W, H);
+        if (P.neon) { // magenta and cyan haze up top, sodium light from below
+          for (const [x, y, r, col] of [[0.12, 0.06, 0.6, 'rgba(255,62,165,0.16)'], [0.88, 0.16, 0.55, 'rgba(62,240,255,0.12)'], [0.5, 1.05, 0.7, 'rgba(255,150,40,0.16)']]) {
+            const h = c.createRadialGradient(W * x, H * y, 0, W * x, H * y, Math.max(W, H) * r);
+            h.addColorStop(0, col); h.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = h; c.fillRect(0, 0, W, H);
+          }
+        }
         // faint tilted card outlines, like the app's background grid
         c.save(); c.strokeStyle = P.ghost; c.lineWidth = 2 * u;
         const cw = 120 * u, ch = 168 * u, gap = 46 * u;
@@ -317,7 +337,7 @@
         c.font = `500 ${Math.round(22 * u)}px ${SANS}`;
         const tag = wrap2(c, t('brand.tagline'), max), gap = tag.length > 1 ? 14 * u : 0;
         c.fillStyle = P.text; c.font = `900 ${Math.round(34 * u)}px ${DISPLAY}`;
-        c.fillText(fit(c, 'LLM Deckbuilder', max), x, cy - 34 * u - gap);
+        c.fillText(fit(c, 'ShuffLLM', max), x, cy - 34 * u - gap);
         c.fillStyle = P.dim; c.font = `500 ${Math.round(22 * u)}px ${SANS}`;
         tag.forEach((line, i) => c.fillText(line, x, cy + 2 * u - gap + i * 28 * u));
         c.fillStyle = P.accent; c.font = `600 ${Math.round(22 * u)}px ${SANS}`;

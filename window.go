@@ -1,6 +1,6 @@
 package main
 
-// The app window: LLM Deckbuilder opens in its own window, not as a tab in
+// The app window: ShuffLLM opens in its own window, not as a tab in
 // your everyday browser. It uses a browser that's already installed,
 // preferably your default one (browsers.go picks it), with a separate
 // profile. That window has its own taskbar entry, size and settings, and
@@ -60,9 +60,9 @@ func windowProfileDir(b *appBrowser) string {
 	home, _ := os.UserHomeDir()
 	switch {
 	case strings.HasPrefix(b.Sandbox, "snap:") && home != "":
-		return filepath.Join(home, "snap", strings.TrimPrefix(b.Sandbox, "snap:"), "common", "llm-deckbuilder-window")
+		return filepath.Join(home, "snap", strings.TrimPrefix(b.Sandbox, "snap:"), "common", "shuffllm-window")
 	case strings.HasPrefix(b.Sandbox, "flatpak:") && home != "":
-		return filepath.Join(home, ".var", "app", strings.TrimPrefix(b.Sandbox, "flatpak:"), "llm-deckbuilder-window")
+		return filepath.Join(home, ".var", "app", strings.TrimPrefix(b.Sandbox, "flatpak:"), "shuffllm-window")
 	}
 	return filepath.Join(defaultDataDir(), "window-"+b.Name)
 }
@@ -70,9 +70,9 @@ func windowProfileDir(b *appBrowser) string {
 // appWindowArgs is the full command for a window. again: one of our windows
 // is already open, so the running browser should just open another.
 // windowClass names the app window to the desktop (X11 WM_CLASS, Wayland
-// app id), so the taskbar shows LLM Deckbuilder's icon via the launcher
+// app id), so the taskbar shows ShuffLLM's icon via the launcher
 // entry with the same StartupWMClass (see install.go).
-const windowClass = "llm-deckbuilder"
+const windowClass = "shuffllm"
 
 // appWindowCmd is the command that opens a window. Firefox-family browsers
 // take their window class from MOZ_APP_REMOTINGNAME (it also keeps our
@@ -140,7 +140,7 @@ func appWindowArgs(b *appBrowser, appURL string, again bool) []string {
 // Settings for the Firefox-family window profile: no first-run pages,
 // telemetry or session restore, the system title bar (so the window keeps
 // its close button), and nothing around the page.
-const firefoxUserJS = `// Written by LLM Deckbuilder for its app window. Rewritten on each start.
+const firefoxUserJS = `// Written by ShuffLLM for its app window. Rewritten on each start.
 user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.startup.homepage_override.mstone", "ignore");
 user_pref("browser.aboutwelcome.enabled", false);
@@ -170,7 +170,7 @@ user_pref("zen.view.compact.show-background-tab-toast", false);
 `
 
 // Firefox and its forks other than Zen (Zen hides its own UI in compact mode).
-const firefoxUserChrome = `/* Written by LLM Deckbuilder: its app window shows only the page. */
+const firefoxUserChrome = `/* Written by ShuffLLM: its app window shows only the page. */
 #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar, #titlebar,
 #sidebar-box, #sidebar-main, #sidebar-splitter { visibility: collapse !important; }
 `
@@ -184,7 +184,7 @@ func prepareFirefoxProfile(dir string, zen, firstRun bool) error {
 	}
 	css := firefoxUserChrome
 	if zen {
-		css = "/* Written by LLM Deckbuilder. Zen's compact mode hides its UI; see user.js. */\n"
+		css = "/* Written by ShuffLLM. Zen's compact mode hides its UI; see user.js. */\n"
 	}
 	if err := os.WriteFile(filepath.Join(dir, "chrome", "userChrome.css"), []byte(css), 0600); err != nil {
 		return err
@@ -307,7 +307,7 @@ func showApp(starting bool) {
 		}
 	}
 	if starting && pageReconnects(5*time.Second) {
-		log.Println("reusing the LLM Deckbuilder tab that's already open")
+		log.Println("reusing the ShuffLLM tab that's already open")
 		return
 	}
 	if err := openBrowser(appURL); err != nil {

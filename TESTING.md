@@ -1,4 +1,4 @@
-# How LLM Deckbuilder is tested
+# How ShuffLLM is tested
 
 ## Best results: Qwen
 
