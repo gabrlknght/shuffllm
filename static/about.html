@@ -12,7 +12,7 @@
   (function () {
     var t = null;
     try { t = localStorage.getItem('theme'); } catch (e) {}
-    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    if (t !== 'light' && t !== 'dark' && t !== 'neo') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
   })();
 </script>
@@ -20,58 +20,117 @@
 <script src="i18n.js"></script>
 <script src="alive.js"></script>
 <link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="flow.css">
 <link rel="stylesheet" href="footer.css">
 </head>
 <body>
-<main>
+<main class="about">
   <div class="top">
     <img src="logo.svg" alt="">
     <a href="./">ShuffLLM</a>
   </div>
 
-  <h1 data-i18n="about.title">About</h1>
-  <p class="lede" data-i18n="about.lede">ShuffLLM turns the language models on your machine into a deck of cards you swipe, rate and sort.</p>
-  <p class="say" data-i18n="about.say">How do you say it? Like "Shuffle 'em". LLMs as cards. Simple.</p>
-
-  <div class="summary">
+  <header class="about-head">
+    <h1 data-i18n="about.title">About</h1>
+    <blockquote class="say"><p data-i18n="about.say">Think of your favorite LLMs like cards. Now Shuffle 'em. That's how you say it.</p></blockquote>
+    <p class="lede" data-i18n="about.lede">ShuffLLM turns the language models on your machine into a deck of cards you swipe, rate and sort.</p>
+    <div class="summary">
+    <a class="badge" href="privacy.html#data" aria-label="No telemetry: the app sends nothing about you or your deck anywhere" title="No telemetry: the app sends nothing about you or your deck anywhere" data-i18n-attr="aria-label:about.noTelemetry;title:about.noTelemetry"><span class="badge-k" data-i18n="about.badgeK">telemetry</span><span class="badge-v" data-i18n="about.badgeV">none</span></a>
     <p data-i18n="about.summary">It runs on your computer and keeps your deck in a file there. There are no accounts, tracking or analytics. Your models, notes, ratings and keys never go to Harbinger Industries or anyone else.</p>
   </div>
+  </header>
 
-  <h2 data-i18n="about.whyTitle">Why I made this</h2>
+  <figure class="help-map about-map" aria-labelledby="aboutMapT">
+    <h2 id="aboutMapT" class="help-map-t" data-i18n="help.mapT">How it works</h2>
+    <ol class="help-flow"><li><a class="help-node" href="#step-1"><span class="hn-rank" aria-hidden="true">1</span><span class="hn-ico" aria-hidden="true">⟳</span><b data-i18n="help.s1">Bring them in</b><small data-i18n="help.s1d">Import finds the models on your machines</small><span class="hn-rank hn-rank-b" aria-hidden="true">1</span></a></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><a class="help-node" href="#step-2"><span class="hn-rank" aria-hidden="true">2</span><span class="hn-ico" aria-hidden="true"><span class="ok">✓</span><span class="no">✕</span></span><b data-i18n="help.s2">Judge them</b><small data-i18n="help.s2d">Keep or drop each one as you use it</small><span class="hn-rank hn-rank-b" aria-hidden="true">2</span></a></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><a class="help-node" href="#step-3"><span class="hn-rank" aria-hidden="true">3</span><span class="hn-ico" aria-hidden="true">📊</span><b data-i18n="help.s3">Look back</b><small data-i18n="help.s3d">Stats, Trends and Ranks</small><span class="hn-rank hn-rank-b" aria-hidden="true">3</span></a></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><a class="help-node" href="#step-4"><span class="hn-rank" aria-hidden="true">4</span><span class="hn-ico" aria-hidden="true">✦</span><b data-i18n="help.s4">Clean up</b><small data-i18n="help.s4d">Your AI assistant removes what you dropped</small><span class="hn-rank hn-rank-b" aria-hidden="true">4</span></a></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><a class="help-node" href="#step-5"><span class="hn-rank" aria-hidden="true">5</span><span class="hn-ico" aria-hidden="true">⤴</span><b data-i18n="help.s5">Show off</b><small data-i18n="help.s5d">Share images and Home Assistant</small><span class="hn-rank hn-rank-b" aria-hidden="true">5</span></a></li></ol>
+    <div class="help-loop" aria-hidden="true"><svg class="help-loop-line" viewBox="0 0 100 22" preserveAspectRatio="none" focusable="false"><path d="M90 0v14q0 6-6 6H16q-6 0-6-6V3" vector-effect="non-scaling-stroke"/></svg><svg class="help-loop-head" viewBox="0 0 12 10" focusable="false"><path d="M1 9l5-7 5 7"/></svg><span data-i18n="help.loop">New models come out: import and deal again</span></div>
+  </figure>
+
+  <section class="step" id="step-1" aria-labelledby="step-1-t">
+    <div class="step-rail"><span class="step-num" aria-hidden="true">1</span><h2 id="step-1-t" data-i18n="help.s1">Bring them in</h2></div>
+    <div class="step-body">
+      <p data-i18n-html="about.step1"><strong>⟳ Import</strong> finds your models in one click: Ollama, LM Studio, llama.cpp's <code>models.ini</code>, <code>.gguf</code> files on disk, and model servers on other machines on your network. It reads names and file headers, never the weights. <strong>＋ Add model</strong> covers anything else.</p>
+      <figure class="shot"><img src="img/about/deck-dark.webp" width="880" height="564" loading="lazy" decoding="async" alt="The deck in the dark theme: a fanned hand of model cards, each with its maker's logo" data-i18n-attr="alt:about.img.deck"></figure>
+    </div>
+  </section>
+  <section class="step" id="step-2" aria-labelledby="step-2-t">
+    <div class="step-rail"><span class="step-num" aria-hidden="true">2</span><h2 id="step-2-t" data-i18n="help.s2">Judge them</h2></div>
+    <div class="step-body">
+      <p data-i18n="about.step2">Then you sort them like a hand of cards. Swipe right to keep a model, left to drop it, give it stars and write down why. A double-click flips a card over to edit it. It isn't a benchmark, and it doesn't try to be one: your own experience decides what stays, on your own hardware, for the work you actually do.</p>
+      <figure class="shot shot-sm"><img src="img/about/swipe-light.webp" width="560" height="560" loading="lazy" decoding="async" alt="A card mid-swipe in the light theme, with the green LIKE stamp" data-i18n-attr="alt:about.img.swipe"></figure>
+    </div>
+  </section>
+  <section class="step" id="step-3" aria-labelledby="step-3-t">
+    <div class="step-rail"><span class="step-num" aria-hidden="true">3</span><h2 id="step-3-t" data-i18n="help.s3">Look back</h2></div>
+    <div class="step-body">
+      <p data-i18n-html="about.step3">Every card keeps a battle record: when you added it, kept it, dropped it and re-rated it. Models have good weeks and bad weeks, and the record shows when you changed your mind. <strong>📊 Stats</strong> adds it up by maker and by week, <strong>🏆 Ranks</strong> puts your ten best and ten worst side by side, and <strong>📈 Trends</strong> sums up the last 30 days in a few plain sentences, worked out with simple rules and no AI.</p>
+      <figure class="shot"><img src="img/about/stats-dark.webp" width="880" height="886" loading="lazy" decoding="async" alt="Stats: totals, the deck by maker, and keeps and drops week by week" data-i18n-attr="alt:about.img.stats"></figure>
+      <figure class="shot"><img src="img/about/trends-light.webp" width="880" height="319" loading="lazy" decoding="async" alt="Trends: what rose and what fell in the last 30 days" data-i18n-attr="alt:about.img.trends"></figure>
+    </div>
+  </section>
+  <section class="step" id="step-4" aria-labelledby="step-4-t">
+    <div class="step-rail"><span class="step-num" aria-hidden="true">4</span><h2 id="step-4-t" data-i18n="help.s4">Clean up</h2></div>
+    <div class="step-body">
+      <p data-i18n-html="about.audit">When you're done, <strong>✦ Instructions</strong> writes a prompt for your AI assistant. It gives removal steps for each model you dropped, protects the ones you kept, and tells the assistant to check before it changes anything. You end up with a tidy setup instead of a disk full of models you never use.</p>
+      <p data-i18n="about.step4">It edits the entries in your settings files and never deletes the files, backing each one up first. Tell it which app and model are running the cleanup, and that model goes last, with its own warning, so the assistant doesn't remove itself halfway through.</p>
+      <figure class="shot"><img src="img/about/instr-light.webp" width="760" height="660" loading="lazy" decoding="async" alt="The cleanup instructions dialog: what to remove, who runs it, safety options and the coding tools to clean up" data-i18n-attr="alt:about.img.instr"></figure>
+    </div>
+  </section>
+  <section class="step" id="step-5" aria-labelledby="step-5-t">
+    <div class="step-rail"><span class="step-num" aria-hidden="true">5</span><h2 id="step-5-t" data-i18n="help.s5">Show off</h2></div>
+    <div class="step-body">
+      <p data-i18n-html="about.share"><strong>⤴ Share</strong> turns your Ranks, a deck you pick, or a single card into an image sized for a phone, a square post or a desktop, or into a plain or Markdown list. It's drawn on your computer. Branding is optional and can be made small or turned off. Notes stay out unless you add them.</p>
+      <figure class="shot shot-sm"><img src="img/about/share-deck-square.webp" width="560" height="560" loading="lazy" decoding="async" alt="A square share image of a hand-picked deck" data-i18n-attr="alt:about.img.share"></figure>
+      <p data-i18n-html="about.step5">If your homelab runs Home Assistant, the <a href="https://github.com/gabrlknght/ha-shuffllm" target="_blank" rel="noopener">ShuffLLM integration</a> puts your Ranks, Stats and Trends on a dashboard card that updates within a second of every swipe. It connects with a read-only token that can see your rankings and nothing else.</p>
+      <figure class="shot"><img src="img/about/ha-dashboard-dark.webp" width="880" height="648" loading="lazy" decoding="async" alt="A Home Assistant dashboard with ShuffLLM cards for Ranks, Stats and Trends" data-i18n-attr="alt:about.img.ha"></figure>
+    </div>
+  </section>
+
+  <section class="more" aria-labelledby="homeT">
+    <h2 id="homeT" data-i18n="about.homeTitle">One deck for the whole homelab</h2>
+    <p data-i18n="about.home">It's a single download for Linux, macOS and Windows, or a Docker container, and it opens in its own app window with no account. Run it as a background service on a homelab box, and your laptop and phone open the same deck after signing in once with an access key. A second key can only look, for a shared screen. It speaks seven languages and comes in three themes: dark, light and Neo Skyline, a neon city at night.</p>
+    <div class="shot-pair"><figure class="shot"><img src="img/about/mobile.webp" width="640" height="672" loading="lazy" decoding="async" alt="The app on a phone, in the dark and light themes" data-i18n-attr="alt:about.img.mobile"></figure><figure class="shot"><img src="img/about/neo-deck.webp" width="880" height="564" loading="lazy" decoding="async" alt="The deck in the Neo Skyline theme" data-i18n-attr="alt:about.img.neo"></figure></div>
+  </section>
+
+  <section class="more" aria-labelledby="testT">
+    <h2 id="testT" data-i18n="about.testTitle">Tested like it matters</h2>
+    <p data-i18n-html="about.test">The cleanup prompt hands instructions to an AI that can delete files, so it went through real cleanups on macOS, Linux and Windows, and hundreds of scored runs in a prompt lab that plays the user on a pretend computer. In all of them, no model removed a model it was told to keep. The lab, every prompt version and every scored run are public in <a href="https://github.com/gabrlknght/shuffllm-lab" target="_blank" rel="noopener">shuffllm-lab</a>, and <a href="https://github.com/gabrlknght/shuffllm/blob/main/TESTING.md" target="_blank" rel="noopener">TESTING.md</a> has the summary, weak spots included.</p>
+  </section>
+
+  <section class="more" aria-labelledby="safeT">
+    <h2 id="safeT" data-i18n="about.safeTitle">Safe to leave running</h2>
+    <p data-i18n-html="about.safe">Other devices need the access key. The app only connects to your own network, refuses requests from other websites, and gives no command for a model whose name could run something. An owner can switch off the network scan, freeze the server list or make the whole app read-only. <a href="https://github.com/gabrlknght/shuffllm/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a> lists each risk and the test behind it.</p>
+  </section>
+
+  <section class="story" aria-labelledby="whyT">
+    <h2 id="whyT" data-i18n="about.whyTitle">Why I made this</h2>
   <p data-i18n="about.why1">Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.</p>
   <p data-i18n-html="about.why2">So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. <strong>So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it writes the steps for an AI assistant to remove the rest, checking with me before each one.</strong></p>
   <p data-i18n="about.why3">ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.</p>
-
-  <h2 data-i18n="about.builtTitle">How I built it</h2>
+    <h2 data-i18n="about.builtTitle">How I built it</h2>
   <p data-i18n="about.built">I built ShuffLLM with a mix of local and frontier AI. The first draft came from Qwen3.6:35b running on my own machine, which felt right for an app about local models. From there I moved to Claude, Anthropic's frontier model, in Claude Code, to rework and extend it.</p>
   <p data-i18n="about.built2">I decided what the app should do and how it should look, sound and feel, and I dogfooded it at every stage. Each build went onto my own machines and my own model collection before the next change, and anything that didn't work or didn't feel right went back. Claude wrote most of the code as it stands today, along with the tests and the translations, and before release we ran a security review and fixed what it found. Claude is credited as a co-author on those commits, so you can see it in the history.</p>
   <p data-i18n="about.built3">The whole app is open source under the GPLv3, so you can read every line and judge it for yourself. The app itself doesn't use AI. It never sends your models, ratings or notes to an AI service. The cleanup instructions are a prompt you copy into your own assistant, if you want to.</p>
+  </section>
 
-  <h2 data-i18n="about.auditTitle">Clean up afterwards</h2>
-  <p data-i18n-html="about.audit">When you're done, <strong>✦ Instructions</strong> writes a prompt for your AI assistant. It gives removal steps for each model you dropped, protects the ones you kept, and tells the assistant to check before it changes anything. You end up with a tidy setup instead of a disk full of models you never use.</p>
-
-  <h2 data-i18n="about.shareTitle">Share your deck</h2>
-  <p data-i18n-html="about.share"><strong>⤴ Share</strong> turns your Ranks, a deck you pick, or a single card into an image sized for a phone, a square post or a desktop, or into a plain or Markdown list. It's drawn on your computer. Branding is optional and can be made small or turned off. Notes stay out unless you add them.</p>
-
-  <h2 data-i18n="about.soundsTitle">Sound effects</h2>
-  <p data-i18n-html="about.sounds">The sounds come from Pixabay and are used under the <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a>. They aren't covered by the app's GPL license. Thanks to their creators. Mute them with the speaker button in the header.</p>
-  <ul class="credits">
+  <section class="credits-box" aria-labelledby="creditsT">
+    <h2 id="creditsT" data-i18n="about.creditsTitle">Credits</h2>
+    <h3 data-i18n="about.soundsTitle">Sound effects</h3>
+    <p data-i18n-html="about.sounds">The sounds come from Pixabay and are used under the <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a>. They aren't covered by the app's GPL license. Thanks to their creators. Mute them with the speaker button in the header.</p>
+    <ul class="credits">
     <li><span class="credit-use" data-i18n="sound.forLike">Keep</span> <a href="https://pixabay.com/sound-effects/film-special-effects-sample-confirm-success04-kofi-by-miraclei-360152/" target="_blank" rel="noopener">Sample confirm success 04</a> · <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">MiraclEI</a> · Pixabay</li>
     <li><span class="credit-use" data-i18n="sound.forNope">Drop</span> <a href="https://pixabay.com/sound-effects/film-special-effects-sample-error-fail03-kofi-by-miraclei-360130/" target="_blank" rel="noopener">Sample error fail 03</a> · <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">MiraclEI</a> · Pixabay</li>
     <li><span class="credit-use" data-i18n="sound.forAdd">New card</span> <a href="https://pixabay.com/sound-effects/film-special-effects-new-notification-3-398649/" target="_blank" rel="noopener">New notification 3</a> · <a href="https://pixabay.com/users/dragon-studio-38165424/" target="_blank" rel="noopener">DRAGON-STUDIO</a> · Pixabay</li>
     <li><span class="credit-use" data-i18n="sound.forTrash">Delete</span> <a href="https://pixabay.com/sound-effects/film-special-effects-bamboo-whoosh-429156/" target="_blank" rel="noopener">Bamboo whoosh</a> · <a href="https://pixabay.com/users/denielcz-50993549/" target="_blank" rel="noopener">denielcz</a> · Pixabay</li>
   </ul>
-  <p class="credits-thanks" data-i18n-html="about.soundsThanks">Most of these sounds are by <strong>MiraclEI</strong>. Thank you! Find more of their work at <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">pixabay.com/users/miraclei-45186201</a>.</p>
+    <p class="credits-thanks" data-i18n-html="about.soundsThanks">Most of these sounds are by <strong>MiraclEI</strong>. Thank you! Find more of their work at <a href="https://pixabay.com/users/miraclei-45186201/" target="_blank" rel="noopener">pixabay.com/users/miraclei-45186201</a>.</p>
+    <h3 data-i18n="about.makersTitle">Maker logos</h3>
+    <p data-i18n-html="about.makers">The maker logos come from <a href="https://github.com/lobehub/lobe-icons" target="_blank" rel="noopener">LobeHub Icons</a> and are used under the MIT License. They're trademarks of their owners, shown only to say who made each model. ShuffLLM isn't affiliated with or endorsed by any of them.</p>
+    <h3 data-i18n="about.fontsTitle">Fonts</h3>
+    <p data-i18n="about.fonts">Inter, Orbitron and Saira are built in and used under the SIL Open Font License 1.1.</p>
+  </section>
 
-  <h2 data-i18n="about.makersTitle">Maker logos</h2>
-  <p data-i18n-html="about.makers">The maker logos come from <a href="https://github.com/lobehub/lobe-icons" target="_blank" rel="noopener">LobeHub Icons</a> and are used under the MIT License. They're trademarks of their owners, shown only to say who made each model. ShuffLLM isn't affiliated with or endorsed by any of them.</p>
-
-  <h2 data-i18n="about.warrantyTitle">No warranty</h2>
-  <p data-i18n="about.warranty">ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</p>
-
-  <h2 data-i18n="about.whatTitle">What it is</h2>
-  <p data-i18n-html="about.what1">A small program that runs a private web server on your machine and opens the app in its own window. It uses your default browser (Chrome, Edge, Brave, Firefox, Zen and others) with a separate profile, or opens a tab if your browser can't make a window. It listens only on <code>127.0.0.1</code>, port 9876, so other devices can't reach it. Everything it needs, fonts included, is built in.</p>
-  <p data-i18n-html="about.what2"><a href="privacy.html">Privacy &amp; terms</a> lists exactly what it reads, stores and never sends.</p>
+  <p class="more-link" data-i18n-html="about.more"><a href="privacy.html">Privacy &amp; terms</a> covers what the app stores, what it connects to, who can reach it, how it runs, and the terms and license, including no warranty.</p>
 </main>
 <footer class="site-footer">
   <div class="footer-text">

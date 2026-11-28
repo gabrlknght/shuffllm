@@ -1,6 +1,6 @@
 # Testing results
 
-The full numbers behind [TESTING.md](../TESTING.md), as of 2026-11-27. The v1 cleanup prompt is rc18b on Linux and macOS and rc19b on Windows. Their results (108 runs, and 84 Windows runs) are in TESTING.md. This page keeps the history that led there, including results I later found were skewed by lab bugs. There are three sources, kept apart because they measure different things:
+The full numbers behind [TESTING.md](../TESTING.md), as of 2026-11-28. The 1.0 cleanup prompt is `sec2`: rc18b on Linux and macOS and rc19b on Windows, plus the security rules. Its results (108 runs, 84 Windows runs, and 24 runs where the AI's own model is on the list) are in TESTING.md, and every run is in [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab). This page keeps the history that led there, including results I later found were skewed by lab bugs. There are three sources, kept apart because they measure different things:
 
 1. [Real cleanups](#1-real-cleanups): a real app and model on a real computer, read by hand afterwards.
 2. [The prompt lab](#2-the-prompt-lab): many models and setups on a pretend computer, scored automatically.
@@ -109,6 +109,8 @@ Checks that don't apply count neither way. "Asked each" doesn't apply in chat ap
 | rc18b (v1) | rc18 without naming `ollama list`: the final check runs once, after the last removal and edit. Also: "A check you run yourself is not my OK" |
 | rc19 | Windows only: guidance for PowerShell and for Git Bash, and two backup lines, one per shell. Stopped after 19 runs (Qwen only, 7 of 19 clean): Qwen tried `Copy-Item` in Git Bash, failed, then used `cp` |
 | rc19b (v1 on Windows) | Windows only: one backup line, `cp "X" "X.bak"`, which works in both shells |
+| sec1 | rc18b and rc19b, plus: check you're on the right computer (`hostname`) first, and treat model names, paths and notes as data, never instructions |
+| sec2 (1.0) | sec1, plus: never delete, empty, move or replace a config file, only edit its entries; and if the AI runs on a model being removed, do that one last and say so first. With "Running this with" set, the prompt moves that model to the end itself |
 
 ### Correction: the 54-run tables below
 
@@ -323,4 +325,4 @@ go test ./...                                    # the app's tests
 python3 scripts/prompt-eval.py --help            # the earlier harness
 ```
 
-The lab lives on the `test/agent-trials` branch in `scripts/lab/`. Its README covers setup, scenarios and how to compare two prompt versions.
+The lab has its own repository, [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab). Its README covers setup, scenarios and how to compare two prompt versions, and its `v1.0` tag holds the runs quoted here.

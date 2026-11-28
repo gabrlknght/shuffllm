@@ -5,9 +5,12 @@ package main
 // (no mDNS), so we try their usual ports on each host of the local /24 and
 // then confirm what answers with the same probe the Sources panel uses.
 //
-// Only private (RFC 1918) IPv4 networks are ever scanned, at most /22 each.
-//   SCAN_SUBNETS  override, comma-separated CIDRs (required inside Docker,
-//                 which only sees its own bridge network)
+// Only private (RFC 1918) IPv4 networks are ever scanned, at most /22 each,
+// and at most 4 of them.
+//   SCAN_SUBNETS  override, comma-separated CIDRs. Inside Docker, which only
+//                 sees its own bridge network, the scan needs this or the
+//                 networks the owner sets under Sources (saved in the
+//                 database; SCAN_SUBNETS wins and can't be changed there)
 //   SCAN_PORTS    override the port list, comma-separated
 
 import (
@@ -74,24 +77,66 @@ func scanPorts() []int {
 // Interfaces that are containers, VMs or VPNs — not "your network".
 var skipIfacePrefixes = []string{"docker", "br-", "veth", "virbr", "vmnet", "vboxnet", "podman", "cni", "flannel", "lxc", "lxd", "tun", "tap", "wg", "tailscale", "zt", "utun"}
 
-func scanSubnets() ([]*net.IPNet, error) {
-	if v := strings.TrimSpace(os.Getenv("SCAN_SUBNETS")); v != "" {
-		var out []*net.IPNet
-		for _, c := range strings.Split(v, ",") {
-			_, n, err := net.ParseCIDR(strings.TrimSpace(c))
-			if err != nil {
-				return nil, fmt.Errorf("SCAN_SUBNETS: %q isn't a CIDR like 192.168.1.0/24", c)
-			}
-			ones, _ := n.Mask.Size()
-			if n.IP.To4() == nil || !n.IP.IsPrivate() || ones < 22 {
-				return nil, fmt.Errorf("SCAN_SUBNETS: %s must be a private IPv4 network, /22 or smaller", n)
-			}
+const maxScanNetworks = 4
+
+// parseScanNetworks checks a comma-separated list of networks: private IPv4,
+// /22 or smaller, at most maxScanNetworks. A bare address means its /24.
+func parseScanNetworks(v string) ([]*net.IPNet, error) {
+	var out []*net.IPNet
+	seen := map[string]bool{}
+	for _, c := range strings.Split(v, ",") {
+		c = strings.TrimSpace(c)
+		if c == "" {
+			continue
+		}
+		if !strings.Contains(c, "/") && net.ParseIP(c) != nil {
+			c += "/24"
+		}
+		_, n, err := net.ParseCIDR(c)
+		if err != nil {
+			return nil, fmt.Errorf("%q isn't a network like 192.168.1.0/24", c)
+		}
+		ones, _ := n.Mask.Size()
+		if n.IP.To4() == nil || !n.IP.IsPrivate() || ones < 22 {
+			return nil, fmt.Errorf("%s must be a private IPv4 network, /22 or smaller", n)
+		}
+		if !seen[n.String()] {
+			seen[n.String()] = true
 			out = append(out, n)
 		}
-		return out, nil
+	}
+	if len(out) > maxScanNetworks {
+		return nil, fmt.Errorf("at most %d networks", maxScanNetworks)
+	}
+	return out, nil
+}
+
+// scanNetworksSetting: the networks to scan, from SCAN_SUBNETS or else the
+// owner's saved setting, and whether SCAN_SUBNETS set them.
+func scanNetworksSetting(db *sql.DB) (string, bool) {
+	if v := strings.TrimSpace(os.Getenv("SCAN_SUBNETS")); v != "" {
+		return v, true
+	}
+	var v string
+	if db != nil {
+		db.QueryRow(`SELECT value FROM settings WHERE key='scan_networks'`).Scan(&v)
+	}
+	return strings.TrimSpace(v), false
+}
+
+func scanSubnets(db *sql.DB) ([]*net.IPNet, error) {
+	if v, fromEnv := scanNetworksSetting(db); v != "" {
+		out, err := parseScanNetworks(v)
+		if err != nil && fromEnv {
+			err = fmt.Errorf("SCAN_SUBNETS: %v", err)
+		}
+		if err == nil && len(out) == 0 {
+			err = fmt.Errorf("no network to scan")
+		}
+		return out, err
 	}
 	if inDocker() {
-		return nil, fmt.Errorf("inside Docker the app can't see your network. Set SCAN_SUBNETS (e.g. 192.168.1.0/24), or add servers by address")
+		return nil, fmt.Errorf("inside Docker the app can't see your network. Set the networks to scan under Sources, or add servers by address")
 	}
 	ifaces, err := net.Interfaces()
 	if err != nil {
@@ -153,7 +198,7 @@ func hostsIn(n *net.IPNet) []net.IP {
 
 func runScan(ctx context.Context, db *sql.DB) (scanResult, error) {
 	started := time.Now()
-	subnets, err := scanSubnets()
+	subnets, err := scanSubnets(db)
 	if err != nil {
 		return scanResult{}, err
 	}
@@ -301,6 +346,69 @@ func mergeSameMachine(hits []scanHit) []scanHit {
 		out = append(out, h)
 	}
 	return out
+}
+
+// scanInfo tells the Sources panel what the scan will cover. ready is false
+// inside Docker with no networks set: the page then offers to set them
+// instead of a scan button that can only fail. suggest is a guess at the
+// owner's own network, from the address their request came from.
+func scanInfo(db *sql.DB, r *http.Request) map[string]any {
+	v, fromEnv := scanNetworksSetting(db)
+	info := map[string]any{"networks": v, "from_env": fromEnv, "docker": inDocker(), "ready": v != "" || !inDocker(), "max": maxScanNetworks}
+	if ip := net.ParseIP(clientAddr(r)).To4(); ip != nil && ip.IsPrivate() && !ownNetwork(ip) {
+		info["suggest"] = (&net.IPNet{IP: ip.Mask(net.CIDRMask(24, 32)), Mask: net.CIDRMask(24, 32)}).String()
+	}
+	return info
+}
+
+// ownNetwork: ip is on one of this machine's (or container's) own networks,
+// such as Docker's bridge, so it says nothing about the owner's LAN.
+func ownNetwork(ip net.IP) bool {
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+// handleScanNetworks: PUT {"networks": "192.168.1.0/24"} saves the networks
+// to scan; empty clears them. Refused while SCAN_SUBNETS is set, and by
+// SOURCES_LOCKED and SCAN=off like the scan itself. Every change is audited.
+func handleScanNetworks(db *sql.DB, w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Networks string `json:"networks"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "bad request"})
+		return
+	}
+	before, fromEnv := scanNetworksSetting(db)
+	if fromEnv {
+		writeJSON(w, 409, map[string]string{"error": "SCAN_SUBNETS sets the networks on this computer"})
+		return
+	}
+	nets, err := parseScanNetworks(in.Networks)
+	if err != nil {
+		writeJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+	var parts []string
+	for _, n := range nets {
+		parts = append(parts, n.String())
+	}
+	v := strings.Join(parts, ", ")
+	if v == "" {
+		db.Exec(`DELETE FROM settings WHERE key='scan_networks'`)
+	} else if _, err := db.Exec(`INSERT INTO settings (key, value) VALUES ('scan_networks', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, v); err != nil {
+		writeJSON(w, 500, map[string]string{"error": "couldn't save"})
+		return
+	}
+	if v != before {
+		audit(r, "scan-networks-changed", map[string]any{"networks": v, "before": before})
+	}
+	writeJSON(w, 200, scanInfo(db, r))
 }
 
 func handleScan(db *sql.DB, w http.ResponseWriter, r *http.Request) {

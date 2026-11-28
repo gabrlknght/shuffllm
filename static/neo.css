@@ -136,3 +136,12 @@
 @media (prefers-reduced-motion: reduce) {
   .card-inner.neo-static .card-art { animation: none; }
 }
+
+/* No backdrop blur here: with rain and code rain moving behind them, blurred
+   panels, card buttons and the dialog backdrop were redrawn on every frame,
+   which is heavy in Firefox-based browsers in particular. A more solid
+   backing keeps the same look. */
+:root[data-theme="neo"] .panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 14, 26, 0.9); }
+:root[data-theme="neo"] .card-edit, :root[data-theme="neo"] .card-del { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-theme="neo"] .modal-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-theme="neo"] #bgCards { display: none; } /* the skyline covers it: don't draw it at all */

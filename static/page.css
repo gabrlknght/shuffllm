@@ -1,14 +1,25 @@
 /* Shared styles for the text pages (About, Privacy & terms). */
 :root {
   --bg: #10141b; --surface: #161c25; --border: #2b3442;
-  --text: #e6ebf2; --text-dim: #8a96a8; --accent: #5b9cff;
+  --text: #e6ebf2; --text-dim: #8a96a8; --accent: #5b9cff; --accent-glow: rgba(91, 156, 255, 0.28);
+  --green: #34d399; --red: #f87171; --r-sm: 4px; --r-lg: 8px;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
   --bg: #eef1f5; --surface: #ffffff; --border: #d6dce4;
-  --text: #18202b; --text-dim: #5b6678; --accent: #1f6fe0;
+  --text: #18202b; --text-dim: #5b6678; --accent: #1f6fe0; --accent-glow: rgba(31, 111, 224, 0.2);
+  --green: #0a7f56; --red: #c53030;
   color-scheme: light;
 }
+/* Neo Skyline: the app's neon night theme, without the moving parts */
+:root[data-theme="neo"] {
+  --bg: #0a0d16; --surface: #121827; --border: #26304a;
+  --text: #e8eef8; --text-dim: #8d99ae; --accent: #3fe0ff; --accent-glow: rgba(63, 224, 255, 0.25);
+  --green: #34d399; --red: #ff5c8a;
+  color-scheme: dark;
+}
+:root[data-theme="neo"] body { background: radial-gradient(1100px 420px at 85% -10%, rgba(255, 79, 154, 0.10), transparent 70%), radial-gradient(900px 400px at 10% 110%, rgba(63, 224, 255, 0.08), transparent 70%), var(--bg); background-attachment: fixed; }
+:root[data-theme="neo"] .top img { content: url(logo-neo.svg); }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.65 'Inter', system-ui, sans-serif; }
 main { max-width: 68ch; margin: 0 auto; padding: 32px 20px 48px; }
@@ -25,6 +36,12 @@ li { margin: 4px 0; }
 code { font-size: 0.85em; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0.05em 0.35em; }
 .summary { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 18px; margin: 24px 0; }
 .summary p { margin: 0; }
+/* "telemetry | none", drawn here because the app loads nothing from outside (the README uses shields.io) */
+.badge { display: flex; width: fit-content; margin: 0 0 10px; border-radius: var(--r-sm); overflow: hidden; font: 600 0.78rem/1 'Inter', system-ui, sans-serif; text-decoration: none; }
+.badge span { padding: 5px 8px; color: var(--bg); }
+.badge-k { background: var(--text-dim); }
+.badge-v { background: var(--green); }
+.badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -37,3 +54,52 @@ body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'Hiragino San
 .credits li { margin: 6px 0; font-size: 0.92rem; }
 .credit-use { display: inline-block; min-width: 6.5em; font-weight: 600; color: var(--text-dim); }
 .credits-thanks { font-size: 0.92rem; }
+
+/* About: a wider page. Text keeps its reading width; pictures and the map use the room. */
+main.about { max-width: 920px; }
+.about p, .about ul { max-width: 68ch; }
+.about-head { margin-bottom: 26px; }
+.about-head h1 { margin-bottom: 14px; }
+blockquote.say { margin: 0 0 18px; padding: 14px 20px; border-left: 3px solid var(--accent); border-radius: 0 var(--r-lg) var(--r-lg) 0; background: var(--surface); }
+blockquote.say p { margin: 0; font: 600 1.12rem/1.5 'Saira', 'Inter', sans-serif; font-style: italic; color: var(--text); }
+.about-map { margin: 0 0 8px; padding: 16px 16px 12px; border: 1px solid var(--border); border-radius: var(--r-lg); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.help-map-t { font: 700 0.8rem 'Orbitron', monospace; color: var(--text-dim); margin: 0 0 12px; }
+a.help-node { text-decoration: none; }
+
+.step { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 6px 28px; padding: 30px 0 8px; border-top: 1px solid var(--border); scroll-margin-top: 16px; }
+.about-map + .step { border-top: 0; }
+.step-rail { align-self: start; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 4px; }
+.step-num { font: 800 2.4rem/1 'Orbitron', monospace; color: var(--accent); }
+.step-rail h2 { margin: 0; font: 700 1rem/1.3 'Orbitron', monospace; }
+.step-body > p:first-child { margin-top: 0; }
+.shot { margin: 14px 0 18px; }
+.shot img { display: block; max-width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); }
+.shot-sm img { max-width: min(100%, 400px); }
+.shot-pair { display: grid; grid-template-columns: 0.75fr 1fr; gap: 14px; align-items: start; }
+.shot-pair .shot { margin: 6px 0 0; }
+
+.more { padding-top: 6px; }
+.more h2, .story h2 { font: 700 1.05rem/1.3 'Orbitron', monospace; margin: 36px 0 8px; }
+.story { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--border); }
+.credits-box { margin-top: 40px; padding: 6px 22px 14px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+.credits-box h2 { font: 700 1rem 'Orbitron', monospace; margin: 18px 0 4px; }
+.credits-box h3 { font-size: 0.95rem; font-weight: 600; margin: 18px 0 4px; }
+.credits-box p, .credits-box li { font-size: 0.92rem; }
+.more-link { margin-top: 26px; color: var(--text-dim); font-size: 0.95rem; }
+
+@media (max-width: 720px) {
+  .step { grid-template-columns: 1fr; padding-top: 24px; }
+  .step-rail { position: static; flex-direction: row; align-items: baseline; gap: 12px; }
+  .step-num { font-size: 1.8rem; }
+  .shot-pair { grid-template-columns: 1fr; }
+}
+
+/* Privacy & terms: grouped parts, each in its own box */
+.in-short { margin: 0 0 26px; padding: 14px 20px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-lg); background: var(--surface); }
+.in-short h2 { margin: 0 0 6px; font: 700 0.95rem 'Orbitron', monospace; }
+.in-short ul { margin: 0; }
+.part { margin: 34px 0 0; }
+.part > h2 { font: 700 1.1rem/1.3 'Orbitron', monospace; margin: 0 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.part h3 { font-size: 1rem; font-weight: 600; margin: 20px 0 6px; }
+.part p, .part li { font-size: 0.97rem; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 0.92rem; }

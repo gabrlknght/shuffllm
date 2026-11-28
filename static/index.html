@@ -611,6 +611,15 @@ body {
 .src-scan { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .src-scan-note { font-size: 0.78rem; color: var(--text-dim); flex: 1; min-width: 200px; line-height: 1.4; }
 #scanResults { margin-top: 0.6rem; }
+/* In Docker: the networks to scan, set here when SCAN_SUBNETS isn't */
+.scan-setup > .src-scan-note { margin: 0 0 0.55rem; }
+.scan-setup #scanNetsHint { margin: 0.45rem 0 0; }
+.scan-setup .src-scan { flex-wrap: wrap; }
+.scan-setup .src-scan input { flex: 1 1 14rem; width: auto; min-width: 0; }
+.scan-setup .src-result { margin-top: 0.35rem; }
+.scan-nets { font-size: 0.78rem; color: var(--text-dim); margin: 0.45rem 0 0; }
+.scan-nets code { font-size: 0.95em; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .src-row.scan { grid-template-columns: 1fr auto; }
 .src-builtin { margin-top: 1.25rem; font-size: 0.8rem; color: var(--text-dim); }
 .src-builtin summary { cursor: pointer; }
@@ -632,7 +641,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 1px;
 }
-.form-group input, .form-group textarea, .form-group select {
+.form-group input, .form-group textarea, .form-group select, .scan-setup input {
   width: 100%;
   padding: 0.6rem 0.8rem;
   border-radius: var(--r-sm);
@@ -643,7 +652,7 @@ body {
   font-size: 0.9rem;
 }
 .form-group textarea { resize: vertical; min-height: 80px; }
-.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus, .scan-setup input:focus {
   outline: none;
   border-color: var(--accent);
 }
@@ -1272,7 +1281,9 @@ kbd.search-key {
 .server-badge:hover, .server-badge[aria-expanded="true"] { background: rgba(52,211,153,0.2); border-color: var(--on); }
 :root[data-theme="light"] .server-badge { --on: #047857; border-color: rgba(4,120,87,0.4); background: rgba(16,185,129,0.1); }
 .server-dot { position: relative; width: 8px; height: 8px; flex: none; border-radius: 50%; background: #34d399; }
-.server-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #34d399; animation: serverPulse 2.4s ease-out infinite; }
+/* three pulses when it appears, then a steady dot: a pulse that never stops made the
+   blurred toolbar behind it redraw on every frame (~35% of a CPU core while idle) */
+.server-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #34d399; opacity: 0; animation: serverPulse 2.4s ease-out 3; }
 @keyframes serverPulse { from { transform: scale(1); opacity: 0.65; } to { transform: scale(2.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .server-dot::after { animation: none; } }
 /* Shrunk to a dot (the viewer's choice, kept in this browser) */
@@ -1646,6 +1657,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 <!-- after the main styles, so the share dialog's rules win over .modal and .seg -->
 <link rel="stylesheet" href="share.css">
 <link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="flow.css">
 </head>
 <body>
 <!-- Capability icons, drawn once and reused on every card -->
@@ -2063,19 +2075,40 @@ html, body { overflow-x: hidden; overflow-x: clip; }
     <p class="src-intro" data-i18n-html="help.intro">Everything ShuffLLM does, in one place. Press <kbd>?</kbd> any time to open or close it.</p>
     <p class="help-tour"><button type="button" class="btn primary" onclick="closeHelp(); startTour()"><span aria-hidden="true">▶</span> <span data-i18n="help.tour">Take the quick tour</span></button></p>
     <div class="help-body">
-      <section class="help-sec"><h3 data-i18n="help.flowT">The flow</h3><div data-i18n-html="help.flow">Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.reviewT">Reviewing</h3><div data-i18n-html="help.review"><strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or New, and search names, quants, notes and capabilities.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.cardsT">Cards</h3><div data-i18n-html="help.cards">Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.statsT">Stats and battle records</h3><div data-i18n-html="help.stats"><strong>📊 Stats</strong> shows your deck by maker, what you added, kept and dropped each week, the cards you changed your mind on most, and recent activity. Each card keeps a <strong>battle record</strong> on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count. On the back you can also set the card's maker, if its name didn't give it away, and choose its art: the maker's logo or the emoji.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.importT">Importing</h3><div data-i18n-html="help.import">Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. If it finds models whose cards you deleted, it asks whether to add them back (choose Not now and it won't ask again; Shift+click Import brings them all back). When the app opens it also checks for cards whose model is gone, after a cleanup say, and offers to remove them, with the ones you dropped ticked. A server that's off never counts as gone. Under Sources you can add servers on other machines or scan your network for them.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.instrT">Cleanup instructions</h3><div data-i18n-html="help.instr">After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.shareT">Sharing</h3><div data-i18n-html="help.share">⤴ Share makes an image of your Ranks, a deck you pick or one card, sized for a phone, a square post or a desktop, in dark or light. Save it, copy it, or post it to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn: the image is copied first, ready to paste. The same list comes as text or Markdown. Branding can be large, small or off, and notes stay out unless you tick them.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.displayT">Look and sound</h3><div data-i18n-html="help.display">In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider at the end of the toolbar sets the card size.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.networkT">Your network</h3><div data-i18n-html="help.network">Run <code>shuffllm --install-service</code> to keep it running in the background and open it from your phone or laptop, or <code>--serve</code> to run it in a terminal. Other devices sign in once with the access key, which the tour shows on the machine running the app. Docker works too. See <em>Run it on your network</em> in the README.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.keysT">Keyboard</h3><div data-i18n-html="help.keys"><table class="help-keys"><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Deck: drop / keep. Flow: previous / next</td></tr><tr><td><kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Flow: first, last, back 5, forward 5</td></tr><tr><td><kbd>Enter</kbd></td><td>Open the focused card</td></tr><tr><td><kbd>R</kbd></td><td>Deck: a random card</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr><tr><td><kbd>/</kbd></td><td>Search</td></tr><tr><td><kbd>?</kbd></td><td>Open or close Help</td></tr><tr><td><kbd>Esc</kbd></td><td>Close or clear</td></tr></table></div></section>
-      <section class="help-sec"><h3 data-i18n="help.troubleT">If something's off</h3><div data-i18n-html="help.trouble"><strong>No models after Import?</strong> Start Ollama or LM Studio, or set <code>MODEL_DIRS</code> to your <code>.gguf</code> folders. <strong>It opened in a browser tab?</strong> Your default browser can't make an app window and no other one was found. The README lists the browsers that can. <strong>Another device can't connect?</strong> The app has to run with <code>--serve</code> or as a service, and your firewall has to allow the port. <strong>Copy image doesn't work?</strong> Browsers allow it only over HTTPS or on this machine, so save the image instead.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.privacyT">Your data</h3><div data-i18n-html="help.privacy">Your deck is one file on this computer. There are no accounts, tracking or analytics. <a href="privacy.html">Privacy &amp; terms</a> lists what's read, stored and never sent. <a href="about.html">About</a> covers why the app exists, and its credits.</div></section>
-      <section class="help-sec"><h3 data-i18n="help.warrantyT">No warranty</h3><div data-i18n-html="help.warranty">ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</div></section>
+      <figure class="help-map" aria-labelledby="helpMapT">
+        <h3 id="helpMapT" class="help-map-t" data-i18n="help.mapT">How it works</h3>
+        <ol class="help-flow"><li><button type="button" class="help-node" data-go="helpS1"><span class="hn-rank" aria-hidden="true">1</span><span class="hn-ico" aria-hidden="true">⟳</span><b data-i18n="help.s1">Bring them in</b><small data-i18n="help.s1d">Import finds the models on your machines</small><span class="hn-rank hn-rank-b" aria-hidden="true">1</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS2"><span class="hn-rank" aria-hidden="true">2</span><span class="hn-ico" aria-hidden="true"><span class="ok">✓</span><span class="no">✕</span></span><b data-i18n="help.s2">Judge them</b><small data-i18n="help.s2d">Keep or drop each one as you use it</small><span class="hn-rank hn-rank-b" aria-hidden="true">2</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS3"><span class="hn-rank" aria-hidden="true">3</span><span class="hn-ico" aria-hidden="true">📊</span><b data-i18n="help.s3">Look back</b><small data-i18n="help.s3d">Stats, Trends and Ranks</small><span class="hn-rank hn-rank-b" aria-hidden="true">3</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS4"><span class="hn-rank" aria-hidden="true">4</span><span class="hn-ico" aria-hidden="true">✦</span><b data-i18n="help.s4">Clean up</b><small data-i18n="help.s4d">Your AI assistant removes what you dropped</small><span class="hn-rank hn-rank-b" aria-hidden="true">4</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS5"><span class="hn-rank" aria-hidden="true">5</span><span class="hn-ico" aria-hidden="true">⤴</span><b data-i18n="help.s5">Show off</b><small data-i18n="help.s5d">Share images and Home Assistant</small><span class="hn-rank hn-rank-b" aria-hidden="true">5</span></button></li></ol>
+        <div class="help-loop" aria-hidden="true"><svg class="help-loop-line" viewBox="0 0 100 22" preserveAspectRatio="none" focusable="false"><path d="M90 0v14q0 6-6 6H16q-6 0-6-6V3" vector-effect="non-scaling-stroke"/></svg><svg class="help-loop-head" viewBox="0 0 12 10" focusable="false"><path d="M1 9l5-7 5 7"/></svg><span data-i18n="help.loop">New models come out: import and deal again</span></div>
+        <figcaption class="help-map-cap" data-i18n-html="help.flow">Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.</figcaption>
+      </figure>
+      <section class="help-stage" id="helpS1" aria-labelledby="helpS1T">
+        <div class="help-rail"><span class="hs-num" aria-hidden="true">1</span><h3 id="helpS1T" data-i18n="help.s1">Bring them in</h3></div>
+        <div class="help-stage-body"><div class="help-sec"><h4 data-i18n="help.importT">Importing</h4><div data-i18n-html="help.import">Import reads llama.cpp's <code>models.ini</code>, <code>.gguf</code> files in the usual folders, Ollama and LM Studio if they're running, and your saved servers. It never changes or uploads model files. If it finds models whose cards you deleted, it asks whether to add them back (choose Not now and it won't ask again; Shift+click Import brings them all back). When the app opens it also checks for cards whose model is gone, after a cleanup say, and offers to remove them, with the ones you dropped ticked. A server that's off never counts as gone. Under Sources you can add servers on other machines or scan your network for them.</div></div></div>
+      </section>
+      <section class="help-stage" id="helpS2" aria-labelledby="helpS2T">
+        <div class="help-rail"><span class="hs-num" aria-hidden="true">2</span><h3 id="helpS2T" data-i18n="help.s2">Judge them</h3></div>
+        <div class="help-stage-body"><div class="help-sec"><h4 data-i18n="help.reviewT">Reviewing</h4><div data-i18n-html="help.review"><strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or New, and search names, quants, notes and capabilities.</div></div><div class="help-sec"><h4 data-i18n="help.cardsT">Cards</h4><div data-i18n-html="help.cards">Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.</div></div></div>
+      </section>
+      <section class="help-stage" id="helpS3" aria-labelledby="helpS3T">
+        <div class="help-rail"><span class="hs-num" aria-hidden="true">3</span><h3 id="helpS3T" data-i18n="help.s3">Look back</h3></div>
+        <div class="help-stage-body"><div class="help-sec"><h4 data-i18n="help.statsT">Stats and battle records</h4><div data-i18n-html="help.stats"><strong>📊 Stats</strong> shows your deck by maker, what you added, kept and dropped each week, the cards you changed your mind on most, and recent activity. Each card keeps a <strong>battle record</strong> on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count. On the back you can also set the card's maker, if its name didn't give it away, and choose its art: the maker's logo or the emoji.</div></div><div class="help-sec"><h4 data-i18n="help.trendsT">Trends</h4><div data-i18n-html="help.trends"><strong>📈 Trends</strong> sums up the last 30 days in a few plain sentences: whether your #1 held, what rose and fell, and why. It's worked out from your own keeps, drops and ratings, with no AI involved.</div></div></div>
+      </section>
+      <section class="help-stage" id="helpS4" aria-labelledby="helpS4T">
+        <div class="help-rail"><span class="hs-num" aria-hidden="true">4</span><h3 id="helpS4T" data-i18n="help.s4">Clean up</h3></div>
+        <div class="help-stage-body"><div class="help-sec"><h4 data-i18n="help.instrT">Cleanup instructions</h4><div data-i18n-html="help.instr">After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown.</div></div></div>
+      </section>
+      <section class="help-stage" id="helpS5" aria-labelledby="helpS5T">
+        <div class="help-rail"><span class="hs-num" aria-hidden="true">5</span><h3 id="helpS5T" data-i18n="help.s5">Show off</h3></div>
+        <div class="help-stage-body"><div class="help-sec"><h4 data-i18n="help.shareT">Sharing</h4><div data-i18n-html="help.share">⤴ Share makes an image of your Ranks, a deck you pick or one card, sized for a phone, a square post or a desktop, in dark or light. Save it, copy it, or post it to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn: the image is copied first, ready to paste. The same list comes as text or Markdown. Branding can be large, small or off, and notes stay out unless you tick them.</div></div><div class="help-sec"><h4 data-i18n="help.haT">Home Assistant</h4><div data-i18n-html="help.ha">In ⤴ Share, <strong>🏠 Home Assistant</strong> has the steps, a read-only token and the card's YAML for the ShuffLLM integration, which puts your Ranks, Stats and Trends on a dashboard card.</div></div></div>
+      </section>
+      <section class="help-more" aria-labelledby="helpMoreT">
+        <h3 id="helpMoreT" data-i18n="help.moreT">Good to know</h3>
+        <div class="help-ref"><div class="help-sec"><h4 data-i18n="help.keysT">Keyboard</h4><div data-i18n-html="help.keys"><table class="help-keys"><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Deck: drop / keep. Flow: previous / next</td></tr><tr><td><kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Flow: first, last, back 5, forward 5</td></tr><tr><td><kbd>Enter</kbd></td><td>Open the focused card</td></tr><tr><td><kbd>R</kbd></td><td>Deck: a random card</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr><tr><td><kbd>/</kbd></td><td>Search</td></tr><tr><td><kbd>?</kbd></td><td>Open or close Help</td></tr><tr><td><kbd>Esc</kbd></td><td>Close or clear</td></tr></table></div></div><div class="help-sec"><h4 data-i18n="help.displayT">Look and sound</h4><div data-i18n-html="help.display">In the header, the dial sets how strongly the background card grid shows, the sun or moon switches the theme, the speaker mutes the sounds and 🌐 changes the language. The slider at the end of the toolbar sets the card size.</div></div><div class="help-sec"><h4 data-i18n="help.networkT">Your network</h4><div data-i18n-html="help.network">Run <code>shuffllm --install-service</code> to keep it running in the background and open it from your phone or laptop, or <code>--serve</code> to run it in a terminal. Other devices sign in once with the access key, which the tour shows on the machine running the app. Docker works too. See <em>Run it on your network</em> in the README.</div></div></div>
+      </section>
+      <section class="help-more help-fine" aria-labelledby="helpFineT">
+        <h3 id="helpFineT" data-i18n="help.fineT">Troubleshooting and disclaimers</h3>
+        <div class="help-ref"><div class="help-sec"><h4 data-i18n="help.troubleT">If something's off</h4><div data-i18n-html="help.trouble"><details class="help-qa"><summary>No models after Import?</summary><p>Start Ollama or LM Studio, or set <code>MODEL_DIRS</code> to your <code>.gguf</code> folders.</p></details><details class="help-qa"><summary>It opened in a browser tab?</summary><p>Your default browser can't make an app window and no other one was found. The README lists the browsers that can.</p></details><details class="help-qa"><summary>Another device can't connect?</summary><p>The app has to run with <code>--serve</code> or as a service, and your firewall has to allow the port.</p></details><details class="help-qa"><summary>Copy image doesn't work?</summary><p>Browsers allow it only over HTTPS or on this machine, so save the image instead.</p></details></div></div><div class="help-sec"><h4 data-i18n="help.privacyT">Your data</h4><div data-i18n-html="help.privacy">Your deck is one file on this computer. There are no accounts, tracking or analytics. <a href="privacy.html">Privacy &amp; terms</a> lists what's read, stored and never sent. <a href="about.html">About</a> covers why the app exists, and its credits.</div></div><div class="help-sec"><h4 data-i18n="help.warrantyT">No warranty</h4><div data-i18n-html="help.warranty">ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms.</div></div></div>
+      </section>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="closeHelp()" data-i18n="common.done">Done</button>
@@ -2122,9 +2155,22 @@ html, body { overflow-x: hidden; overflow-x: clip; }
     <p class="src-locked-note scan" data-i18n="scan.off">Network scan is turned off on this computer (SCAN=off). You can still add a server by its address.</p>
     <div id="srcFindSec">
     <div class="src-section-title" data-i18n="src.find">Find servers on your network</div>
+    <form id="scanSetup" class="scan-setup" onsubmit="return saveScanNetworks(event)" hidden>
+      <p class="src-scan-note" data-i18n="scan.setup">ShuffLLM runs in Docker here, so it can't see your network on its own. Enter the network to scan.</p>
+      <div class="src-scan">
+        <input id="scanNetsIn" required placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" aria-label="Network to scan" data-i18n-attr="aria-label:scan.netsLabel" aria-describedby="scanNetsHint">
+        <button type="submit" class="btn primary" data-i18n="scan.saveScan">📡 Save and scan</button>
+        <button type="button" class="btn" id="scanSetupCancel" onclick="showScanSetup(false)" data-i18n="scan.cancel" hidden>Cancel</button>
+      </div>
+      <p class="src-scan-note" id="scanNetsHint" data-i18n="scan.netsHint">A private network, /22 or smaller, like 192.168.1.0/24. Up to 4, separated by commas.</p>
+      <div class="src-result" id="scanSetupMsg" role="status"></div>
+    </form>
+    <div id="scanRun">
     <div class="src-scan">
       <button type="button" class="btn" id="scanBtn" onclick="scanNetwork()" data-i18n="scan.button">📡 Scan my network</button>
       <span class="src-scan-note" id="scanNote" data-i18n="scan.note">Checks your local network's usual ports for Ollama, LM Studio, llama.cpp and similar servers. Takes a few seconds.</span>
+    </div>
+    <p class="scan-nets" id="scanNetsLine" hidden></p>
     </div>
     <div id="scanResults" class="src-list"></div>
     </div>
@@ -3800,6 +3846,8 @@ async function loadSourcesPanel() {
   const data = await res.json().catch(() => ({}));
   savedSources = data.saved || [];
   renderSourceList();
+  scanCfg = data.scan || { ready: true };
+  renderScanSetup();
   document.getElementById('srcBuiltin').innerHTML = (data.builtin || [])
     .map(b => `<li>${esc(b.label)}: <code>${esc(b.detail)}</code></li>`).join('') || '<li>None</li>';
 }
@@ -3944,6 +3992,53 @@ async function saveSourceForm(e) {
 
 // ── Network scan ──
 let scanHits = [];
+// What the scan covers (from /api/sources). Inside Docker with no networks
+// set, the scan can't see the network, so the panel asks for one instead of
+// showing a button that can only fail. SCAN_SUBNETS, when set, can't be changed here.
+let scanCfg = { ready: true };
+
+function renderScanSetup() {
+  const c = scanCfg, line = document.getElementById('scanNetsLine');
+  showScanSetup(!c.ready);
+  line.hidden = !c.networks;
+  if (!c.networks) return;
+  const nets = `<code>${esc(c.networks)}</code>`;
+  line.innerHTML = c.from_env ? t('scan.netsEnv', { nets })
+    : `${t('scan.nets', { nets })} <button type="button" class="linkish" onclick="showScanSetup(true)">${esc(t('scan.change'))}</button>`;
+}
+
+// open: show the networks form in place of the scan button
+function showScanSetup(open) {
+  const c = scanCfg, form = document.getElementById('scanSetup');
+  form.hidden = !open;
+  document.getElementById('scanRun').hidden = open;
+  document.getElementById('scanSetupCancel').hidden = !c.ready;
+  document.getElementById('scanSetupMsg').textContent = '';
+  if (!open) return;
+  const inp = document.getElementById('scanNetsIn');
+  inp.value = c.networks || c.suggest || guessNetwork();
+  if (c.ready) inp.focus();
+}
+
+// The page's own address, when it's a private IPv4 one, is on the owner's network.
+function guessNetwork() {
+  const m = location.hostname.match(/^(\d+)\.(\d+)\.(\d+)\.\d+$/);
+  if (!m) return '';
+  const [a, b] = [+m[1], +m[2]];
+  const priv = a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  return priv ? `${m[1]}.${m[2]}.${m[3]}.0/24` : '';
+}
+
+async function saveScanNetworks(e) {
+  e.preventDefault();
+  const msg = document.getElementById('scanSetupMsg');
+  const r = await postJSON(`${API}/sources/scan/networks`, { networks: document.getElementById('scanNetsIn').value }, 'PUT');
+  if (r.error) { msg.innerHTML = `<span class="bad">✗ ${esc(r.error)}</span>`; return false; }
+  scanCfg = r;
+  renderScanSetup();
+  if (r.ready) scanNetwork();
+  return false;
+}
 
 async function scanNetwork() {
   const btn = document.getElementById('scanBtn');
@@ -4261,6 +4356,13 @@ document.getElementById('modal').addEventListener('click', e => {
 
 // ── Help ──
 function openHelp() { document.getElementById('helpModal').classList.add('open'); }
+// Help's map: each step jumps to its part of the dialog
+document.querySelectorAll('#helpModal .help-node').forEach(b => b.addEventListener('click', () => {
+  const sec = document.getElementById(b.dataset.go);
+  if (!sec) return;
+  sec.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash');
+}));
 function closeHelp() { document.getElementById('helpModal').classList.remove('open'); }
 function toggleHelp() { document.getElementById('helpModal').classList.contains('open') ? closeHelp() : openHelp(); }
 document.getElementById('helpModal').addEventListener('click', e => { if (e.target.id === 'helpModal') closeHelp(); });

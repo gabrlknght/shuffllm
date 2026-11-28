@@ -60,7 +60,7 @@ func TestViewOnlyKey(t *testing.T) {
 	}
 	for _, c := range []struct{ method, path string }{
 		{"PUT", "/api/models/1"}, {"POST", "/api/models"}, {"DELETE", "/api/models/1"},
-		{"GET", "/api/sources"}, {"POST", "/api/sources/scan"}, {"GET", "/api/network"}, {"GET", "/api/integration"}, {"POST", "/api/seed"},
+		{"GET", "/api/sources"}, {"POST", "/api/sources/scan"}, {"PUT", "/api/sources/scan/networks"}, {"GET", "/api/network"}, {"GET", "/api/integration"}, {"POST", "/api/seed"},
 	} {
 		if w := do(c.method, c.path, cookie, map[string]any{"rating": 1}); w.Code != http.StatusForbidden {
 			t.Errorf("viewer %s %s: %d, want 403", c.method, c.path, w.Code)

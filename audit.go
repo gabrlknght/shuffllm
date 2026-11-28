@@ -2,9 +2,9 @@ package main
 
 // Audit log: <data dir>/audit.log, one JSON object per line, owner-only.
 // It records what matters for the network and for cleanup: sign-ins (and
-// failed ones), network scans, saved servers added, changed or removed,
-// the Home Assistant token made or revoked, and cleanup instructions copied
-// or downloaded (for which computer, how many models). Never keys, tokens or
+// failed ones), network scans and changes to the networks to scan, saved
+// servers added, changed or removed, the Home Assistant token made or
+// revoked, and cleanup instructions copied or downloaded (for which computer, how many models). Never keys, tokens or
 // the prompt's text. At 1 MB it moves to audit.log.1, replacing the older one.
 
 import (

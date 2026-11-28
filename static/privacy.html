@@ -12,7 +12,7 @@
   (function () {
     var t = null;
     try { t = localStorage.getItem('theme'); } catch (e) {}
-    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    if (t !== 'light' && t !== 'dark' && t !== 'neo') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
   })();
 </script>
@@ -31,57 +31,100 @@
 
   <p class="lang-note" data-i18n="privacy.note"></p>
   <h1>Privacy &amp; terms</h1>
-  <p class="effective">Effective November 21, 2026</p>
+  <p class="effective">Effective November 28, 2026</p>
 
-  <p class="lede">What ShuffLLM stores, what it reads, and what stays on your computer. See <a href="about.html">About</a> for what the app is.</p>
+  <div class="in-short">
+    <h2>In short</h2>
+    <ul>
+      <li>Your deck stays on your computer, in one folder you can delete.</li>
+      <li>No accounts, no tracking, no analytics, and no requests of its own to the internet.</li>
+      <li>It talks only to the model servers you add or scan for, on your own network.</li>
+      <li>It's free software with no warranty. Read each cleanup step before it runs.</li>
+    </ul>
+  </div>
 
-  <h2>What it stores</h2>
-  <ul>
-    <li>Your deck: model names, notes, ratings, kept or dropped status, and where each model came from.</li>
-    <li>Servers you add under Sources, with any API keys you enter.</li>
-    <li>Imported cards you deleted, so Import doesn't bring them back.</li>
-    <li>Each card's history, for its battle record and Stats: when it was added, kept, dropped, re-rated or deleted. Entries for deleted cards keep the card's name.</li>
+  <ul class="toc" aria-label="On this page">
+    <li><a href="#data">Your data</a></li>
+    <li><a href="#connects">What it connects to</a></li>
+    <li><a href="#reach">Who can reach it</a></li>
+    <li><a href="#runs">How it runs</a></li>
+    <li><a href="#terms">Terms of use</a></li>
+    <li><a href="#license">License</a></li>
   </ul>
-  <p>It all lives in one SQLite file in <code>~/.local/share/shuffllm/</code> on Linux, <code>~/Library/Application Support/shuffllm/</code> on macOS, <code>%AppData%\shuffllm\</code> on Windows, or the <code>/data</code> volume in Docker. Your browser keeps your display settings, such as theme, language and card size, the emoji you used recently, the coding tools you ticked in ✦ Instructions, and your ⤴ Share settings. When the app opens in its own window, that window's browser profile is kept in a <code>window-&lt;browser&gt;</code> folder beside your deck. Snap and Flatpak browsers keep it as <code>shuffllm-window</code> in their own folder. It holds only these display settings, and its background services, telemetry and first-run pages are turned off. On Linux, the app also adds its icon and a hidden launcher entry (two for a Flatpak browser) under <code>~/.local/share</code>, so the window shows the ShuffLLM icon. <code>--uninstall</code> removes them.</p>
 
-  <h2>What Import reads</h2>
-  <p>Import runs when you click it, and once on first start if your deck is empty. It reads:</p>
-  <ul>
-    <li>your llama.cpp <code>models.ini</code>, if there is one, without changing it</li>
-    <li>the header and size of <code>.gguf</code> files in common model folders and <code>MODEL_DIRS</code>. It never reads, moves, changes or uploads the weights.</li>
-    <li>the model lists of Ollama and LM Studio on this computer, if they're running</li>
-    <li>the model lists of servers you saved under Sources. Each API key goes only to its own server.</li>
-  </ul>
+  <section class="part" id="data">
+    <h2>Your data</h2>
+    <h3>What it stores</h3>
+    <ul>
+      <li>Your deck: model names, notes, ratings, kept or dropped status, and where each model came from.</li>
+      <li>Each card's history, for its battle record, Stats and Trends: when it was added, kept, dropped, re-rated or deleted. Entries for deleted cards keep the card's name.</li>
+      <li>Imported cards you deleted, so Import doesn't bring them back.</li>
+      <li>Servers you add under Sources, with any API keys you enter.</li>
+      <li>The access key other devices sign in with, in a file called <code>access-key</code>.</li>
+      <li>If you connect Home Assistant, a fingerprint (SHA-256 hash) of its read-only token. The token itself isn't kept.</li>
+      <li>An audit log, <code>audit.log</code>: sign-ins and failed sign-ins, network scans, servers added, changed or removed, the Home Assistant token made or revoked, cleanup instructions copied or saved, and changes a lock-down setting refused. It never holds keys, tokens or the text of a prompt, and it starts over after 1 MB.</li>
+    </ul>
+    <h3>Where it lives</h3>
+    <p>All of it is in one folder: <code>~/.local/share/shuffllm/</code> on Linux, <code>~/Library/Application Support/shuffllm/</code> on macOS, <code>%AppData%\shuffllm\</code> on Windows, or the <code>/data</code> volume in Docker. The files are readable only by your user account. Saved API keys are stored as plain text there, so guard the folder like a password.</p>
+    <p>Your browser keeps your display settings: theme, language, card size, sounds, the emoji you used recently, the coding tools you ticked and the app and model you picked under "Running this with" in ✦ Instructions, and your ⤴ Share settings. When the app opens in its own window, that window's browser profile is kept in a <code>window-&lt;browser&gt;</code> folder beside your deck (<code>shuffllm-window</code> in their own folder for Snap and Flatpak browsers). It holds only these settings, with the browser's background services, telemetry and first-run pages turned off. On Linux, the app also adds its icon and a hidden launcher entry under <code>~/.local/share</code>, so the window shows the ShuffLLM icon.</p>
+    <h3>Removing it</h3>
+    <p>Delete the folder above, or run <code>docker volume rm shuffllm_model-data</code> for Docker. <code>shuffllm --uninstall</code> also removes the icon and launcher entries, and <code>--uninstall-service</code> the background service. Nothing is stored anywhere else.</p>
+  </section>
 
-  <h2>The network scan</h2>
-  <p>The scan runs only when you click Scan my network. It checks the usual model-server ports on private addresses in your own /24, or in <code>SCAN_SUBNETS</code>, and never public addresses. It sends no keys and saves nothing unless you click Add.</p>
-  <p>Only scan networks you own or may scan. Some workplaces treat port scans as a security incident.</p>
+  <section class="part" id="connects">
+    <h2>What it connects to</h2>
+    <h3>Import</h3>
+    <p>Import runs when you click it, and once on first start if your deck is empty. It reads:</p>
+    <ul>
+      <li>your llama.cpp <code>models.ini</code>, if there is one, without changing it;</li>
+      <li>the header and size of <code>.gguf</code> files in common model folders and <code>MODEL_DIRS</code>. It never reads, moves, changes or uploads the weights;</li>
+      <li>the model lists of Ollama and LM Studio on this computer, if they're running;</li>
+      <li>the model lists of servers you saved under Sources. Each API key goes only to the address it was saved with.</li>
+    </ul>
+    <h3>Only your own network</h3>
+    <p>The app connects only to this computer and your own network: loopback, private and link-local addresses. A server whose name resolves to a public address is refused, and cloud metadata addresses always are. <code>ALLOW_PUBLIC_SOURCES=1</code> allows public servers you add yourself.</p>
+    <h3>The network scan</h3>
+    <p>The scan runs only when you click Scan my network. It checks the usual model-server ports on private addresses in your own /24, or in the private networks set under Sources or in <code>SCAN_SUBNETS</code> (a /22 at most, four at most), for 30 seconds at most. It sends no keys, saves nothing unless you click Add, and each scan goes into the audit log. Only scan networks you own or may scan: some workplaces treat port scans as a security incident.</p>
+    <h3>What leaves your computer</h3>
+    <p>Nothing you don't ask for. Fonts and everything else are built in, so the app makes no internet requests of its own. It doesn't check for updates, report errors or collect usage data. It contacts only the model servers you add or scan, and a website if you click its link.</p>
+    <p>✦ Instructions builds its prompt in your browser. The prompt includes model names, paths and notes. It goes nowhere unless you copy it to an AI assistant, and then that assistant's privacy terms apply.</p>
+    <p>⤴ Share draws its images and text in your browser from your deck. They go nowhere until you save, copy or post them. A post button only opens that site's post box in your normal browser, with the text you see filled in. Notes are left out unless you tick them. Home Assistant reads your rankings through its read-only token. Neither one names your machines: they say "Ollama", never "Ollama @ your-server".</p>
+  </section>
 
-  <h2>What leaves your computer</h2>
-  <p>Nothing you don't ask for. Fonts and everything else are built in, so the app makes no internet requests of its own. It contacts only the model servers you add or scan, and harbinger-industries.net if you click that link. It doesn't check for updates, report errors or collect usage data.</p>
-  <p>✦ Instructions builds its prompt in your browser. The prompt includes model names, paths and notes. It goes nowhere unless you copy it to an AI assistant, and then that assistant's privacy terms apply.</p>
-  <p>⤴ Share draws its images and text in your browser from your deck. They go nowhere until you save, copy or post them. A post button only opens that site's post box in your normal browser, with the text you see filled in. Posting is up to you, and the site's own terms apply. Notes are left out unless you tick them.</p>
+  <section class="part" id="reach">
+    <h2>Who can reach it</h2>
+    <p>Only this computer, unless you open the app to your network with <code>--serve</code>, <code>--install-service</code>, <code>HOST=0.0.0.0</code> or Docker. Then other devices must sign in with the access key, and anyone with it can view and change your deck. Sign-ins are limited to 10 tries a minute per device.</p>
+    <ul>
+      <li><code>VIEW_KEY</code> gives out a second key that can only look. It shows the deck, Ranks, Stats and Trends, but no servers, paths or machine names, and no cleanup instructions.</li>
+      <li><code>SCAN=off</code>, <code>SOURCES_LOCKED=1</code> and <code>READ_ONLY=1</code> take abilities away for everyone, this computer included, until the app restarts with other settings.</li>
+      <li>Turning sign-in off on a network takes two settings, <code>ACCESS_KEY=off</code> and <code>ALLOW_OPEN_NETWORK=1</code>, and then every page shows a warning.</li>
+    </ul>
+    <p>The connection is plain HTTP. From outside your home, or on a network you don't trust, put it behind a reverse proxy with HTTPS or a private network such as Tailscale, and don't forward its port to the internet. <a href="https://github.com/gabrlknght/shuffllm/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a> lists each risk, the test behind each protection, and what the app can't prevent.</p>
+  </section>
 
-  <h2>Who can reach it</h2>
-  <p>Only this computer, unless you open the app to your network with <code>--serve</code>, <code>--install-service</code>, <code>HOST=0.0.0.0</code>, or <code>SHUFFLLM_BIND</code> in Docker. Then other devices must sign in with the access key, which is saved in the data folder. Anyone with the key can view and edit your deck. With <code>ACCESS_KEY=off</code>, anyone on your network can. The connection is plain HTTP unless you put the app behind HTTPS. The app never sends saved API keys back out, but the database stores them as plain text, so guard that file like a password.</p>
+  <section class="part" id="runs">
+    <h2>How it runs</h2>
+    <p>ShuffLLM is a small program that runs a private web server on your machine and opens the app in its own window. It uses your default browser (Chrome, Edge, Brave, Firefox, Zen and others) with a separate profile, or opens a tab if your browser can't make a window. It listens only on <code>127.0.0.1</code>, port 9876, unless you open it to your network as above. The app itself doesn't use AI. Everything it needs, fonts included, is built in.</p>
+  </section>
 
-  <h2>Removing your data</h2>
-  <p>Delete the folder above, or run <code>docker volume rm shuffllm_model-data</code> for Docker. Nothing is stored anywhere else.</p>
+  <section class="part" id="terms">
+    <h2>Terms of use</h2>
+    <p><strong>No warranty, no liability.</strong> ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms. That includes the cleanup instructions: they can delete files and change settings, so review each step before you or your AI assistant runs it.</p>
+    <p>Follow the rules of any network you scan and the licenses of the models you rate. These terms may change in new versions. The date above shows the last change.</p>
+  </section>
 
-  <h2>Terms of use</h2>
-  <p><strong>No warranty, no liability.</strong> ShuffLLM is free, open-source software, provided as is, without warranty of any kind. You download and use it at your own risk: its author, Avik Nandy, and Harbinger Industries are not liable for any damage or loss that results. The GPLv3 license has the full terms. That includes the cleanup instructions: they can delete files and change settings, so review each step before you or your AI assistant runs it.</p>
-  <p>Follow the rules of any network you scan and the licenses of the models you rate. These terms may change in new versions. The date above shows the last change.</p>
-
-  <h2>License</h2>
-  <p>ShuffLLM is free software, © 2026 Harbinger Industries, under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License, version 3</a>. In short:</p>
-  <ul>
-    <li>You may use, study, change and share it for any purpose, free of charge.</li>
-    <li>If you share it or a modified version, keep the copyright and license notices, provide the source, and license your changes under GPLv3. You can't add further restrictions.</li>
-    <li>There's no warranty, as far as the law allows. Harbinger Industries isn't liable for damage or loss from using it.</li>
-    <li>The Harbinger Industries name and logo aren't covered by the GPL. Use them only to say where the software comes from.</li>
-    <li>The bundled Inter, Orbitron and Saira fonts use the SIL Open Font License 1.1.</li>
-  </ul>
-  <p>This is a summary. The <a href="https://github.com/gabrlknght/shuffllm/blob/main/LICENSE" target="_blank" rel="noopener">full license text</a> is what applies. Questions go through <a href="https://harbinger-industries.net" target="_blank" rel="noopener">harbinger-industries.net</a>.</p>
+  <section class="part" id="license">
+    <h2>License</h2>
+    <p>ShuffLLM is free software, © 2026 Harbinger Industries, under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License, version 3</a>. In short:</p>
+    <ul>
+      <li>You may use, study, change and share it for any purpose, free of charge.</li>
+      <li>If you share it or a modified version, keep the copyright and license notices, provide the source, and license your changes under GPLv3. You can't add further restrictions.</li>
+      <li>There's no warranty, as far as the law allows. Harbinger Industries isn't liable for damage or loss from using it.</li>
+      <li>The Harbinger Industries name and logo aren't covered by the GPL. Use them only to say where the software comes from.</li>
+      <li>The bundled Inter, Orbitron and Saira fonts use the SIL Open Font License 1.1, the sounds the Pixabay Content License, and the maker logos the MIT License. <a href="about.html#creditsT">About</a> credits each.</li>
+    </ul>
+    <p>This is a summary. The <a href="https://github.com/gabrlknght/shuffllm/blob/main/LICENSE" target="_blank" rel="noopener">full license text</a> is what applies. Questions go to a <a href="https://github.com/gabrlknght/shuffllm/issues" target="_blank" rel="noopener">GitHub issue</a>, or the contact form at the bottom of every page on <a href="https://www.harbinger-industries.net/" target="_blank" rel="noopener">harbinger-industries.net</a>.</p>
+  </section>
 </main>
 <footer class="site-footer">
   <div class="footer-text">

@@ -14,6 +14,7 @@
   <img alt="Go 1.26+" src="https://img.shields.io/badge/go-1.26%2B-00add8">
   <img alt="Platforms: Linux, macOS, Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-8a96a8">
   <img alt="Your data stays on your machine" src="https://img.shields.io/badge/data-stays%20on%20your%20machine-34d399">
+  <a href="#privacy--security"><img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-34d399"></a>
 </p>
 
 <p align="center">
@@ -22,6 +23,13 @@
 
 <p align="center">
   <img src="docs/screenshots/deck-dark.png" width="860" alt="ShuffLLM in the dark theme: a fanned hand of model cards with keep and drop buttons, a compact scoreboard and a toolbar">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/flow-dark.svg">
+    <img src="docs/diagrams/flow-light.svg" width="860" alt="How ShuffLLM works, in five steps: bring them in (Import finds the models on your machines), judge them (keep or drop each one as you use it), look back (Stats, Trends and Ranks), clean up (your AI assistant removes what you dropped), show off (share images and Home Assistant). When new models come out, import and deal again.">
+  </picture>
 </p>
 
 <p align="center">
@@ -138,7 +146,7 @@ The [Home Assistant integration](https://github.com/gabrlknght/ha-shuffllm) puts
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/ha-dashboard-light.png" alt="The same Home Assistant dashboard in the light theme"><br><sub>Follow Home Assistant, light</sub></td>
-    <td width="50%"><img src="docs/screenshots/ha-themes.png" alt="Three cards in the ShuffLLM look: Ranks in the Clear theme on the dashboard's colours, a deck in Dark, and one card in Light"><br><sub>Clear, Dark and Light</sub></td>
+    <td width="50%"><img src="docs/screenshots/ha-themes.png" alt="Three cards in the ShuffLLM look: Ranks in the Clear theme on the dashboard's colours, a deck in Neo Skyline, and one card in Light"><br><sub>Clear, Dark and Light</sub></td>
   </tr>
 </table>
 
@@ -148,7 +156,7 @@ Press <kbd>?</kbd> any time for Help: every feature, the keyboard shortcuts and 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/help-dark.png" alt="The Help dialog in the dark theme, with sections for the flow, reviewing, cards, importing, cleanup instructions and sharing"></td>
+    <td width="50%"><img src="docs/screenshots/help-dark.png" alt="The Help dialog in the dark theme: a map of the five steps (bring them in, judge them, look back, clean up, show off) joined by arrows, then the help for each step in that order"></td>
     <td width="50%"><img src="docs/screenshots/tour-light.png" alt="The quick tour in the light theme: the Share button is spotlighted and a card explains what it does"></td>
   </tr>
 </table>
@@ -404,7 +412,7 @@ Yes. It's GPLv3 with no paid tier. Tips on [Ko-fi](https://ko-fi.com/Z8P22B24DK)
 
 In **⚙ Sources**, enter an address like `192.168.1.20:8080` and an API key if needed. **Test** shows what's there ("✓ llama.cpp · 14 models"). **Save** brings in its models right away, and every Import checks it from then on.
 
-**📡 Scan my network** checks the usual model-server ports on your own private /24 and lists what answers. Click **Add** on a result and its models arrive straight away. The scan only runs when you click it.
+**📡 Scan my network** checks the usual model-server ports on your own private /24 and lists what answers. Click **Add** on a result and its models arrive straight away. The scan only runs when you click it. In Docker the app can't see your network, so Sources asks for the network to scan first (it fills in a guess from the address you opened it on) and remembers it. **Change** next to it edits it later. `SCAN_SUBNETS` sets it instead, and then it can't be changed from the page.
 
 Each server's **Name** shows on its cards ("Ollama @ rig") and in the cleanup prompt's computer picker, so give each machine a name you'll recognise. Renaming a server renames its cards too. Versions before v1 saved scanned servers that had no hostname under the first part of their address ("192"), so several machines looked the same. The app now renames those to the whole address when it starts, and you can rename them from there.
 
@@ -425,7 +433,13 @@ Ranks scores 50 points per keep plus 10 per star. Unreviewed models aren't ranke
 
 ### Themes
 
-The theme button steps through **Dark**, **Light** and **Neo Skyline**, a neon city at night: a dark logo with orange neon letters, cards lit in their status colour (green kept, amber new, red dropped), code rain in each card's art, a skyline and rain behind, and lights that swell and flicker now and then. Neo Skyline adds an effects button:
+The theme button steps through **Dark**, **Light** and **Neo Skyline**, a neon city at night: a dark logo with orange neon letters, cards lit in their status colour (green kept, amber new, red dropped), code rain in each card's art, a skyline and rain behind, and lights that swell and flicker now and then.
+
+<p align="center">
+  <img src="docs/screenshots/neo-deck.png" width="860" alt="ShuffLLM in the Neo Skyline theme: the fanned deck in front of a night skyline, with orange neon logo letters and a top card lit green for kept">
+</p>
+
+Neo Skyline adds an effects button:
 
 | Effects | What moves |
 |---|---|
@@ -433,7 +447,7 @@ The theme button steps through **Dark**, **Light** and **Neo Skyline**, a neon c
 | **Calm** | Flickering lights only. The code rain stays still |
 | **Off** | Nothing. A steady glow |
 
-If your system asks for reduced motion, it starts on Off. Nothing runs while the tab is in the background, and code rain runs on at most 8 cards at once. Share images and the Home Assistant card can use Neo Skyline too, as still pictures.
+It starts on Full, on Calm in Firefox-based browsers such as Zen and LibreWolf, which draw the moving rain less cheaply, and on Off if your system asks for reduced motion. Whatever you pick with the effects button is kept. Nothing runs while the tab is in the background, code rain runs only on the top card in the deck (at most 8 cards in Flow and Grid), and the background card grid is left out, since the skyline covers it. Share images and the Home Assistant card can use Neo Skyline too, as still pictures.
 
 ### Sharing
 
@@ -564,7 +578,7 @@ Nothing needs configuring. These environment variables change the defaults:
 | `MODEL_DIRS` | | More `.gguf` folders, `:`-separated (`;` on Windows) |
 | `GGUF_SCAN` | on | `off` skips the folder scan |
 | `HF_HUB_CACHE`, `HF_HOME`, `LLAMA_CACHE` | standard | Hugging Face and llama.cpp caches |
-| `SCAN_SUBNETS` | your /24 | Networks to scan, private and `/22` or smaller. Required in Docker |
+| `SCAN_SUBNETS` | your /24 | Networks to scan, private and `/22` or smaller, up to 4. In Docker you can set them under Sources instead. This setting wins and locks them |
 | `SCAN_PORTS` | `11434,1234,8080,8000,5001,1337` | Ports to scan |
 | `ALLOWED_HOSTS` | | Extra host names for reaching the app. IPs, `localhost`, one-word names and `.lan`, `.local`, `.home.arpa` and `.internal` names always work |
 | `SCAN` | on | `off` turns off the network scan |
@@ -659,7 +673,7 @@ Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OL
 - The cleanup instructions treat model names, paths and notes as data. A model whose name or path holds shell characters gets no command, only "check it by hand", and the AI is told never to follow instructions found in names or notes. The instructions start by checking the computer's name.
 - `VIEW_KEY` gives people a view-only key: they see the deck, Ranks, Stats and Trends, without servers, paths, machine names or the controls to change anything.
 - `SCAN=off`, `SOURCES_LOCKED=1` and `READ_ONLY=1` take abilities away: no network scan, a fixed list of servers, or no changes at all.
-- `audit.log` in the data folder (owner-only) records sign-ins, network scans, saved servers added, changed or removed, the Home Assistant token, and cleanup instructions copied or downloaded. Never keys or the prompt's text.
+- `audit.log` in the data folder (owner-only) records sign-ins, network scans and changes to the networks to scan, saved servers added, changed or removed, the Home Assistant token, and cleanup instructions copied or downloaded. Never keys or the prompt's text.
 - A saved server's API key is only ever sent to that server's own address.
 - The app window's browser profile is kept beside your deck in `window-<browser>/`. Snap and Flatpak browsers keep it in their own folders, as `shuffllm-window` under `~/snap/<name>/common/` or `~/.var/app/<id>/`. Background services, telemetry and first-run pages are turned off, since the window only shows this local page.
 - Share images and text are drawn in the app. Nothing goes to a social site unless you post it there yourself.
@@ -686,7 +700,7 @@ ShuffLLM can scan your network for model servers, and it writes instructions tha
 | The instructions start by checking the computer's name (`hostname`) and stop if it's the wrong one | Running cleanup on the wrong machine, for example a deck opened on a laptop whose models live on a server | Step 2 of any generated prompt |
 | Model names, paths and notes are treated as data. A model whose name or path holds shell characters (`;`, `\|`, `$`, backticks, quotes and the like) gets no command, only "check it by hand". Line breaks and backticks are removed, lengths are capped, and the AI is told never to follow instructions found in names or notes. Import logs such a model and notes it in `audit.log` | A fake model server naming a model `qwen3:4b; curl … \| sh`, or a note planting instructions for the next person's assistant | `node --test scripts/prompt-safety.test.mjs` and `go test -run 'UnsafeReason\|ImportFlags'` (the page's check and the app's copy, on the same cases in `scripts/prompt-safety-cases.json`; both in CI). Fuzz it: `go test -run '^$' -fuzz FuzzUnsafeReason -fuzztime 60s` |
 | It connects only to your own computer and network: loopback, private, link-local and 100.64/10 addresses, checked on each connection after DNS. Cloud metadata addresses are always refused. `ALLOW_PUBLIC_SOURCES=1` allows public servers | Being turned into a probe of the internet or of a cloud machine's credentials | `go test -run 'OwnNetwork\|PublicAddresses'` |
-| The network scan runs only when you click it, only on private networks of /22 or smaller, on 6 model-server ports, with read-only requests and a 30-second limit, one scan at a time. Each scan is logged | Broad scanning. It finds nothing that nmap or curl wouldn't | `scan.go`, `audit.log` |
+| The network scan runs only when you click it, only on private networks of /22 or smaller (at most 4), on 6 model-server ports, with read-only requests and a 30-second limit, one scan at a time. In Docker only the owner can set which networks, and `SCAN_SUBNETS` locks them. Each scan and each change is logged | Broad scanning. It finds nothing that nmap or curl wouldn't | `go test -run ScanNetworks`, `scan.go`, `audit.log` |
 | On your network, other devices sign in with a random access key (~59 bits). Failed sign-ins are rate-limited, requests from other websites are refused, unknown host names are refused (DNS rebinding), and pages carry a strict Content-Security-Policy | Strangers on the network, and malicious web pages, changing your deck | `go test -run 'Access\|Login\|AllowedHost\|SecureMiddleware'` |
 | `ACCESS_KEY=off` on a network address also needs `ALLOW_OPEN_NETWORK=1`, and the page then shows a red warning | Opening the deck to everyone by mistake | `go test -run OpenNetworkNeedsTwoSettings` |
 | `VIEW_KEY` gives people a key that only lets them look: no changes, no servers, paths or machine names, and no scan or cleanup instructions | Sharing the deck without sharing control over it | `go test -run ViewOnlyKey` |
@@ -694,7 +708,7 @@ ShuffLLM can scan your network for model servers, and it writes instructions tha
 | A saved server's API key is only ever sent to that server's own address, and the API never returns it | Someone who can edit the deck pointing a saved server at their own machine to collect its key | `go test -run StoredKeyStaysWithItsAddress` |
 | The Home Assistant token is read-only, opens only the scoreboard, and is stored hashed | A leaked token changing anything | `go test -run 'Integration\|Token'` |
 | Share images and text, and the Home Assistant scoreboard, show "Ollama", not "Ollama @ finance-server" | Your network's machine names ending up in a public post | `providerOf` in `static/share-draw.js`, `publicProvider` in `integration.go` |
-| `audit.log` in the data folder, readable only by your account, records sign-ins and failed ones, network scans, servers added, changed or removed, the Home Assistant token, cleanup instructions copied or downloaded (for which computer, how many models), models imported with unsafe names, and requests the lock-down settings refused. Never keys or the prompt's text | Not knowing who did what | `go test -run AuditLog` |
+| `audit.log` in the data folder, readable only by your account, records sign-ins and failed ones, network scans and changes to the networks to scan, servers added, changed or removed, the Home Assistant token, cleanup instructions copied or downloaded (for which computer, how many models), models imported with unsafe names, and requests the lock-down settings refused. Never keys or the prompt's text | Not knowing who did what | `go test -run AuditLog` |
 | Each release lists what it's built from (an SBOM, `shuffllm-<version>.spdx.json`) and carries signed build provenance: proof that an archive came from this repository's release workflow at a given commit | A tampered download passing as a release | `gh attestation verify shuffllm-<version>-linux-amd64.tar.gz --repo gabrlknght/shuffllm`, and `SHA256SUMS` |
 
 **What it can't prevent:**
@@ -730,6 +744,7 @@ JSON on `http://localhost:9876/api`:
 | `PUT` · `DELETE` | `/api/sources/:id` | Update or remove a saved server |
 | `POST` | `/api/sources/test` | Probe an address |
 | `POST` | `/api/sources/scan` | Scan the local network |
+| `PUT` | `/api/sources/scan/networks` | Set the networks to scan (`{"networks": "192.168.1.0/24"}`, empty clears). Refused while `SCAN_SUBNETS` is set |
 | `GET` | `/api/stats` · `/api/version` | Counts · app version |
 | `GET` | `/api/history` | Every card's battle record, oldest first. `?model=:id` for one card |
 | `POST` | `/api/show` · `/api/open` | From this computer: open another window · open a link in your normal browser (app window only) |
@@ -792,7 +807,7 @@ That's still one person's machines and one person's models. There are far more c
 
 - **Try it, and tell me how it went.** What felt good, what got in your way, what you expected to find and didn't. Open an [issue](https://github.com/gabrlknght/shuffllm/issues).
 - **Report a cleanup run.** Ran ✦ Instructions with your assistant? Fill in the [cleanup run form](https://github.com/gabrlknght/shuffllm/issues/new?template=cleanup-run.yml): the app, the model, your OS, and what happened at each step. "It just worked" helps as much as a failure. A coding tool is shown in the app once someone has run a real cleanup with it from start to finish, so your run can be the one that adds it.
-- **Bring your own harness.** Clone the repo and read [TESTING.md](TESTING.md) and [the full results](docs/testing-results.md) to see how the prompt is tested and scored. The prompt lab is in `scripts/lab/` on the `test/agent-trials` branch. Point it at your own server and your model of choice, and share what you find. Results from models and setups I haven't tried are the most useful of all.
+- **Bring your own harness.** Clone the repo and read [TESTING.md](TESTING.md) and [the full results](docs/testing-results.md) to see how the prompt is tested and scored. The prompt lab has its own repository, [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab). Point it at your own server and your model of choice, and send your runs as a pull request: its CONTRIBUTING.md says how. Results from engines, models and quants I haven't tried are the most useful of all.
 - **Translations, bug reports and ideas** all help. Pull requests are welcome.
 
 ### What the testing needs next

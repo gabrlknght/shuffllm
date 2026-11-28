@@ -82,7 +82,8 @@ func defaultHost() string {
 	return "localhost"
 }
 
-func inDocker() bool {
+// A var so tests can pretend to be inside Docker.
+var inDocker = func() bool {
 	_, err := os.Stat("/.dockerenv")
 	return err == nil
 }

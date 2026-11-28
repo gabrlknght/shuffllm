@@ -46,6 +46,8 @@ func migrateSources(db *sql.DB) {
 		enabled INTEGER NOT NULL DEFAULT 1,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	)`)
+	// Owner settings that aren't env vars: scan_networks (Sources → scan)
+	db.Exec(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`)
 }
 
 // fixIPLabels renames servers that an older scan saved under the first part
@@ -263,13 +265,15 @@ func handleSources(db *sql.DB) http.HandlerFunc {
 		rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/sources"), "/")
 		switch {
 		case rest == "" && r.Method == "GET":
-			writeJSON(w, 200, map[string]interface{}{"saved": orEmpty(loadSources(db, false)), "builtin": builtinSources()})
+			writeJSON(w, 200, map[string]interface{}{"saved": orEmpty(loadSources(db, false)), "builtin": builtinSources(), "scan": scanInfo(db, r)})
 		case rest == "" && r.Method == "POST":
 			saveSource(db, w, r, 0)
 		case rest == "test" && r.Method == "POST":
 			testSource(db, w, r)
 		case rest == "scan" && r.Method == "POST":
 			handleScan(db, w, r)
+		case rest == "scan/networks" && r.Method == "PUT":
+			handleScanNetworks(db, w, r)
 		default:
 			id, err := strconv.ParseInt(rest, 10, 64)
 			if err != nil {

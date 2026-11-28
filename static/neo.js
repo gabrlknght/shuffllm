@@ -3,15 +3,22 @@
 //   full  weather rain, code rain in the card art, random bloom
 //   calm  bloom and glow only; code rain shows one still frame
 //   off   no motion, a steady glow
-// Reduced motion starts on Off. Nothing runs while the tab is hidden.
-// Code rain animates only the MAX_CODE most visible cards.
+// Reduced motion starts on Off, Firefox-based browsers on Calm, others on
+// Full; a choice made with the effects button is kept. Nothing runs while the
+// tab is hidden.
+// Code rain animates only the top card in the deck, or the MAX_CODE most
+// visible cards in Flow and Grid.
 (function () {
   const root = document.documentElement;
   const LEVELS = ['full', 'calm', 'off'];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let level = 'full';
+  // Firefox-based browsers (Firefox, Zen, LibreWolf…) draw the moving rain much
+  // less cheaply than Chromium, so they start on Calm. A saved choice always wins.
+  const gecko = /\bGecko\/\d/.test(navigator.userAgent) && !/like Gecko/.test(navigator.userAgent);
+  let level = 'full', chosen = false;
   try { level = localStorage.getItem('neo-effects') || ''; } catch (e) { level = ''; }
-  if (!LEVELS.includes(level)) level = reduce.matches ? 'off' : 'full';
+  chosen = LEVELS.includes(level);
+  if (!chosen) level = reduce.matches ? 'off' : gecko ? 'calm' : 'full';
 
   const isNeo = () => root.getAttribute('data-theme') === 'neo';
   const awake = () => isNeo() && !document.hidden;
@@ -46,7 +53,8 @@
     addEventListener('resize', () => { rainSize(); codes.forEach(c => { c.fit(); c.draw(false); }); });
   }
 
-  // ── Weather rain: half-resolution canvas, 30 frames a second
+  // ── Weather rain: half-resolution canvas, 24 frames a second (drops move by
+  // elapsed time, so the speed is the same at any frame rate)
   let drops = [], rainLast = 0, rainLoop = false;
   function rainSize() {
     if (!rainCv) return;
@@ -60,7 +68,7 @@
   function rainFrame(t) {
     if (!rainOn()) { rainLoop = false; rainCx.clearRect(0, 0, rainCv.width, rainCv.height); return; }
     requestAnimationFrame(rainFrame);
-    if (t - rainLast < 33) return;
+    if (t - rainLast < 41) return;
     const k = Math.min(3, (t - rainLast) / 16.7);
     rainLast = t;
     rainCx.clearRect(0, 0, rainCv.width, rainCv.height);
@@ -173,7 +181,10 @@
   // The most visible cards animate, up to MAX_CODE; in a fanned deck the front ones
   function pickCodes() {
     codes = codes.filter(c => { if (c.cv.isConnected) return true; io.unobserve(c.cv); c.live = false; return false; });
-    const want = codeOn() ? codes.filter(c => c.seen > 0).sort((a, b) => b.seen - a.seen).slice(0, MAX_CODE) : [];
+    // In the fanned deck only the top card's art is in view; the cards behind it are covered
+    const top = codes.filter(c => c.seen > 0 && c.cv.closest('.model-card.top-card'));
+    const pool = top.length ? top : codes.filter(c => c.seen > 0);
+    const want = codeOn() ? pool.sort((a, b) => b.seen - a.seen).slice(0, MAX_CODE) : [];
     for (const c of codes) {
       const go = want.includes(c);
       if (go && !c.live) { c.live = true; requestAnimationFrame(c.frame); }
@@ -198,7 +209,15 @@
     const t = (k, v) => (window.i18n ? i18n.t(k, v) : k);
     return t('neo.effects', { level: t('neo.fx.' + level) });
   }
+  // Once, the first time Neo Skyline runs on Calm by default: say how to turn it all on
+  function noteCalm() {
+    if (chosen || level !== 'calm' || !gecko || !isNeo()) return;
+    try { if (localStorage.getItem('neo-calm-noted')) return; localStorage.setItem('neo-calm-noted', '1'); } catch (e) { return; }
+    const say = () => typeof window.showToast === 'function' && window.showToast(window.i18n ? i18n.t('neo.calmNote') : 'Effects start on Calm in this browser, to keep it light. The effects button turns on rain and code rain.', 7000);
+    window.i18n ? i18n.ready.then(() => setTimeout(say, 900)) : setTimeout(say, 900);
+  }
   function apply() {
+    noteCalm();
     root.dataset.effects = level;
     if (isNeo()) {
       build();
@@ -220,6 +239,7 @@
   window.neoEffects = {
     cycle() {
       level = LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length];
+      chosen = true;
       try { localStorage.setItem('neo-effects', level); } catch (e) {}
       apply();
     },

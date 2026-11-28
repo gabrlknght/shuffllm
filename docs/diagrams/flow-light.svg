@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 236" width="900" height="236" role="img" aria-label="How ShuffLLM works: bring your models in, judge them, look back, clean up, show off, then import again when new models come out">
+<style>text{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}.t{font-size:14px;font-weight:700;fill:#18202b}.d{font-size:11.5px;fill:#5b6678}.r{font-family:ui-monospace,Menlo,monospace;font-size:11px;font-weight:800;fill:#1f6fe0}.i{font-size:22px;fill:#18202b}</style>
+<rect width="900" height="236" rx="14" fill="#eef1f5"/>
+<rect x="24.0" y="22" width="148" height="132" rx="10" fill="#ffffff" stroke="#d6dce4"/>
+<text class="r" x="33.0" y="38">1</text>
+<text class="r" transform="rotate(180 159.0 142)" x="155.0" y="146">1</text>
+<text class="i" x="98.0" y="66" text-anchor="middle">⟳</text>
+<text class="t" x="98.0" y="94" text-anchor="middle">Bring them in</text>
+<text class="d" x="98.0" y="114" text-anchor="middle">Import finds the models</text>
+<text class="d" x="98.0" y="129" text-anchor="middle">on your machines</text>
+<path d="M179.0 88.0h14M187.0 83.0l6 5-6 5" fill="none" stroke="#1f6fe0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="200.0" y="22" width="148" height="132" rx="10" fill="#ffffff" stroke="#d6dce4"/>
+<text class="r" x="209.0" y="38">2</text>
+<text class="r" transform="rotate(180 335.0 142)" x="331.0" y="146">2</text>
+<text class="i" x="261.0" y="66" text-anchor="middle" style="fill:#0a7f56;font-weight:800">✓</text>
+<text class="i" x="287.0" y="66" text-anchor="middle" style="fill:#c53030;font-weight:800">✕</text>
+<text class="t" x="274.0" y="94" text-anchor="middle">Judge them</text>
+<text class="d" x="274.0" y="114" text-anchor="middle">Keep or drop each one</text>
+<text class="d" x="274.0" y="129" text-anchor="middle">as you use it</text>
+<path d="M355.0 88.0h14M363.0 83.0l6 5-6 5" fill="none" stroke="#1f6fe0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="376.0" y="22" width="148" height="132" rx="10" fill="#ffffff" stroke="#d6dce4"/>
+<text class="r" x="385.0" y="38">3</text>
+<text class="r" transform="rotate(180 511.0 142)" x="507.0" y="146">3</text>
+<text class="i" x="450.0" y="66" text-anchor="middle">📊</text>
+<text class="t" x="450.0" y="94" text-anchor="middle">Look back</text>
+<text class="d" x="450.0" y="114" text-anchor="middle">Stats, Trends</text>
+<text class="d" x="450.0" y="129" text-anchor="middle">and Ranks</text>
+<path d="M531.0 88.0h14M539.0 83.0l6 5-6 5" fill="none" stroke="#1f6fe0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="552.0" y="22" width="148" height="132" rx="10" fill="#ffffff" stroke="#d6dce4"/>
+<text class="r" x="561.0" y="38">4</text>
+<text class="r" transform="rotate(180 687.0 142)" x="683.0" y="146">4</text>
+<text class="i" x="626.0" y="66" text-anchor="middle">✦</text>
+<text class="t" x="626.0" y="94" text-anchor="middle">Clean up</text>
+<text class="d" x="626.0" y="114" text-anchor="middle">Your AI assistant removes</text>
+<text class="d" x="626.0" y="129" text-anchor="middle">what you dropped</text>
+<path d="M707.0 88.0h14M715.0 83.0l6 5-6 5" fill="none" stroke="#1f6fe0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="728.0" y="22" width="148" height="132" rx="10" fill="#ffffff" stroke="#d6dce4"/>
+<text class="r" x="737.0" y="38">5</text>
+<text class="r" transform="rotate(180 863.0 142)" x="859.0" y="146">5</text>
+<text class="i" x="802.0" y="66" text-anchor="middle">⤴</text>
+<text class="t" x="802.0" y="94" text-anchor="middle">Show off</text>
+<text class="d" x="802.0" y="114" text-anchor="middle">Share images and</text>
+<text class="d" x="802.0" y="129" text-anchor="middle">Home Assistant</text>
+<path d="M802.0 160V186q0 8-8 8H106.0q-8 0-8-8V162" fill="none" stroke="#5b6678" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M93.0 167l5-6 5 6" fill="none" stroke="#5b6678" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="300.0" y="184" width="300" height="20" fill="#eef1f5"/>
+<text class="d" x="450.0" y="198" text-anchor="middle">New models come out: import and deal again</text>
+</svg>

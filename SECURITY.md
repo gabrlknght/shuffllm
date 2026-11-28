@@ -41,7 +41,9 @@ Tests: `node --test scripts/prompt-safety.test.mjs`, `go test -run 'UnsafeReason
 
 The app connects only to your own computer and network. Every connection is checked after DNS, so a name that resolves to a public address is refused. Loopback, private, link-local and 100.64/10 addresses are allowed. Cloud metadata addresses such as 169.254.169.254 are always refused. `ALLOW_PUBLIC_SOURCES=1` allows public servers, and nothing allows metadata addresses.
 
-The network scan only runs when someone clicks it. It covers private networks of /22 or smaller, six model-server ports, read-only requests, 30 seconds at most, one scan at a time, and each scan goes into `audit.log`. It finds nothing that nmap or curl wouldn't find faster.
+The network scan only runs when someone clicks it. It covers private networks of /22 or smaller, at most four of them, six model-server ports, read-only requests, 30 seconds at most, one scan at a time, and each scan goes into `audit.log`. It finds nothing that nmap or curl wouldn't find faster.
+
+Inside Docker the app can't see your network, so it scans only the networks the owner sets under Sources, or `SCAN_SUBNETS`. Until one is set there's no scan button. Viewers can't set them, `SCAN_SUBNETS` can't be changed from the page, the same limits apply, and each change goes into `audit.log`.
 
 An owner who wants less can take abilities away. These settings can't be changed from the page, only by restarting the app with different settings:
 
@@ -53,7 +55,7 @@ An owner who wants less can take abilities away. These settings can't be changed
 
 The server refuses each blocked request with a 403 that names the setting, and writes it to `audit.log`.
 
-Tests: `go test -run 'OwnNetwork|PublicAddresses|ReadOnly|SourcesLocked|ScanOff|LockdownInVersion'`
+Tests: `go test -run 'OwnNetwork|PublicAddresses|ReadOnly|SourcesLocked|ScanOff|LockdownInVersion|ScanNetworks'`
 
 ### People who see what you share
 

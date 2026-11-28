@@ -79,7 +79,7 @@ func lockdownRefused(w http.ResponseWriter, r *http.Request) bool {
 	if sourcesLocked && inSources {
 		return refuse("SOURCES_LOCKED", "the server list is locked (SOURCES_LOCKED=1)")
 	}
-	if scanOff && p == "/api/sources/scan" {
+	if scanOff && (p == "/api/sources/scan" || strings.HasPrefix(p, "/api/sources/scan/")) {
 		return refuse("SCAN", "network scan is turned off (SCAN=off)")
 	}
 	return false
