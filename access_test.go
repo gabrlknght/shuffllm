@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -25,10 +26,12 @@ func TestSetupAccess(t *testing.T) {
 	if accessKey == "" {
 		t.Error("loopback: the key must still exist (a reverse proxy forwards others from 127.0.0.1)")
 	}
+	t.Setenv("ALLOW_OPEN_NETWORK", "1")
 	withAccess(t, "0.0.0.0", "off")
 	if accessKey != "" {
 		t.Error("ACCESS_KEY=off: sign-in should be off")
 	}
+	t.Setenv("ALLOW_OPEN_NETWORK", "")
 	withAccess(t, "0.0.0.0", "my-own-key-123")
 	if accessKey != "my-own-key-123" {
 		t.Errorf("ACCESS_KEY: got %q", accessKey)
@@ -274,5 +277,25 @@ func TestServicePortCheck(t *testing.T) {
 	ln.Close()
 	if !waitPortFree("127.0.0.1", port) {
 		t.Error("a closed port should be free again")
+	}
+}
+
+// Sign-in off for a network listener needs ALLOW_OPEN_NETWORK=1 too.
+func TestOpenNetworkNeedsTwoSettings(t *testing.T) {
+	stopped := ""
+	fatalf = func(f string, a ...any) { stopped = f; panic("stop") }
+	t.Cleanup(func() { fatalf = log.Fatalf })
+	t.Setenv("ALLOW_OPEN_NETWORK", "")
+	func() {
+		defer func() { recover() }()
+		withAccess(t, "0.0.0.0", "off")
+	}()
+	if stopped == "" {
+		t.Fatal("ACCESS_KEY=off on the network started without ALLOW_OPEN_NETWORK=1")
+	}
+	stopped = ""
+	withAccess(t, "127.0.0.1", "off") // this machine only: fine
+	if stopped != "" {
+		t.Fatal("ACCESS_KEY=off on loopback was refused")
 	}
 }

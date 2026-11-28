@@ -32,6 +32,12 @@ const accessCookie = "deck_access"
 var (
 	accessKey string // "" = sign-in off
 	accessTag string // the cookie value that proves the key: sha256 of it
+	// VIEW_KEY, optional: a second key for people who may only look. They
+	// see the deck, Ranks, Stats and Trends; they can't change anything, and
+	// they don't see where models are (servers, paths, machines), the
+	// sources, the network page or cleanup instructions.
+	viewKey string
+	viewTag string
 )
 
 // isLoopbackHost: does this listen address keep the app on this machine?
@@ -52,7 +58,12 @@ func setupAccess(host, dataDir string) {
 	env := strings.TrimSpace(os.Getenv("ACCESS_KEY"))
 	if strings.EqualFold(env, "off") {
 		if !isLoopbackHost(host) {
-			log.Println("⚠  ACCESS_KEY=off: anyone on your network can view and edit this deck")
+			// Open to the whole network only when asked for twice
+			if os.Getenv("ALLOW_OPEN_NETWORK") != "1" {
+				fatalf("ACCESS_KEY=off would let anyone on your network view and edit this deck, scan the network and read where your models are. Set ALLOW_OPEN_NETWORK=1 as well if that's what you want.")
+			}
+			log.Println("⚠  ACCESS_KEY=off and ALLOW_OPEN_NETWORK=1: anyone on your network can view and edit this deck")
+			openNetwork = true
 		}
 		return
 	}
@@ -67,6 +78,51 @@ func setupAccess(host, dataDir string) {
 	// The old name stays in the salt: changing it would sign every browser out.
 	sum := sha256.Sum256([]byte("llm-deckbuilder access:" + key))
 	accessTag = hex.EncodeToString(sum[:])
+	if vk := strings.TrimSpace(os.Getenv("VIEW_KEY")); vk != "" {
+		if len(vk) < 8 || strings.EqualFold(vk, key) {
+			fatalf("VIEW_KEY must be at least 8 characters and differ from the access key")
+		}
+		viewKey = vk
+		vs := sha256.Sum256([]byte("shuffllm view:" + vk))
+		viewTag = hex.EncodeToString(vs[:])
+	}
+}
+
+// fatalf stops the app on a setting that isn't safe (tests replace it).
+var fatalf = log.Fatalf
+
+// openNetwork: sign-in turned off on purpose for a network listener.
+var openNetwork bool
+
+// isViewer: signed in with the view-only key (never this machine itself).
+func isViewer(r *http.Request) bool {
+	if viewTag == "" || localRequest(r) {
+		return false
+	}
+	c, err := r.Cookie(accessCookie)
+	return err == nil && subtle.ConstantTimeCompare([]byte(c.Value), []byte(viewTag)) == 1
+}
+
+// Owner-only API paths: what's on the network and where models are.
+var viewerBlocked = []string{"/api/sources", "/api/network", "/api/integration", "/api/missing", "/api/seed", "/api/audit"}
+
+// viewerRefused answers a view-only request that would change something or
+// reach owner-only data. It reports whether it did.
+func viewerRefused(w http.ResponseWriter, r *http.Request) bool {
+	if !isViewer(r) || !strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api/login" {
+		return false
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "view-only access: this key can't change the deck"})
+		return true
+	}
+	for _, p := range viewerBlocked {
+		if r.URL.Path == p || strings.HasPrefix(r.URL.Path, p+"/") {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "view-only access"})
+			return true
+		}
+	}
+	return false
 }
 
 func loadOrMakeKey(path string) string {
@@ -120,7 +176,8 @@ func signedIn(r *http.Request) bool {
 		return true
 	}
 	c, err := r.Cookie(accessCookie)
-	return err == nil && subtle.ConstantTimeCompare([]byte(c.Value), []byte(accessTag)) == 1
+	return err == nil && (subtle.ConstantTimeCompare([]byte(c.Value), []byte(accessTag)) == 1 ||
+		(viewTag != "" && subtle.ConstantTimeCompare([]byte(c.Value), []byte(viewTag)) == 1))
 }
 
 // requireAccess answers for requests that aren't signed in. It reports
@@ -238,13 +295,25 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	given := strings.ToLower(strings.TrimSpace(req.Key))
-	want := strings.ToLower(accessKey)
-	if subtle.ConstantTimeCompare([]byte(given), []byte(want)) != 1 {
+	tag := ""
+	switch {
+	case subtle.ConstantTimeCompare([]byte(given), []byte(strings.ToLower(accessKey))) == 1:
+		tag = accessTag
+	case viewKey != "" && subtle.ConstantTimeCompare([]byte(given), []byte(strings.ToLower(viewKey))) == 1:
+		tag = viewTag
+	}
+	if tag == "" {
+		audit(r, "sign-in-failed", nil)
 		noteFailure(client)
 		time.Sleep(400 * time.Millisecond)
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "wrong access key"})
 		return
 	}
+	role := "owner"
+	if tag == viewTag {
+		role = "viewer"
+	}
+	audit(r, "sign-in", map[string]any{"as": role})
 	maxAge := 365 * 24 * 3600
 	if req.Remember != nil && !*req.Remember {
 		maxAge = 0 // a session cookie
@@ -254,7 +323,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 	// came back every time. Lax still keeps it off other sites' requests that
 	// change things, and sameOrigin (security.go) refuses those anyway.
 	http.SetCookie(w, &http.Cookie{
-		Name: accessCookie, Value: accessTag, Path: "/", MaxAge: maxAge,
+		Name: accessCookie, Value: tag, Path: "/", MaxAge: maxAge,
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil,
 	})
 	w.WriteHeader(http.StatusNoContent)

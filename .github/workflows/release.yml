@@ -12,6 +12,9 @@
 #     details built in (checked by reading them back on Windows)
 #   - scripts/smoke.sh runs the real archive on: Linux x86-64, Linux ARM64
 #     (emulated), macOS Apple Silicon, macOS Intel (Rosetta 2), Windows x86-64
+#   - releases carry an SBOM (shuffllm-<version>.spdx.json) and, once the
+#     repository is public, signed build provenance for every archive
+#     (gh attestation verify <archive> --repo <owner>/shuffllm)
 # Tags with a hyphen (v1.1.0-rc1) are published as pre-releases.
 name: Release
 
@@ -60,6 +63,7 @@ jobs:
         run: |
           go vet ./...
           go test ./...
+          node --test scripts/prompt-safety.test.mjs   # the cleanup prompt's data checks
 
       - name: Known vulnerabilities (govulncheck)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
@@ -167,19 +171,60 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the release and upload assets
+      contents: write     # create the release and upload assets
+      id-token: write     # sign the attestations (Sigstore, through GitHub)
+      attestations: write # store them, so anyone can check an archive with gh
     env:
       TAG: ${{ needs.build.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
           merge-multiple: true
           path: dist
+
+      # What's inside: every Go module the app is built from, with versions and
+      # licences (SPDX), published next to the archives.
+      - name: Software bill of materials (SBOM)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/shuffllm-${{ needs.build.outputs.version }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Checksums
+        run: (cd dist && rm -f SHA256SUMS && sha256sum shuffllm-* > SHA256SUMS && cat SHA256SUMS)
+
+      # Build provenance: a signed statement that these exact files came from
+      # this workflow, at this commit, in this repository. Check one with
+      #   gh attestation verify shuffllm-<version>-linux-amd64.tar.gz --repo <owner>/shuffllm
+      # GitHub only stores attestations for public repositories (private ones
+      # need Enterprise Cloud), so a private pre-release skips these two steps.
+      - name: Build provenance
+        if: github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/shuffllm-*.tar.gz
+            dist/shuffllm-*.zip
+            dist/SHA256SUMS
+      - name: SBOM attestation
+        if: github.event.repository.visibility == 'public'
+        uses: actions/attest-sbom@v2
+        with:
+          subject-path: |
+            dist/shuffllm-*.tar.gz
+            dist/shuffllm-*.zip
+          sbom-path: dist/shuffllm-${{ needs.build.outputs.version }}.spdx.json
+
       - name: Publish
         run: |
-          (cd dist && rm -f SHA256SUMS && sha256sum shuffllm-* > SHA256SUMS && cat SHA256SUMS)
           flags=(--repo "$GITHUB_REPOSITORY" --title "ShuffLLM $TAG" --generate-notes --verify-tag)
           [[ "$TAG" == *-* ]] && flags+=(--prerelease)
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

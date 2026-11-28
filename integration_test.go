@@ -175,6 +175,7 @@ func TestScoreboard(t *testing.T) {
 }
 
 func TestDeckEvents(t *testing.T) {
+	t.Setenv("ALLOW_OPEN_NETWORK", "1")
 	withAccess(t, "0.0.0.0", "off")
 	db := testDB(t)
 	deckMu.Lock()

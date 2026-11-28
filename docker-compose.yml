@@ -1,6 +1,11 @@
 services:
   shuffllm:
-    build: .
+    build:
+      context: .
+      args:
+        # The version shown in the footer. `make docker` sets it from git;
+        # plain `docker compose up --build` leaves it out.
+        VERSION: ${SHUFFLLM_VERSION:-dev}
     image: shuffllm
     container_name: shuffllm
     ports:
@@ -23,12 +28,22 @@ services:
       - PUBLIC_PORT=${SHUFFLLM_PORT:-9876}
       # Empty = made on first start and kept in /data/access-key; "off" = no sign-in
       - ACCESS_KEY=${ACCESS_KEY:-}
+      # Optional view-only key; see the README's Configuration section
+      - VIEW_KEY=${VIEW_KEY:-}
+      - ALLOW_OPEN_NETWORK=${ALLOW_OPEN_NETWORK:-}
+      - ALLOW_PUBLIC_SOURCES=${ALLOW_PUBLIC_SOURCES:-}
       # Model sources — see .env.example. Empty = auto (default port on the host).
       - OLLAMA_URL=${OLLAMA_URL:-}
       - LMSTUDIO_URL=${LMSTUDIO_URL:-}
       - OPENAI_ENDPOINTS=${OPENAI_ENDPOINTS:-}
       - GGUF_SCAN=${GGUF_SCAN:-}
       - SCAN_SUBNETS=${SCAN_SUBNETS:-}
+      - SCAN_PORTS=${SCAN_PORTS:-}
+      - MODEL_DIRS=${MODEL_DIRS:-}
+      # Lock-down: SCAN=off, SOURCES_LOCKED=1, READ_ONLY=1 (see .env.example)
+      - SCAN=${SCAN:-}
+      - SOURCES_LOCKED=${SOURCES_LOCKED:-}
+      - READ_ONLY=${READ_ONLY:-}
     # Machine-specific mounts (models.ini, model folders) go in
     # docker-compose.override.yml — see docker-compose.override.example.yml
 

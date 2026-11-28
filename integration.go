@@ -155,6 +155,7 @@ func handleIntegration(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 500, map[string]string{"error": "couldn't save the token: " + err.Error()})
 			return
 		}
+		audit(r, "ha-token-made", nil)
 		writeJSON(w, 200, map[string]interface{}{"token": tok, "created": tokenInfo.Created})
 	case http.MethodDelete:
 		old := tokenInfo
@@ -164,6 +165,7 @@ func handleIntegration(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 500, map[string]string{"error": "couldn't remove the token: " + err.Error()})
 			return
 		}
+		audit(r, "ha-token-revoked", nil)
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		writeJSON(w, 405, map[string]string{"error": "method not allowed"})
@@ -356,7 +358,7 @@ func buildScoreboard(db *sql.DB) (Scoreboard, error) {
 			return sb, err
 		}
 		sb.Models = append(sb.Models, ScoreModel{
-			ID: m.ID, Name: m.Name, Provider: m.Provider, Quant: m.Quant, SizeGB: m.SizeGB,
+			ID: m.ID, Name: m.Name, Provider: publicProvider(m.Provider), Quant: m.Quant, SizeGB: m.SizeGB,
 			Rating: m.Rating, Approved: m.Approved, Notes: m.Notes, Category: m.Category,
 			Emoji: m.Emoji, Caps: m.Caps, Maker: m.Maker, Art: m.Art, Score: scoreOf(m.Approved, m.Rating),
 		})
@@ -503,4 +505,14 @@ func deckMayHaveChanged(db *sql.DB) {
 
 func writeDeckEvent(w http.ResponseWriter, rev string) {
 	fmt.Fprintf(w, "event: deck\ndata: %s\n\n", rev)
+}
+
+// publicProvider drops the machine from a card's provider ("Ollama @ rig" →
+// "Ollama"): Home Assistant shows the scoreboard on dashboards and in
+// pictures, which needn't name the machines on your network.
+func publicProvider(p string) string {
+	if i := strings.Index(p, " @ "); i >= 0 {
+		return p[:i]
+	}
+	return p
 }

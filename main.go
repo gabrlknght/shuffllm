@@ -284,6 +284,11 @@ func handleModels(db *sql.DB) http.HandlerFunc {
 				}
 				models = append(models, m)
 			}
+			if isViewer(r) {
+				for i := range models {
+					models[i] = forViewer(models[i])
+				}
+			}
 			writeJSON(w, 200, models)
 
 		case "POST":
@@ -341,6 +346,9 @@ func handleModel(db *sql.DB) http.HandlerFunc {
 			if err == sql.ErrNoRows {
 				writeJSON(w, 404, map[string]string{"error": "not found"})
 				return
+			}
+			if isViewer(r) {
+				m = forViewer(m)
 			}
 			writeJSON(w, 200, m)
 
@@ -504,7 +512,7 @@ func main() {
 		fmt.Fprintf(flag.CommandLine.Output(), "ShuffLLM %s: rate your LLMs like trading cards. Keep the best, drop the rest.\n\n", version)
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags]\n\nFlags:\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
-		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, DB_DIR, OLLAMA_URL, LMSTUDIO_URL,\nOPENAI_ENDPOINTS, MODEL_DIRS, GGUF_SCAN, SEED_INI. The README explains each.")
+		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, VIEW_KEY, ALLOW_OPEN_NETWORK,\nALLOW_PUBLIC_SOURCES, DB_DIR, OLLAMA_URL, LMSTUDIO_URL, OPENAI_ENDPOINTS, MODEL_DIRS,\nGGUF_SCAN, SEED_INI, SCAN=off, SOURCES_LOCKED, READ_ONLY. The README explains each.")
 		fmt.Fprintln(flag.CommandLine.Output(), "\nFree, open-source software (GPLv3), provided as is, without warranty of any kind.\nYou use it at your own risk; its author, Avik Nandy, and Harbinger Industries\nare not liable for any damage or loss that results.")
 	}
 	flag.Parse()
@@ -616,6 +624,8 @@ func main() {
 
 	db := openDB()
 	setupAccess(host, defaultDataDir())
+	setupAudit(defaultDataDir())
+	setupLockdown()
 	setupIntegration(defaultDataDir())
 	if !isLoopbackHost(host) {
 		networkURLs = []string{}
@@ -647,7 +657,9 @@ func main() {
 		files.ServeHTTP(w, r)
 	}))
 
-	seedIfEmpty(db)         // first run: import local models before the page loads
+	if !readOnly {
+		seedIfEmpty(db) // first run: import local models before the page loads
+	}
 	refreshDeckRevision(db) // the revision event streams start from
 	quit := func() {
 		closeAppWindow()
@@ -762,6 +774,19 @@ func handleMiddleware(db *sql.DB) http.Handler {
 		} else if path == "/api/version" {
 			// window: this page is in the app window, so outside links go through /api/open
 			v := map[string]interface{}{"app": "shuffllm", "version": version, "window": windowOpen.Load() && localRequest(r), "boot": bootID, "os": runtime.GOOS}
+			// this computer's name, so the cleanup prompt can tell the AI which computer it's for
+			if hn, err := os.Hostname(); err == nil && !isViewer(r) {
+				v["hostname"] = hn
+			}
+			if isViewer(r) {
+				v["role"] = "viewer"
+			} else {
+				v["role"] = "owner"
+			}
+			v["open_network"] = openNetwork     // ACCESS_KEY=off with ALLOW_OPEN_NETWORK=1: the page warns
+			for k, on := range lockdownInfo() { // READ_ONLY, SOURCES_LOCKED, SCAN=off: the page hides what's refused
+				v[k] = on
+			}
 			if localRequest(r) { // this computer's own names, so the cleanup prompt can tell "here" from another machine
 				v["self"] = selfAddrs()
 				// the home folder, so the cleanup prompt can give coding tools' files by full path
@@ -770,6 +795,8 @@ func handleMiddleware(db *sql.DB) http.Handler {
 				}
 			}
 			writeJSON(w, 200, v)
+		} else if path == "/api/audit" {
+			handleAudit(w, r)
 		} else if path == "/api/open" {
 			handleOpen(w, r)
 		} else if path == "/api/quit" {
@@ -784,4 +811,16 @@ func handleMiddleware(db *sql.DB) http.Handler {
 			writeJSON(w, 404, map[string]string{"error": "not found"})
 		}
 	})
+}
+
+// forViewer hides where a model is for view-only visitors: no machine in the
+// provider, no file path, and only the kind of source ("ollama:"), which the
+// page needs to tell imported cards from hand-added ones.
+func forViewer(m Model) Model {
+	m.Provider = publicProvider(m.Provider)
+	m.ModelPath = ""
+	if i := strings.Index(m.SeedKey, ":"); i >= 0 {
+		m.SeedKey = m.SeedKey[:i+1]
+	}
+	return m
 }

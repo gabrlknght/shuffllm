@@ -13,6 +13,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -152,7 +153,7 @@ func (e endpoint) qualifyPath(modelPath string) (path string, sizeGB float64) {
 
 // ── HTTP helpers ──
 
-var httpClient = &http.Client{}
+var httpClient = &http.Client{Transport: guardedTransport()} // only your computer and network (netguard.go)
 
 type httpStatusError struct {
 	code int
@@ -188,6 +189,8 @@ func getJSON(ctx context.Context, url, apiKey string, out interface{}) error {
 func friendlyNetErr(err error) error {
 	msg := err.Error()
 	switch {
+	case errors.Is(err, errPublicAddress):
+		return errPublicAddress
 	case strings.Contains(msg, "connection refused"):
 		return fmt.Errorf("not running (connection refused)")
 	case strings.Contains(msg, "no such host"):

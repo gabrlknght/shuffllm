@@ -175,7 +175,7 @@ func runScan(ctx context.Context, db *sql.DB) (scanResult, error) {
 	var mu sync.Mutex
 	var open []target
 	var wg sync.WaitGroup
-	dialer := net.Dialer{Timeout: 400 * time.Millisecond}
+	dialer := guardedDialer(400 * time.Millisecond)
 	for w := 0; w < 200; w++ {
 		wg.Add(1)
 		go func() {
@@ -313,8 +313,10 @@ func handleScan(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	res, err := runScan(ctx, db)
 	if err != nil {
+		audit(r, "network-scan", map[string]any{"error": err.Error()})
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
+	audit(r, "network-scan", map[string]any{"subnets": res.Subnets, "hosts": res.Hosts, "found": len(res.Found)})
 	writeJSON(w, 200, res)
 }

@@ -55,5 +55,6 @@
 
   window.sfx = { play, toggle, enabled: () => on };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', sync) : sync();
-  if (window.i18n) i18n.onChange(sync);
+  // Again once the translations are in (sync above may run first), and on each change
+  if (window.i18n) { i18n.ready.then(sync); i18n.onChange(sync); }
 })();

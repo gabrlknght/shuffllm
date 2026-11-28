@@ -388,6 +388,7 @@ func insertCandidateWith(db *sql.DB, c Candidate, dry bool) (bool, error) {
 	}
 	newID, _ := res.LastInsertId()
 	logHistory(db, newID, c.Name, "added", "import")
+	flagUnsafeImport(c.Name, c.Provider, c.Key, c.Path)
 	return true, nil
 }
 

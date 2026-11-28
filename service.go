@@ -33,7 +33,8 @@ const (
 
 // Settings carried into the service, if set when it's installed.
 var serviceEnvKeys = []string{"PORT", "HOST", "DB_DIR", "ACCESS_KEY", "ALLOWED_HOSTS", "OLLAMA_URL", "LMSTUDIO_URL",
-	"OPENAI_ENDPOINTS", "MODEL_DIRS", "GGUF_SCAN", "SEED_INI", "SCAN_SUBNETS", "SCAN_PORTS", "HF_HUB_CACHE", "HF_HOME", "LLAMA_CACHE"}
+	"OPENAI_ENDPOINTS", "MODEL_DIRS", "GGUF_SCAN", "SEED_INI", "SCAN_SUBNETS", "SCAN_PORTS", "HF_HUB_CACHE", "HF_HOME", "LLAMA_CACHE",
+	"VIEW_KEY", "ALLOW_OPEN_NETWORK", "ALLOW_PUBLIC_SOURCES", "SCAN", "SOURCES_LOCKED", "READ_ONLY"}
 
 func serviceEnv() map[string]string {
 	env := map[string]string{}

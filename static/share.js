@@ -310,14 +310,17 @@
       $('sharePickCount').textContent = t('share.pickCount', { n: boxes.length, max: MAX_PICKS });
       refresh();
     });
-    $('sharePosts').innerHTML = SOCIAL.map(s => `<button type="button" class="share-post" data-post="${s.id}" title="${esc(t('share.postTo', { site: s.name }))}" aria-label="${esc(t('share.postTo', { site: s.name }))}">
+    // Labelled once translations are in, and again in each new language
+    const postButtons = () => { $('sharePosts').innerHTML = SOCIAL.map(s => `<button type="button" class="share-post" data-post="${s.id}" title="${esc(t('share.postTo', { site: s.name }))}" aria-label="${esc(t('share.postTo', { site: s.name }))}">
         ${s.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${s.icon}"/></svg>` : `<span class="share-mono" aria-hidden="true">${s.mono}</span>`}
-      </button>`).join('');
+      </button>`).join(''); };
+    postButtons();
+    if (window.i18n) i18n.ready.then(postButtons);
     if (navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) $('shareNative').hidden = false;
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && modal.classList.contains('open')) { e.stopImmediatePropagation(); closeShare(); }
     }, true);
-    if (window.i18n) i18n.onChange(() => { if (modal.classList.contains('open')) { syncControls(); refresh(); haRender(); } });
+    if (window.i18n) i18n.onChange(() => { postButtons(); if (modal.classList.contains('open')) { syncControls(); refresh(); haRender(); } });
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', wire) : wire();
 

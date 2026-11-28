@@ -6,7 +6,7 @@ COPY go.mod go.sum ./
 RUN go mod download && go build modernc.org/sqlite
 COPY *.go ./
 COPY static ./static
-ARG VERSION=docker
+ARG VERSION=dev  # `make docker` passes the real one (git describe); dev hides it in the footer
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o shuffllm .
 
 # ── Run ──

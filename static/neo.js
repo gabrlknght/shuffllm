@@ -207,6 +207,9 @@
     }
     if (level === 'off' || !isNeo()) stillBloom();
     startRain(); startBloom(); pickCodes();
+    labelButton();
+  }
+  function labelButton() {
     const btn = document.getElementById('effectsBtn');
     if (btn) {
       const l = label();
@@ -224,7 +227,7 @@
     apply,
   };
   new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  if (window.i18n) i18n.onChange(apply);
+  if (window.i18n) { i18n.ready.then(labelButton); i18n.onChange(apply); } // the label again once translations are in
   document.addEventListener('visibilitychange', apply);
   reduce.addEventListener('change', () => { if (reduce.matches) { level = 'off'; apply(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();

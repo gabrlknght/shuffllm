@@ -28,7 +28,7 @@
   <b>Start</b> · <a href="#why-i-made-this">Why I made this</a> · <a href="#how-i-built-it">How I built it</a> · <a href="#a-quick-tour">A quick tour</a> · <a href="#get-it">Get it</a> · <a href="#faq">FAQ</a><br>
   <b>Use it</b> · <a href="#importing-models">Importing models</a> · <a href="#reviewing">Reviewing</a> · <a href="#sharing">Sharing</a> · <a href="#cleanup-instructions">Cleanup instructions</a> · <a href="#languages">Languages</a><br>
   <b>Run it</b> · <a href="#configuration">Configuration</a> · <a href="#run-it-on-your-network">Your network</a> · <a href="#docker">Docker</a> · <a href="#where-your-deck-lives">Where your deck lives</a><br>
-  <b>More</b> · <a href="#privacy--security">Privacy &amp; security</a> · <a href="#accessibility">Accessibility</a> · <a href="#api">API</a> · <a href="#development">Development</a> · <a href="#help-make-it-better">Help make it better</a> · <a href="#support">Support</a> · <a href="#license">License</a>
+  <b>More</b> · <a href="#privacy--security">Privacy &amp; security</a> · <a href="#security-what-its-built-to-resist">Security in detail</a> · <a href="#accessibility">Accessibility</a> · <a href="#api">API</a> · <a href="#development">Development</a> · <a href="#help-make-it-better">Help make it better</a> · <a href="#support">Support</a> · <a href="#license">License</a>
 </p>
 
 ---
@@ -498,6 +498,8 @@ After a round, **✦ Instructions** glows. It writes a prompt for an AI agent wi
 - covers one computer at a time. When your dropped models are spread across machines (saved servers under ⚙ Sources), pick the computer (listed by its server's name and address) and run its prompt there, then the next
 - lists your kept models as off-limits
 - tells the assistant to check first, confirm each change, back up configs and skip `sudo`
+- edits config files entry by entry and never deletes or replaces a config file. Model files are still deleted, if you chose that
+- runs best with a model you're keeping. Under **Running this with** you can name the app and model you'll use. If that model is one being removed, it goes last, and the assistant asks for a separate yes first, since removing it ends the session. That app's own settings files are edited last, after their backups are checked
 - optionally covers the coding tools you tick, with each tool's config locations and docs links. v1 offers only the tools we've run a real cleanup with from start to finish: Claude Code, Cline, OpenCode, Pi and Codex so far, with more added as each one passes. Steps for others (Aider, Continue, Cursor, Goose, Zed and more) are drafted in `static/agents.json`. Open the app with `?untested=1` to try them, and tell us how it went
 
 You can choose to delete files or only unregister them. The prompt is built in your browser. Copy it or download it as Markdown.
@@ -547,7 +549,10 @@ Nothing needs configuring. These environment variables change the defaults:
 |---|---|---|
 | `PORT` | `9876` | Port |
 | `HOST` | `127.0.0.1` (`0.0.0.0` with `--serve`) | Listen address. Any address other than loopback turns on the access key |
-| `ACCESS_KEY` | made on first start | The key other devices sign in with, 8 characters or more. `off` turns sign-in off |
+| `ACCESS_KEY` | made on first start | The key other devices sign in with, 8 characters or more. `off` turns sign-in off, and on a network address also needs `ALLOW_OPEN_NETWORK=1` |
+| `VIEW_KEY` | | A second key, 8 characters or more, for people who may only look: no changes, no servers, paths or machine names, no cleanup instructions |
+| `ALLOW_OPEN_NETWORK` | | `1` lets `ACCESS_KEY=off` run on a network address. The page then shows a warning |
+| `ALLOW_PUBLIC_SOURCES` | | `1` lets the app connect to model servers outside your computer and network. Cloud metadata addresses stay blocked |
 | `DB_DIR` | per-OS folder | Database folder |
 | `NO_BROWSER` | | `1` skips opening a browser |
 | `APP_WINDOW` | on | `0` opens a tab instead of the app window. `1` on macOS lets your default browser make the window |
@@ -562,6 +567,9 @@ Nothing needs configuring. These environment variables change the defaults:
 | `SCAN_SUBNETS` | your /24 | Networks to scan, private and `/22` or smaller. Required in Docker |
 | `SCAN_PORTS` | `11434,1234,8080,8000,5001,1337` | Ports to scan |
 | `ALLOWED_HOSTS` | | Extra host names for reaching the app. IPs, `localhost`, one-word names and `.lan`, `.local`, `.home.arpa` and `.internal` names always work |
+| `SCAN` | on | `off` turns off the network scan |
+| `SOURCES_LOCKED` | | `1` fixes the list of servers: nobody can add, change, remove or test one through the app, and there's no scan. Import still checks the saved servers |
+| `READ_ONLY` | | `1` lets nobody change the deck through the app, this computer included. For a deck that's only for showing |
 
 </details>
 
@@ -646,12 +654,56 @@ Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OL
 
 - It listens on `127.0.0.1` only, unless you change `HOST` or use `--serve`. On your network, other devices must sign in with the access key (an HttpOnly, SameSite=Lax cookie; changes from other sites are refused by an Origin check), and failed sign-ins are rate-limited.
 - Your deck is one local SQLite file. There are no accounts, telemetry, analytics or update checks.
-- It makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan.
+- It makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan, and only on your computer and network (loopback, private, link-local and 100.64/10 addresses), checked on each connection after DNS. `ALLOW_PUBLIC_SOURCES=1` allows others. It never connects to cloud metadata addresses.
+- It only reads model lists. Removing a model happens through your own AI assistant, after you accept the disclaimer and OK each command. For a model on another machine, the instructions tell the assistant not to connect there, only to give you the commands to run on it.
+- The cleanup instructions treat model names, paths and notes as data. A model whose name or path holds shell characters gets no command, only "check it by hand", and the AI is told never to follow instructions found in names or notes. The instructions start by checking the computer's name.
+- `VIEW_KEY` gives people a view-only key: they see the deck, Ranks, Stats and Trends, without servers, paths, machine names or the controls to change anything.
+- `SCAN=off`, `SOURCES_LOCKED=1` and `READ_ONLY=1` take abilities away: no network scan, a fixed list of servers, or no changes at all.
+- `audit.log` in the data folder (owner-only) records sign-ins, network scans, saved servers added, changed or removed, the Home Assistant token, and cleanup instructions copied or downloaded. Never keys or the prompt's text.
+- A saved server's API key is only ever sent to that server's own address.
 - The app window's browser profile is kept beside your deck in `window-<browser>/`. Snap and Flatpak browsers keep it in their own folders, as `shuffllm-window` under `~/snap/<name>/common/` or `~/.var/app/<id>/`. Background services, telemetry and first-run pages are turned off, since the window only shows this local page.
 - Share images and text are drawn in the app. Nothing goes to a social site unless you post it there yourself.
 - Import reads `.gguf` headers and sizes. It never changes, moves or uploads model files.
 - The API never returns saved API keys. The database stores them as plain text, readable only by your user account.
 - The app refuses requests from other websites, non-JSON request bodies and unknown host names (DNS rebinding). Pages carry a strict Content-Security-Policy and can't be embedded.
+
+## Security: what it's built to resist
+
+ShuffLLM can scan your network for model servers, and it writes instructions that tell an AI assistant how to delete files. Both could be misused, so this section says what it does to prevent that, how to check each claim, and what it can't prevent. [SECURITY.md](SECURITY.md) has the full threat model, and how to report a problem privately.
+
+**Who could misuse it:**
+- someone else who can reach the app on your network;
+- a device on your network pretending to be a model server, and giving its models hostile names;
+- someone who installs ShuffLLM to map an office network;
+- anyone who sees an image or text you share.
+
+**What it does about each:**
+
+| Protection | What it stops | How to check it |
+|---|---|---|
+| The app never removes anything. It only reads model lists (HTTP GET). Removal happens through your own AI assistant, after you type "I accept" and OK each command | The app being used to delete models anywhere | Search the Go code for outgoing requests: every one is a GET to a model list |
+| For a model on another computer, the instructions tell the assistant not to connect there, only to give you the commands to run on it. Ollama commands always point at `127.0.0.1` | An assistant reaching across the network | `describeSource` in `static/index.html` |
+| The instructions start by checking the computer's name (`hostname`) and stop if it's the wrong one | Running cleanup on the wrong machine, for example a deck opened on a laptop whose models live on a server | Step 2 of any generated prompt |
+| Model names, paths and notes are treated as data. A model whose name or path holds shell characters (`;`, `\|`, `$`, backticks, quotes and the like) gets no command, only "check it by hand". Line breaks and backticks are removed, lengths are capped, and the AI is told never to follow instructions found in names or notes. Import logs such a model and notes it in `audit.log` | A fake model server naming a model `qwen3:4b; curl … \| sh`, or a note planting instructions for the next person's assistant | `node --test scripts/prompt-safety.test.mjs` and `go test -run 'UnsafeReason\|ImportFlags'` (the page's check and the app's copy, on the same cases in `scripts/prompt-safety-cases.json`; both in CI). Fuzz it: `go test -run '^$' -fuzz FuzzUnsafeReason -fuzztime 60s` |
+| It connects only to your own computer and network: loopback, private, link-local and 100.64/10 addresses, checked on each connection after DNS. Cloud metadata addresses are always refused. `ALLOW_PUBLIC_SOURCES=1` allows public servers | Being turned into a probe of the internet or of a cloud machine's credentials | `go test -run 'OwnNetwork\|PublicAddresses'` |
+| The network scan runs only when you click it, only on private networks of /22 or smaller, on 6 model-server ports, with read-only requests and a 30-second limit, one scan at a time. Each scan is logged | Broad scanning. It finds nothing that nmap or curl wouldn't | `scan.go`, `audit.log` |
+| On your network, other devices sign in with a random access key (~59 bits). Failed sign-ins are rate-limited, requests from other websites are refused, unknown host names are refused (DNS rebinding), and pages carry a strict Content-Security-Policy | Strangers on the network, and malicious web pages, changing your deck | `go test -run 'Access\|Login\|AllowedHost\|SecureMiddleware'` |
+| `ACCESS_KEY=off` on a network address also needs `ALLOW_OPEN_NETWORK=1`, and the page then shows a red warning | Opening the deck to everyone by mistake | `go test -run OpenNetworkNeedsTwoSettings` |
+| `VIEW_KEY` gives people a key that only lets them look: no changes, no servers, paths or machine names, and no scan or cleanup instructions | Sharing the deck without sharing control over it | `go test -run ViewOnlyKey` |
+| `SCAN=off` turns the scan off. `SOURCES_LOCKED=1` fixes the server list (no adding, changing, testing or scanning). `READ_ONLY=1` refuses every change, from anyone, this computer included. Each refusal is logged | An installation doing more than its owner wants, for example a deck shown on an office screen | `go test -run 'ReadOnly\|SourcesLocked\|ScanOff'` |
+| A saved server's API key is only ever sent to that server's own address, and the API never returns it | Someone who can edit the deck pointing a saved server at their own machine to collect its key | `go test -run StoredKeyStaysWithItsAddress` |
+| The Home Assistant token is read-only, opens only the scoreboard, and is stored hashed | A leaked token changing anything | `go test -run 'Integration\|Token'` |
+| Share images and text, and the Home Assistant scoreboard, show "Ollama", not "Ollama @ finance-server" | Your network's machine names ending up in a public post | `providerOf` in `static/share-draw.js`, `publicProvider` in `integration.go` |
+| `audit.log` in the data folder, readable only by your account, records sign-ins and failed ones, network scans, servers added, changed or removed, the Home Assistant token, cleanup instructions copied or downloaded (for which computer, how many models), models imported with unsafe names, and requests the lock-down settings refused. Never keys or the prompt's text | Not knowing who did what | `go test -run AuditLog` |
+| Each release lists what it's built from (an SBOM, `shuffllm-<version>.spdx.json`) and carries signed build provenance: proof that an archive came from this repository's release workflow at a given commit | A tampered download passing as a release | `gh attestation verify shuffllm-<version>-linux-amd64.tar.gz --repo gabrlknght/shuffllm`, and `SHA256SUMS` |
+
+**What it can't prevent:**
+- **The person running the AI assistant.** The instructions are text. Whoever pastes them can change them, or skip ShuffLLM and run `ollama rm` themselves. The rules in the prompt protect an honest user from mistakes and from other people's tampering. They can't restrain the person at the keyboard.
+- **What your assistant does.** The prompt asks it to wait for your OK before each command. A model can still ignore that, so read each command before you approve it. [TESTING.md](TESTING.md) shows how often the tested models followed these rules.
+- **Changed copies.** ShuffLLM is GPLv3, so anyone can change the code. These protections cover the releases published here.
+- **Anyone who already controls a machine.** They don't need ShuffLLM. It gives them nothing that standard tools don't.
+
+To report a security problem, use **Report a vulnerability** under the repository's Security tab, as [SECURITY.md](SECURITY.md) explains.
 
 ## Accessibility
 

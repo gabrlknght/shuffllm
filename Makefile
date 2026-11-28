@@ -67,3 +67,9 @@ smoke:
 
 clean:
 	rm -rf dist
+
+# Rebuild and restart the Docker app with the version from git in its footer
+# (VERSION=v1.0.0-rc19 make docker to set one by hand).
+docker:
+	SHUFFLLM_VERSION=$(VERSION) docker compose up --build -d
+.PHONY: docker

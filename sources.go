@@ -280,11 +280,13 @@ func handleSources(db *sql.DB) http.HandlerFunc {
 			case "PUT":
 				saveSource(db, w, r, id)
 			case "DELETE":
+				old, _ := getSource(db, id)
 				res, _ := db.Exec(`DELETE FROM sources WHERE id=?`, id)
 				if n, _ := res.RowsAffected(); n == 0 {
 					writeJSON(w, 404, map[string]string{"error": "not found"})
 					return
 				}
+				audit(r, "server-removed", map[string]any{"url": old.URL, "label": old.Label})
 				writeJSON(w, 200, map[string]string{"status": "deleted"})
 			default:
 				writeJSON(w, 405, map[string]string{"error": "method not allowed"})
@@ -319,7 +321,13 @@ func saveSource(db *sql.DB, w http.ResponseWriter, r *http.Request, id int64) {
 			return
 		}
 	}
+	// A stored key goes only to the address it was saved for: moving the
+	// server to another address needs the key typed again, so nobody who can
+	// edit the deck can send it to a server of their own.
 	key := existing.apiKey
+	if id != 0 && base != existing.URL {
+		key = ""
+	}
 	if in.ClearKey {
 		key = ""
 	}
@@ -372,6 +380,11 @@ func saveSource(db *sql.DB, w http.ResponseWriter, r *http.Request, id int64) {
 	}
 	saved, _ := getSource(db, id)
 	saved.apiKey = ""
+	action := "server-added"
+	if id != 0 {
+		action = "server-changed"
+	}
+	audit(r, action, map[string]any{"url": saved.URL, "label": saved.Label})
 	writeJSON(w, 200, map[string]interface{}{"source": saved, "probe": probe})
 }
 
@@ -388,7 +401,7 @@ func testSource(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	}
 	key := strings.TrimSpace(in.APIKey)
 	if key == "" && in.ID != 0 {
-		if s, ok := getSource(db, in.ID); ok {
+		if s, ok := getSource(db, in.ID); ok && s.URL == base { // the stored key, only to its own address
 			key = s.apiKey
 		}
 	}

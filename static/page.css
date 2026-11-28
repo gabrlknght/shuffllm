@@ -18,6 +18,7 @@ main { max-width: 68ch; margin: 0 auto; padding: 32px 20px 48px; }
 h1 { font: 700 1.6rem/1.25 'Orbitron', monospace; margin: 0 0 6px; }
 .effective { color: var(--text-dim); font-size: 0.9rem; margin: 0 0 28px; }
 .lede { font-size: 1.08rem; margin: 0 0 8px; }
+.say { margin: 0 0 8px; font-style: italic; color: var(--text-dim); }
 h2 { font-size: 1.1rem; font-weight: 600; margin: 32px 0 8px; }
 ul { padding-left: 1.2rem; }
 li { margin: 4px 0; }

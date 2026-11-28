@@ -86,7 +86,11 @@
         FRONTIER_HUES.forEach((h, i) => g.addColorStop(i / (FRONTIER_HUES.length - 1), h));
         return g;
       }
-      const metaOf = m => [makerName(m), m.provider, m.quant, m.size_gb ? m.size_gb.toFixed(1) + ' GB' : ''].filter(Boolean);
+      // The runtime without the machine: "Ollama @ finance-server" → "Ollama".
+      // Shared pictures and text get posted publicly; a network's machine
+      // names and addresses stay out of them.
+      const providerOf = m => String(m.provider || '').replace(/\s@\s.*$/, '');
+      const metaOf = m => [makerName(m), providerOf(m), m.quant, m.size_gb ? m.size_gb.toFixed(1) + ' GB' : ''].filter(Boolean);
       const statusOf = m => m.approved === true ? t('sb.kept') : m.approved === false ? t('sb.dropped') : t('filter.unseen');
       const theme = () => (PALETTES[opts.theme] ? opts.theme : env.theme());
       const palette = () => opts.palette || PALETTES[theme()];
@@ -538,7 +542,7 @@
         nameLines.forEach(l => { c.fillText(l, bx, by); by += 30 * k; });
         if (opts.meta) {
           c.fillStyle = P.dim; c.font = `500 ${Math.round(16 * k)}px ${SANS}`;
-          c.fillText(fit(c, [makerName(m), m.provider || t('card.local')].filter(Boolean).join(' · '), bw), bx, by); by += 30 * k;
+          c.fillText(fit(c, [makerName(m), providerOf(m) || t('card.local')].filter(Boolean).join(' · '), bw), bx, by); by += 30 * k;
           let px = bx;
           [m.quant, m.size_gb ? m.size_gb.toFixed(1) + 'G' : ''].filter(Boolean).forEach(tag => {
             c.font = `600 ${Math.round(15 * k)}px ${SANS}`;

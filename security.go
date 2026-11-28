@@ -91,6 +91,12 @@ func secure(next http.Handler) http.Handler {
 		if requireAccess(w, r) {
 			return
 		}
+		if viewerRefused(w, r) {
+			return
+		}
+		if lockdownRefused(w, r) {
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/api/") && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 			if !sameOrigin(r) {
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "cross-site request refused"})
