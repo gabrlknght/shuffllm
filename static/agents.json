@@ -1,5 +1,5 @@
 {
- "about": "Only tools with a \"tested\" entry (a real end-to-end cleanup run: date and setup) are shown in the app; add ?untested=1 to the app's URL to see the rest while testing them. Where coding tools keep their local-model settings, for the cleanup prompt. English only: the prompt is written in English. Each entry lists the official sources it was checked against and the date. scripts/check-agent-docs.py flags entries whose sources have changed. Each tool's icon is a one-colour logo in static/tool-icons, with its source in icon_source. The logos are their owners' trademarks, shown only to identify each tool.",
+ "about": "Only tools with a \"tested\" entry (a real end-to-end cleanup run: date and setup) are shown in the app; add ?untested=1 to the app's URL to see the rest while testing them. Where coding tools keep their local-model settings, for the cleanup prompt. English only: the prompt is written in English. Each entry lists the official sources it was checked against and the date. scripts/check-agent-docs.py flags entries whose sources have changed. Each tool's icon is a one-colour logo in static/tool-icons, with its source in icon_source. The logos are their owners' trademarks, shown only to identify each tool. prompt: what the cleanup prompt shows for the tool (rc30): its global files, what to remove in each, and anything that isn't a file. steps: the fuller notes from the docs.",
  "tools": [
   {
    "id": "continue",
@@ -17,7 +17,8 @@
     "Also check YAML files in `~/.continue/models/` and, in each project, `.continue/models/`, `.continue/agents/`, `.continue/assistants/` and `.continue/configs/`."
    ],
    "icon": "tool-icons/continue.svg",
-   "icon_source": "https://github.com/continuedev/continue/blob/main/docs/logo/light.svg"
+   "icon_source": "https://github.com/continuedev/continue/blob/main/docs/logo/light.svg",
+   "prompt": {"files": [{"path": "~/.continue/config.yaml", "what": "remove each `models:` entry whose `model` is the model"}]}
   },
   {
    "id": "cline",
@@ -36,7 +37,8 @@
     "The oldest versions kept settings in VS Code's internal storage, which can't be edited by hand. If the model still shows up, change it in Cline Settings → API Provider."
    ],
    "icon": "tool-icons/cline.svg",
-   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=cline"
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=cline",
+   "prompt": {"files": [{"path": "~/.cline/data/settings/providers.json", "what": "clear a provider's `model` if it names the model"}, {"path": "~/.cline/data/settings/models.json", "what": "remove the model's entry"}], "also": "Older Cline versions keep the model in Cline Settings → API Provider. If it still shows there, tell me to change it."}
   },
   {
    "id": "roo",
@@ -55,7 +57,8 @@
     "Exported `roo-code-settings.json` files, often in `~/Documents`, may also list the model, with API keys in plain text."
    ],
    "icon": "tool-icons/roo.svg",
-   "icon_source": "https://github.com/RooCodeInc/Roo-Code/blob/main/src/assets/images/roo-logo.svg"
+   "icon_source": "https://github.com/RooCodeInc/Roo-Code/blob/main/src/assets/images/roo-logo.svg",
+   "prompt": {"files": [], "also": "Roo Code keeps its models in VS Code's secret storage, which can't be edited by hand. Tell me to remove the model in Roo Code Settings → API configuration profiles."}
   },
   {
    "id": "kilo",
@@ -73,7 +76,8 @@
     "Versions before 7 kept settings in VS Code's internal storage. Remove those in the extension's settings."
    ],
    "icon": "tool-icons/kilo.svg",
-   "icon_source": "https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-console/public/kilo-logo.svg (letters only, without the black tile)"
+   "icon_source": "https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-console/public/kilo-logo.svg (letters only, without the black tile)",
+   "prompt": {"files": [{"path": "~/.config/kilo/kilo.jsonc", "what": "remove the model's `provider.<id>.models.<model>` entry, and the top-level `model` or an `agent.*.model` line that names it"}]}
   },
   {
    "id": "aider",
@@ -92,7 +96,8 @@
     "Server addresses may also be set as environment variables (`OLLAMA_API_BASE`, `LM_STUDIO_API_BASE`, `OPENAI_API_BASE`) in a shell profile or the Windows user environment. Report these rather than editing them."
    ],
    "icon": "tool-icons/aider.svg",
-   "icon_source": "Traced from https://github.com/Aider-AI/aider/blob/main/aider/website/assets/icons/android-chrome-192x192.png (6x5 pixel art, scanline gaps kept)"
+   "icon_source": "Traced from https://github.com/Aider-AI/aider/blob/main/aider/website/assets/icons/android-chrome-192x192.png (6x5 pixel art, scanline gaps kept)",
+   "prompt": {"files": [{"path": "~/.aider.conf.yml", "what": "remove a `model:` line that names the model (written like `ollama_chat/<model>`)"}, {"path": "~/.aider.model.settings.yml", "what": "remove the model's entry"}]}
   },
   {
    "id": "opencode",
@@ -112,7 +117,8 @@
     "OpenCode 2 also discovers Ollama, LM Studio and vLLM models by itself. Those disappear once the model is gone from the server."
    ],
    "icon": "tool-icons/opencode.svg",
-   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=opencode"
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=opencode",
+   "prompt": {"files": [{"path": "~/.config/opencode/opencode.json", "what": "remove the model's entry under `provider.<id>.models` (or `providers.<id>.models`), and the top-level `model` line if it names the model"}]}
   },
   {
    "id": "zed",
@@ -131,7 +137,8 @@
     "With auto-discovery on, the default, there may be no entry at all. The model leaves Zed once it's gone from the server."
    ],
    "icon": "tool-icons/zed.svg",
-   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=zed"
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=zed",
+   "prompt": {"files": [{"path": "~/.config/zed/settings.json", "win": "~/AppData/Roaming/Zed/settings.json", "what": "remove the model's item from `language_models.<provider>.available_models`, and `agent.default_model` if it names the model"}]}
   },
   {
    "id": "codex",
@@ -152,7 +159,8 @@
     "Codex's default sandbox blocks network access, and `ollama` reaches its server over the network, even on this computer. If an `ollama` command fails with \"operation not permitted\", don't work around it: tell me to restart Codex with `codex --sandbox workspace-write -c sandbox_workspace_write.network_access=true` (the network setting only works in workspace-write mode), or give me the commands to run myself."
    ],
    "icon": "tool-icons/codex.svg",
-   "icon_source": "LobeHub icons (MIT): https://github.com/lobehub/lobe-icons (Codex)"
+   "icon_source": "LobeHub icons (MIT): https://github.com/lobehub/lobe-icons (Codex)",
+   "prompt": {"files": [{"path": "~/.codex/config.toml", "what": "remove the `model` line and the `review_model` line if they name the model. Keep the `[model_providers.*]` tables"}], "also": "Codex's sandbox blocks network access, and `ollama` needs it even on this computer. If an `ollama` command fails with \"operation not permitted\", stop and tell me to restart Codex with `codex --sandbox workspace-write -c sandbox_workspace_write.network_access=true`."}
   },
   {
    "id": "goose",
@@ -170,7 +178,8 @@
     "Goose's built-in Local provider downloads GGUF files into the shared Hugging Face cache (`~/.cache/huggingface/hub` by default). Delete one only if it's a model to remove and no kept model uses it."
    ],
    "icon": "tool-icons/goose.svg",
-   "icon_source": "https://github.com/aaif-goose/goose/blob/main/documentation/static/img/goose.svg"
+   "icon_source": "https://github.com/aaif-goose/goose/blob/main/documentation/static/img/goose.svg",
+   "prompt": {"files": [{"path": "~/.config/goose/config.yaml", "win": "~/AppData/Roaming/Block/goose/config/config.yaml", "what": "remove `providers.<id>.model` and a `GOOSE_MODEL` line if they name the model"}]}
   },
   {
    "id": "cursor",
@@ -188,7 +197,8 @@
     "In Cursor Settings → Models, remove custom model names for removed models. Cursor may show a name without `-` and `:` (`gpt-oss:20b` as `gptoss20b`), so match loosely. Turn off the base URL override if it only served those models, and shut down any tunnel that existed only for them."
    ],
    "icon": "tool-icons/cursor.svg",
-   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=cursor"
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=cursor",
+   "prompt": {"files": [], "also": "Cursor keeps custom models in Cursor Settings → Models, not in a file. Tell me to remove the model there (Cursor may show `gpt-oss:20b` as `gptoss20b`)."}
   },
   {
    "id": "pi",
@@ -207,7 +217,8 @@
     "Models downloaded through Pi's `/llama` menu are kept by the llama.cpp server, not Ollama. If a model to remove came from there, ask me where that server keeps its models before deleting anything."
    ],
    "icon": "tool-icons/pi.svg",
-   "icon_source": "https://pi.dev/logo-auto.svg (linked from https://github.com/earendil-works/pi)"
+   "icon_source": "https://pi.dev/logo-auto.svg (linked from https://github.com/earendil-works/pi)",
+   "prompt": {"files": [{"path": "~/.pi/agent/models.json", "what": "remove the model's entry in `providers.<id>.models` (matched by `id`), and its `modelOverrides` entry if there is one"}, {"path": "~/.pi/agent/settings.json", "what": "remove the `defaultModel` line if it names the model, the model from `enabledModels`, and its key in `compaction.modelOverrides`"}]}
   },
   {
    "id": "claude-code",
@@ -230,7 +241,8 @@
     "A removed model isn't rejected at startup; the first request fails. `/status` shows which settings file sets the model. Anthropic doesn't support routing Claude Code to non-Claude models, so a local-model setup came through a gateway or an Anthropic-compatible server; the steps above undo it."
    ],
    "icon": "tool-icons/claude-code.svg",
-   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=claude"
+   "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=claude",
+   "prompt": {"files": [{"path": "~/.claude/settings.json", "what": "remove the `model` line if it names the model, and any `env` entry (`ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_*_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`) whose value is the model"}]}
   }
  ]
 }
