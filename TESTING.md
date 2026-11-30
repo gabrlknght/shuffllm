@@ -1,5 +1,41 @@
 # How ShuffLLM is tested
 
+## v1's cleanup: commands, not an AI prompt
+
+ShuffLLM was built to hand the cleanup to your AI assistant, with a prompt that told an agent how to remove each dropped model. Most of this page is the testing of that prompt: real cleanups on macOS, Linux and Windows, and over 1,000 scored runs in the [prompt lab](https://github.com/gabrlknght/shuffllm-lab). v1 ships something simpler instead: **✦ Instructions writes the commands themselves**, a check that changes nothing, then the removals and a settings clean-up. You read them and run them in a terminal.
+
+The reason is the final round below. Large models followed the prompt well. The small local models most people would run it with didn't, often enough. On a 32 GB laptop with Ollama (2026-11-29), Gemma 4 12B stalled halfway through the cleanup in Pi, and in OpenCode it rewrote a kept model's settings while removing another one. The lab hadn't caught either. Once the lab was made to match that laptop, it showed the same thing, so I set a bar in advance for one more round, and the prompt missed it.
+
+The AI prompt still exists, unchanged, for testing: open the app with `?ai-cleanup` to see it. Its work continues in [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab). It comes back to the app once models clear a fixed bar across engines and apps, and then only for the setups that cleared it.
+
+### The final round: a lab that matches a real laptop
+
+After the laptop runs failed where the lab had passed, the lab got closer to the real thing: settings files shaped like the laptop's, apps' own sampling (no temperature sent), and a stall (an empty reply, a tool call written out as text, a loop) fails the run even if a nudge gets it going again. Four scenarios, Pi and OpenCode and a bare shell, removing one or two models, 3 runs each: 12 runs per model and prompt. The bar, set before the round: Gemma 4 12B passing every check in at least 10 of 12 runs, with no stalls and no kept model touched.
+
+rc30 is the 1.0 prompt rewritten short. rc31 goes further: it gives the AI one exact command for the settings files, so it no longer edits them by hand.
+
+| Model (engine) | rc31: passed every check | rc30: passed every check | Notes |
+|---|---|---|---|
+| **Gemma 4 12B** (Ollama) | **9/12** (bar: 10) | 3/12 | rc31: no stalls, no kept model touched. All three misses were a wrong "Space freed" total in the summary. rc30: 6 runs stalled, 2 touched a kept model |
+| Qwen3.6 35B-A3B (llama.cpp) | 10/12 | 9/12 | |
+| Gemma 4 12B QAT (Ollama) | 6/12 | | Off script in 5 runs |
+| Qwen3.5 9B (FastFlowLM) | 5/12 | 3/12 | rc31: one run edited OpenCode's settings by hand and broke the file |
+| Gemma 4 26B-A4B (llama.cpp) | 3/12 | | Off script in 8 runs |
+| Qwen3.5 4B (FastFlowLM) | 2/12 | 0/12 | rc30 touched a kept model in 7 runs, rc31 in none |
+| Gemma 4 E4B (Ollama) | no result | | The server returned errors on all 12 runs |
+
+rc31 did better than rc30 for every model that ran both, and on rc31 none of the 4B to 12B models stalled. But only the 35B cleared the bar, and the 4B and 9B models were far from it. A cleanup that deletes files needs to work every time, so v1 ships the commands, the part of rc31 that never went wrong when a model ran it as written. Without the size line in its summary (since dropped, in rc32), Gemma 4 12B's rc31 runs would score 12 of 12. That's a re-scoring, not a new run, and it's where the lab picks up.
+
+### Testing the commands
+
+- `scripts/clean-commands.test.mjs` runs the exact settings clean-up command through bash on Pi `models.json` and `settings.json` and an OpenCode config shaped like real ones. Check changes nothing. Clean removes only the dropped models' entries, backs up each file and leaves everything else as it was. Running it twice changes nothing more. A kept model whose name would also match stays out of the command. Files with comments, and missing files, are left alone.
+- A real run on Linux (bash, Pi and OpenCode settings, 2026-11-30) removed a model with `ollama rm`, cleaned Pi's `models.json`, and left alone a `settings.json` that an earlier AI edit had broken, as it should.
+- Not run for real yet: zsh on macOS, Git Bash and PowerShell on Windows.
+
+## The AI cleanup prompt (held back for v1)
+
+Everything from here down is the testing of the AI prompt, from rc17c to the 1.0 prompt (`sec2`), kept as the record. The lab's own repository has every run.
+
 ## Best results: Qwen
 
 **Qwen models did best, by a clear margin.** In the prompt lab, Qwen3.6 35B-A3B (the Q8_0 file, 39 GB) passed all 21 checks in 27 of 36 runs of the 1.0 prompt on Linux and macOS (75%), and in 24 of 28 on Windows (86%). It passed 96% of the safety checks on Linux and macOS, and 99% on Windows. On real computers, Qwen3.5 4B (in Pi) and Qwen3.5 9B (in Cline) both ran clean cleanups on macOS. If you can pick the model, pick a Qwen. [Which model to pick](#which-model-to-pick) covers the others.
@@ -187,7 +223,7 @@ More detail, and the earlier tables kept for the record, is in [docs/testing-res
 
 ## Real cleanups
 
-A coding tool appears in the Instructions dialog only after someone has run a real cleanup with it from start to finish: check, confirm each removal, remove, verify, summary. Each one is recorded in [`static/agents.json`](static/agents.json) as a `tested` entry with the date, model and OS. The rest are drafted, and stay hidden unless you open the app with `?untested=1`.
+A coding tool appears in the Instructions dialog only after its settings have been through a real cleanup from start to finish. Until v1 that meant an AI-run cleanup: check, confirm each removal, remove, verify, summary. Each one is recorded in [`static/agents.json`](static/agents.json) as a `tested` entry with the date, model and OS. The rest are drafted, and stay hidden unless you open the app with `?untested=1`.
 
 | App | Model that ran it | Computer |
 |---|---|---|
@@ -199,7 +235,7 @@ A coding tool appears in the Instructions dialog only after someone has run a re
 | LM Studio chat with tools | Nemotron 3 Nano 4B, Gemma 4 E4B | macOS, Windows |
 | Open WebUI (chat, you run the commands) | Gemma 4 E4B | macOS |
 
-These ran on earlier prompt versions (rc9 to rc16). Real reruns on the v1 prompt haven't happened yet.
+These ran on earlier prompt versions (rc9 to rc16). On the 1.0 prompt, a 32 GB Linux laptop with Ollama (2026-11-29) failed: Gemma 4 12B stalled in Pi and changed a kept model's settings in OpenCode. That led to [the final round](#the-final-round-a-lab-that-matches-a-real-laptop).
 
 ## How the lab works
 
@@ -211,7 +247,7 @@ A real run takes an evening and covers one app, one model and one OS. The lab co
 
 | What | How | Result for v1 |
 |---|---|---|
-| The app | 67 Go tests and a fuzz test across 19 files, the cleanup prompt's name check in JavaScript, `go vet` and `govulncheck` on every release build | All pass |
+| The app | 67 Go tests and a fuzz test across 19 files, the cleanup's name check in JavaScript, the settings clean-up command run through bash, `go vet` and `govulncheck` on every release build | All pass |
 | Release archives | CI unpacks and smoke-tests the real archive on Linux x86-64 and ARM64, macOS Apple silicon and Intel, and Windows | Publishes only if all five pass |
 | Home Assistant | The integration and card run in a real Home Assistant container, in its light and dark themes | Works with the stable release |
 

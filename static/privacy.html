@@ -62,11 +62,11 @@
       <li>Servers you add under Sources, with any API keys you enter.</li>
       <li>The access key other devices sign in with, in a file called <code>access-key</code>.</li>
       <li>If you connect Home Assistant, a fingerprint (SHA-256 hash) of its read-only token. The token itself isn't kept.</li>
-      <li>An audit log, <code>audit.log</code>: sign-ins and failed sign-ins, network scans, servers added, changed or removed, the Home Assistant token made or revoked, cleanup instructions copied or saved, and changes a lock-down setting refused. It never holds keys, tokens or the text of a prompt, and it starts over after 1 MB.</li>
+      <li>An audit log, <code>audit.log</code>: sign-ins and failed sign-ins, network scans, servers added, changed or removed, the Home Assistant token made or revoked, cleanup commands copied, and changes a lock-down setting refused. It never holds keys, tokens or the text of the commands, and it starts over after 1 MB.</li>
     </ul>
     <h3>Where it lives</h3>
     <p>All of it is in one folder: <code>~/.local/share/shuffllm/</code> on Linux, <code>~/Library/Application Support/shuffllm/</code> on macOS, <code>%AppData%\shuffllm\</code> on Windows, or the <code>/data</code> volume in Docker. The files are readable only by your user account. Saved API keys are stored as plain text there, so guard the folder like a password.</p>
-    <p>Your browser keeps your display settings: theme, language, card size, sounds, the emoji you used recently, the coding tools you ticked and the app and model you picked under "Running this with" in ✦ Instructions, and your ⤴ Share settings. When the app opens in its own window, that window's browser profile is kept in a <code>window-&lt;browser&gt;</code> folder beside your deck (<code>shuffllm-window</code> in their own folder for Snap and Flatpak browsers). It holds only these settings, with the browser's background services, telemetry and first-run pages turned off. On Linux, the app also adds its icon and a hidden launcher entry under <code>~/.local/share</code>, so the window shows the ShuffLLM icon.</p>
+    <p>Your browser keeps your display settings: theme, language, card size, sounds, the emoji you used recently, the coding tools you ticked in ✦ Instructions, and your ⤴ Share settings. When the app opens in its own window, that window's browser profile is kept in a <code>window-&lt;browser&gt;</code> folder beside your deck (<code>shuffllm-window</code> in their own folder for Snap and Flatpak browsers). It holds only these settings, with the browser's background services, telemetry and first-run pages turned off. On Linux, the app also adds its icon and a hidden launcher entry under <code>~/.local/share</code>, so the window shows the ShuffLLM icon.</p>
     <h3>Removing it</h3>
     <p>Delete the folder above, or run <code>docker volume rm shuffllm_model-data</code> for Docker. <code>shuffllm --uninstall</code> also removes the icon and launcher entries, and <code>--uninstall-service</code> the background service. Nothing is stored anywhere else.</p>
   </section>
@@ -87,7 +87,7 @@
     <p>The scan runs only when you click Scan my network. It checks the usual model-server ports on private addresses in your own /24, or in the private networks set under Sources or in <code>SCAN_SUBNETS</code> (a /22 at most, four at most), for 30 seconds at most. It sends no keys, saves nothing unless you click Add, and each scan goes into the audit log. Only scan networks you own or may scan: some workplaces treat port scans as a security incident.</p>
     <h3>What leaves your computer</h3>
     <p>Nothing you don't ask for. Fonts and everything else are built in, so the app makes no internet requests of its own. It doesn't check for updates, report errors or collect usage data. It contacts only the model servers you add or scan, and a website if you click its link.</p>
-    <p>✦ Instructions builds its prompt in your browser. The prompt includes model names, paths and notes. It goes nowhere unless you copy it to an AI assistant, and then that assistant's privacy terms apply.</p>
+    <p>✦ Instructions builds its cleanup commands in your browser. They include model names and the paths of your coding tools' settings files. They go nowhere unless you copy them. If you paste them into an AI assistant rather than a terminal, that assistant's privacy terms apply.</p>
     <p>⤴ Share draws its images and text in your browser from your deck. They go nowhere until you save, copy or post them. A post button only opens that site's post box in your normal browser, with the text you see filled in. Notes are left out unless you tick them. Home Assistant reads your rankings through its read-only token. Neither one names your machines: they say "Ollama", never "Ollama @ your-server".</p>
   </section>
 
@@ -95,7 +95,7 @@
     <h2>Who can reach it</h2>
     <p>Only this computer, unless you open the app to your network with <code>--serve</code>, <code>--install-service</code>, <code>HOST=0.0.0.0</code> or Docker. Then other devices must sign in with the access key, and anyone with it can view and change your deck. Sign-ins are limited to 10 tries a minute per device.</p>
     <ul>
-      <li><code>VIEW_KEY</code> gives out a second key that can only look. It shows the deck, Ranks, Stats and Trends, but no servers, paths or machine names, and no cleanup instructions.</li>
+      <li><code>VIEW_KEY</code> gives out a second key that can only look. It shows the deck, Ranks, Stats and Trends, but no servers, paths or machine names, and no cleanup commands.</li>
       <li><code>SCAN=off</code>, <code>SOURCES_LOCKED=1</code> and <code>READ_ONLY=1</code> take abilities away for everyone, this computer included, until the app restarts with other settings.</li>
       <li>Turning sign-in off on a network takes two settings, <code>ACCESS_KEY=off</code> and <code>ALLOW_OPEN_NETWORK=1</code>, and then every page shows a warning.</li>
     </ul>

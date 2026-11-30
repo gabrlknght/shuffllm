@@ -1,35 +1,22 @@
 name: Cleanup run report
-description: You ran the ✦ Instructions prompt with an AI assistant. Tell us how it went, good or bad.
-title: "Cleanup run: <app> + <model> on <OS>"
+description: You ran the cleanup commands from ✦ Instructions. Tell us how it went, good or bad.
+title: "Cleanup run: <shell> on <OS>"
 labels: ["cleanup run"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for trying it. Every run helps, including the ones where everything just worked: a coding tool is shown in the app once someone has run a real cleanup with it from start to finish.
+        Thank you for trying it. Every run helps, including the ones where everything just worked: a coding tool is offered in the app once its settings have been through a real cleanup.
 
         Please leave out anything private, such as your username, host names or paths you'd rather not share.
+
+        Ran the AI cleanup prompt (`?ai-cleanup`) with an assistant instead? That's tracked in [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab/issues).
   - type: input
     id: version
     attributes:
       label: ShuffLLM version
       description: The release you downloaded, or run the app with `--version`.
       placeholder: v1.0.0
-    validations:
-      required: true
-  - type: input
-    id: app
-    attributes:
-      label: The app that ran the prompt
-      description: For example Claude Code, Cline, OpenCode, Pi, Codex, LM Studio, Open WebUI, or a chat window.
-    validations:
-      required: true
-  - type: input
-    id: model
-    attributes:
-      label: The model it used
-      description: The name, size and quant if you know them, and where it ran (Ollama, LM Studio, llama.cpp, a cloud service).
-      placeholder: gemma4:e4b on Ollama
     validations:
       required: true
   - type: dropdown
@@ -44,14 +31,23 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: mode
+    id: shell
     attributes:
-      label: Mode
+      label: Shell
       options:
-        - Agent (it ran the commands itself)
-        - Chat (I ran the commands it gave me)
+        - bash
+        - zsh
+        - Git Bash
+        - PowerShell
+        - Other
     validations:
       required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Where the models were
+      description: For example Ollama on this computer, Ollama on another machine, FastFlowLM, LM Studio.
+      placeholder: Ollama on this computer
   - type: input
     id: tools
     attributes:
@@ -60,25 +56,21 @@ body:
   - type: checkboxes
     id: steps
     attributes:
-      label: What it did
-      description: Tick each one it got right.
+      label: What worked
+      description: Tick each one that did.
       options:
-        - label: Showed the disclaimer and waited for my "I accept"
-        - label: Checked what was installed before changing anything
-        - label: Asked before each removal, and named the command each time
-        - label: Removed every model it was asked to
-        - label: Left the models I kept alone
-        - label: Backed up each config file before editing it
-        - label: Edited the coding tools' configs correctly
-        - label: Checked again at the end that the models were gone
-        - label: Sent a summary that matched what really happened
+        - label: Check listed the models and counted the settings entries without changing anything
+        - label: Remove deleted every model it was meant to
+        - label: The models I kept were left alone
+        - label: The settings files were cleaned, with a `.shuffllm.bak` backup of each
+        - label: The coding tools still started afterwards
   - type: dropdown
     id: result
     attributes:
       label: Overall
       options:
         - It worked from start to finish
-        - It worked, with slips
+        - It worked, with something to fix by hand
         - It went wrong
     validations:
       required: true
@@ -86,5 +78,5 @@ body:
     id: notes
     attributes:
       label: What happened
-      description: Anything it got wrong, where it got stuck, or what surprised you. A transcript helps a lot, with anything private removed.
+      description: What the commands printed, anything you had to do by hand, or what surprised you. A "not plain JSON, left alone" line is especially useful, with the app that wrote that file. Remove anything private.
       render: markdown

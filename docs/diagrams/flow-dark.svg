@@ -31,7 +31,7 @@
 <text class="r" transform="rotate(180 687.0 142)" x="683.0" y="146">4</text>
 <text class="i" x="626.0" y="66" text-anchor="middle">✦</text>
 <text class="t" x="626.0" y="94" text-anchor="middle">Clean up</text>
-<text class="d" x="626.0" y="114" text-anchor="middle">Your AI assistant removes</text>
+<text class="d" x="626.0" y="114" text-anchor="middle">Commands remove</text>
 <text class="d" x="626.0" y="129" text-anchor="middle">what you dropped</text>
 <path d="M707.0 88.0h14M715.0 83.0l6 5-6 5" fill="none" stroke="#5b9cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="728.0" y="22" width="148" height="132" rx="10" fill="#161c25" stroke="#2b3442"/>

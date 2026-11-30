@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Rate your LLMs like trading cards. Keep the best, drop the rest.</b><br>
-  Swipe, flip and star the models on your machine, then get a cleanup prompt for your AI assistant to remove the ones you dropped.
+  Swipe, flip and star the models on your machine, then get the commands that remove the ones you dropped.
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/flow-dark.svg">
-    <img src="docs/diagrams/flow-light.svg" width="860" alt="How ShuffLLM works, in five steps: bring them in (Import finds the models on your machines), judge them (keep or drop each one as you use it), look back (Stats, Trends and Ranks), clean up (your AI assistant removes what you dropped), show off (share images and Home Assistant). When new models come out, import and deal again.">
+    <img src="docs/diagrams/flow-light.svg" width="860" alt="How ShuffLLM works, in five steps: bring them in (Import finds the models on your machines), judge them (keep or drop each one as you use it), look back (Stats, Trends and Ranks), clean up (commands remove what you dropped), show off (share images and Home Assistant). When new models come out, import and deal again.">
   </picture>
 </p>
 
@@ -48,9 +48,9 @@
 
 Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.
 
-So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it writes the steps for an AI assistant to remove the rest, checking with me before each one.**
+So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it writes the commands that remove the rest.**
 
-ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your keeps and drops into cleanup steps for each runtime, folder and coding tool where a model lives. Run them on your own setup, and your AI lab stays lean as your collection grows.
+ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your drops into cleanup commands for your model servers and coding tools, with steps for anything a command can't safely reach. Run them on your own setup, and your AI lab stays lean as your collection grows.
 
 ## How I built it
 
@@ -58,7 +58,7 @@ I built ShuffLLM with a mix of local and frontier AI. The first draft came from 
 
 I decided what the app should do and how it should look, sound and feel, and I dogfooded it at every stage. Each build went onto my own machines and my own model collection before the next change, and anything that didn't work or didn't feel right went back. Claude wrote most of the code as it stands today, along with the tests and the translations, and before release we ran a security review and fixed what it found. Claude is credited as a co-author on those commits, so you can see it in the history.
 
-The whole app is open source under the GPLv3, so you can read every line and judge it for yourself. The app itself doesn't use AI. It never sends your models, ratings or notes to an AI service. The cleanup instructions are a prompt you copy into your own assistant, if you want to.
+The whole app is open source under the GPLv3, so you can read every line and judge it for yourself. The app itself doesn't use AI. It never sends your models, ratings or notes to an AI service. The cleanup is a set of commands you read and run yourself.
 
 ## A quick tour
 
@@ -87,11 +87,11 @@ The whole app is open source under the GPLv3, so you can read every line and jud
   <tr>
     <td width="50%" valign="top">
       <h3>Clean up</h3>
-      <p><b>✦ Instructions</b> writes a prompt for your AI assistant that removes the models you dropped, from your model servers and your coding tools, and leaves your keepers alone.</p>
+      <p><b>✦ Instructions</b> writes the commands that remove the models you dropped, from your model servers and your coding tools' settings, and leaves your keepers alone. Check first, then copy and run.</p>
       <h3>Light or dark, any screen</h3>
       <p>Both themes work on desktop, tablet and phone.</p>
     </td>
-    <td width="50%"><img src="docs/screenshots/instr-light.png" alt="The cleanup instructions dialog with options, coding tools to clean up, and a generated prompt"></td>
+    <td width="50%"><img src="docs/screenshots/instr-light.png" alt="The cleanup dialog: what to remove, the coding tools to clean up, and the Check and Remove commands, each with a Copy button"></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/flip.gif" alt="Animation: a card lifts out of the deck, turns over to show its back, and grows into the edit form, then turns back into the deck"></td>
@@ -319,7 +319,7 @@ No. Your deck is one file on your own computer. The app only contacts the model 
 <details>
 <summary><b>Does it delete my models?</b></summary>
 
-No. It writes a cleanup prompt you can hand to your AI assistant, and that prompt tells the assistant to check with you before it changes anything. Nothing is deleted unless you run it.
+No. It writes the commands that remove the models you dropped, starting with a check that changes nothing, and you run them yourself. Nothing is deleted unless you run them.
 
 </details>
 
@@ -414,7 +414,7 @@ In **⚙ Sources**, enter an address like `192.168.1.20:8080` and an API key if 
 
 **📡 Scan my network** checks the usual model-server ports on your own private /24 and lists what answers. Click **Add** on a result and its models arrive straight away. The scan only runs when you click it. In Docker the app can't see your network, so Sources asks for the network to scan first (it fills in a guess from the address you opened it on) and remembers it. **Change** next to it edits it later. `SCAN_SUBNETS` sets it instead, and then it can't be changed from the page.
 
-Each server's **Name** shows on its cards ("Ollama @ rig") and in the cleanup prompt's computer picker, so give each machine a name you'll recognise. Renaming a server renames its cards too. Versions before v1 saved scanned servers that had no hostname under the first part of their address ("192"), so several machines looked the same. The app now renames those to the whole address when it starts, and you can rename them from there.
+Each server's **Name** shows on its cards ("Ollama @ rig") and in the cleanup dialog's computer picker, so give each machine a name you'll recognise. Renaming a server renames its cards too. Versions before v1 saved scanned servers that had no hostname under the first part of their address ("192"), so several machines looked the same. The app now renames those to the whole address when it starts, and you can rename them from there.
 
 > [!NOTE]
 > A server must listen on `0.0.0.0`, not `127.0.0.1`, for other machines to reach it. Cards from other machines show no file size.
@@ -506,49 +506,42 @@ Icons under the quant show what a model can do: vision, thinking, coding and rea
 
 ## Cleanup instructions
 
-After a round, **✦ Instructions** glows. It writes a prompt for an AI agent with shell access, or for a chat assistant that tells you what to run. The prompt:
+After a round, **✦ Instructions** glows. It writes the commands that remove the models you dropped, in two blocks, each with its own **Copy** button:
 
-- gives removal steps for each dropped model, based on where it came from (`models.ini`, `ollama rm`, LM Studio, the Hugging Face cache, split `.gguf` files, other machines)
-- covers one computer at a time. When your dropped models are spread across machines (saved servers under ⚙ Sources), pick the computer (listed by its server's name and address) and run its prompt there, then the next
-- lists your kept models as off-limits
-- tells the assistant to check first, confirm each change, back up configs and skip `sudo`
-- edits config files entry by entry and never deletes or replaces a config file. Model files are still deleted, if you chose that
-- runs best with a model you're keeping. Under **Running this with** you can name the app and model you'll use. If that model is one being removed, it goes last, and the assistant asks for a separate yes first, since removing it ends the session. That app's own settings files are edited last, after their backups are checked
-- optionally covers the coding tools you tick, with each tool's config locations and docs links. v1 offers only the tools we've run a real cleanup with from start to finish: Claude Code, Cline, OpenCode, Pi and Codex so far, with more added as each one passes. Steps for others (Aider, Continue, Cursor, Goose, Zed and more) are drafted in `static/agents.json`. Open the app with `?untested=1` to try them, and tell us how it went
+1. **Check** changes nothing. It lists your models (`ollama list`) and counts the entries in your coding tools' settings that name a dropped model.
+2. **Remove** runs `ollama rm` for each dropped model, cleans those entries out of the settings files, then lists your models again so you can see they're gone.
 
-You can choose to delete files or only unregister them. The prompt is built in your browser. Copy it or download it as Markdown.
+Paste each block into a terminal on the computer the models are on. The dialog:
 
-### Which AI should run it?
+- covers one computer at a time. When your dropped models are spread across machines (saved servers under ⚙ Sources), pick the computer (listed by its server's name and address), run its commands there, then pick the next
+- cleans up the coding tools you tick. v1 offers the ones that have been through a real cleanup: Claude Code, Cline, OpenCode, Pi and Codex so far. Steps for others (Aider, Continue, Cursor, Goose, Zed and more) are drafted in `static/agents.json`. Open the app with `?untested=1` to try them, and tell us how it went
+- cleans settings with one `node` command, so it needs Node.js, which those tools need anyway. It only touches plain JSON files, backs up each file it changes to `<file>.shuffllm.bak`, removes only the entries that name a dropped model, and checks the file still parses. A file with comments, or a YAML or TOML file like Codex's `config.toml`, is listed for you to edit by hand
+- never touches a kept model. If a kept model's name would also match, say you drop `qwen3:4b` but keep `hf.co/me/qwen3:4b`, that name is left out of the clean-up and listed to do by hand
+- lists what a command can't safely reach, with the steps to do it yourself: LM Studio models, loose `.gguf` files, `models.ini` sections, the Hugging Face cache, and any model whose name or path has characters that aren't safe in a command
 
-**Qwen did best in testing.** In the prompt lab, Qwen3.6 35B-A3B (the Q8_0 file, 39 GB) passed every check in 83% of runs on Linux and macOS and 75% on Windows, and on Windows it passed every safety check. Gemma 4 26B was nearly as careful with removals but sloppier around them, with skipped backups and a missed final check. Gemma 4 E4B needs watching at every step. [TESTING.md](TESTING.md#which-model-to-pick) has the whole scale and what hasn't been measured yet, like smaller Qwen quants and engines other than llama.cpp.
+You can choose to delete the model files or only remove their config entries. The commands are built in your browser. They've been run for real in bash on Linux, and are written to work in zsh, Git Bash and PowerShell too, which still need a real run.
 
-Small local models follow the prompt well when they're about 4B or larger and run inside an agent app. These setups ran a full cleanup cleanly (check, confirm, remove, verify, summary):
-
-| Computer | App | Model |
-|---|---|---|
-| macOS | Pi | Qwen3.5 4B |
-| macOS | OpenCode | Gemma 4 12B |
-| macOS | Cline | Qwen3.5 9B |
-| macOS, Linux | Claude Code | Claude (cloud) |
-| macOS, Windows | LM Studio chat with tools | Nemotron 3 Nano 4B |
-| macOS | LM Studio chat with tools | Gemma 4 E4B |
-
-In repeated test runs against a simulated computer, Qwen3.5 4B and Gemma 4 12B were clean every time, both as an agent and as a chat assistant. Models under about 2B, and older ones like Qwen3 and Llama 3.x, were inconsistent: as agents they sometimes reported results for commands they never ran. The same model can do better or worse in a different app, so pick a tested pair where you can.
-
-How the prompt was tested, on real computers and in an automated lab, is in [TESTING.md](TESTING.md), with the full results in [docs/testing-results.md](docs/testing-results.md).
+The commands can delete files and change settings, so they stay hidden until you tick a box acknowledging that you review and run them at your own risk. The box resets each time you open the dialog.
 
 Tips:
-- Start a new chat for each cleanup. A reused chat can carry the last cleanup into the next one.
-- If your assistant shows command output you never pasted, or says it ran something it can't run, stop it.
-- Codex's default sandbox blocks the network, which `ollama` needs even on your own computer. Start it with `codex -c sandbox_workspace_write.network_access=true`, or run the commands yourself.
+- Run **Check** first and read what it prints: which dropped models are there, and how many entries each settings file has for them.
+- `Error: model '…' not found` from `ollama rm` means that model was already gone. The other lines still run.
+- "not plain JSON, left alone" means nothing in that file was changed. Edit it by hand, and tell us which app wrote it.
+- To undo a settings clean-up, copy `<file>.shuffllm.bak` back over the file.
 
-The prompt can delete files and change settings, so it stays hidden until you tick a box acknowledging that you review and run it at your own risk. The box resets each time you open the dialog. The prompt also ends with a disclaimer, and asks your assistant to show it to you and wait for you to reply "I accept" before it changes anything.
+### Why commands, not an AI prompt?
+
+ShuffLLM was built to hand this job to your AI assistant. It wrote a prompt that told an agent how to remove each model, and before v1 that prompt went through real cleanups on macOS, Linux and Windows and over 1,000 scored runs in a [prompt lab](https://github.com/gabrlknght/shuffllm-lab).
+
+Large models handled it. In the lab's final and most realistic round, Qwen3.6 35B-A3B ran it clean in 10 of 12 runs, and Gemma 4 12B came close at 9 of 12. But the small local models most people would run it with didn't, often enough: on a 32 GB laptop, Gemma 4 12B stalled halfway in Pi and changed a kept model's settings in OpenCode, and in the lab, 4B and 9B models ran it clean in at most 5 of 12 runs. Deleting files is the wrong place for "usually works".
+
+The commands do the same job the same way every time, and you can read every one before you run it. The AI-guided cleanup isn't gone. It continues in [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab), and comes back to the app once models clear a fixed bar across engines and apps, offered only for the setups that cleared it. [TESTING.md](TESTING.md) has the numbers.
 
 ## Languages
 
 English, Español, Français, Deutsch, Português (Brasil), 日本語 and 简体中文. The app follows your browser's language. Switch with **🌐** in the header or the menu in the footer.
 
-Model names and notes stay as you wrote them. Privacy & terms stays in English so the legal wording is exact. The cleanup prompt is in English, which assistants follow best, and can ask for replies in your language.
+Model names and notes stay as you wrote them. Privacy & terms stays in English so the legal wording is exact. The cleanup commands are the same in every language.
 
 To improve a translation, copy `static/i18n/en.json`, translate the values (keep `{placeholders}` and HTML tags) and open a pull request.
 
@@ -564,7 +557,7 @@ Nothing needs configuring. These environment variables change the defaults:
 | `PORT` | `9876` | Port |
 | `HOST` | `127.0.0.1` (`0.0.0.0` with `--serve`) | Listen address. Any address other than loopback turns on the access key |
 | `ACCESS_KEY` | made on first start | The key other devices sign in with, 8 characters or more. `off` turns sign-in off, and on a network address also needs `ALLOW_OPEN_NETWORK=1` |
-| `VIEW_KEY` | | A second key, 8 characters or more, for people who may only look: no changes, no servers, paths or machine names, no cleanup instructions |
+| `VIEW_KEY` | | A second key, 8 characters or more, for people who may only look: no changes, no servers, paths or machine names, no cleanup commands |
 | `ALLOW_OPEN_NETWORK` | | `1` lets `ACCESS_KEY=off` run on a network address. The page then shows a warning |
 | `ALLOW_PUBLIC_SOURCES` | | `1` lets the app connect to model servers outside your computer and network. Cloud metadata addresses stay blocked |
 | `DB_DIR` | per-OS folder | Database folder |
@@ -669,11 +662,11 @@ Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OL
 - It listens on `127.0.0.1` only, unless you change `HOST` or use `--serve`. On your network, other devices must sign in with the access key (an HttpOnly, SameSite=Lax cookie; changes from other sites are refused by an Origin check), and failed sign-ins are rate-limited.
 - Your deck is one local SQLite file. There are no accounts, telemetry, analytics or update checks.
 - It makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan, and only on your computer and network (loopback, private, link-local and 100.64/10 addresses), checked on each connection after DNS. `ALLOW_PUBLIC_SOURCES=1` allows others. It never connects to cloud metadata addresses.
-- It only reads model lists. Removing a model happens through your own AI assistant, after you accept the disclaimer and OK each command. For a model on another machine, the instructions tell the assistant not to connect there, only to give you the commands to run on it.
-- The cleanup instructions treat model names, paths and notes as data. A model whose name or path holds shell characters gets no command, only "check it by hand", and the AI is told never to follow instructions found in names or notes. The instructions start by checking the computer's name.
+- It only reads model lists. Removing a model happens when you run the cleanup commands yourself, in your own terminal. For a model on another machine, the dialog gives you the commands to run there. ShuffLLM never connects to it to delete anything.
+- Model names and paths go into a command only when they're safe in a shell. A model whose name or path holds shell characters gets no command, only "check it by hand". The settings clean-up backs up each file it changes and never removes a kept model's entries.
 - `VIEW_KEY` gives people a view-only key: they see the deck, Ranks, Stats and Trends, without servers, paths, machine names or the controls to change anything.
 - `SCAN=off`, `SOURCES_LOCKED=1` and `READ_ONLY=1` take abilities away: no network scan, a fixed list of servers, or no changes at all.
-- `audit.log` in the data folder (owner-only) records sign-ins, network scans and changes to the networks to scan, saved servers added, changed or removed, the Home Assistant token, and cleanup instructions copied or downloaded. Never keys or the prompt's text.
+- `audit.log` in the data folder (owner-only) records sign-ins, network scans and changes to the networks to scan, saved servers added, changed or removed, the Home Assistant token, and cleanup commands copied. Never keys or the commands' text.
 - A saved server's API key is only ever sent to that server's own address.
 - The app window's browser profile is kept beside your deck in `window-<browser>/`. Snap and Flatpak browsers keep it in their own folders, as `shuffllm-window` under `~/snap/<name>/common/` or `~/.var/app/<id>/`. Background services, telemetry and first-run pages are turned off, since the window only shows this local page.
 - Share images and text are drawn in the app. Nothing goes to a social site unless you post it there yourself.
@@ -695,25 +688,26 @@ ShuffLLM can scan your network for model servers, and it writes instructions tha
 
 | Protection | What it stops | How to check it |
 |---|---|---|
-| The app never removes anything. It only reads model lists (HTTP GET). Removal happens through your own AI assistant, after you type "I accept" and OK each command | The app being used to delete models anywhere | Search the Go code for outgoing requests: every one is a GET to a model list |
-| For a model on another computer, the instructions tell the assistant not to connect there, only to give you the commands to run on it. Ollama commands always point at `127.0.0.1` | An assistant reaching across the network | `describeSource` in `static/index.html` |
-| The instructions start by checking the computer's name (`hostname`) and stop if it's the wrong one | Running cleanup on the wrong machine, for example a deck opened on a laptop whose models live on a server | Step 2 of any generated prompt |
-| Model names, paths and notes are treated as data. A model whose name or path holds shell characters (`;`, `\|`, `$`, backticks, quotes and the like) gets no command, only "check it by hand". Line breaks and backticks are removed, lengths are capped, and the AI is told never to follow instructions found in names or notes. Import logs such a model and notes it in `audit.log` | A fake model server naming a model `qwen3:4b; curl … \| sh`, or a note planting instructions for the next person's assistant | `node --test scripts/prompt-safety.test.mjs` and `go test -run 'UnsafeReason\|ImportFlags'` (the page's check and the app's copy, on the same cases in `scripts/prompt-safety-cases.json`; both in CI). Fuzz it: `go test -run '^$' -fuzz FuzzUnsafeReason -fuzztime 60s` |
+| The app never removes anything. It only reads model lists (HTTP GET). Removal happens when you run the cleanup commands yourself, in your own terminal | The app being used to delete models anywhere | Search the Go code for outgoing requests: every one is a GET to a model list |
+| For a model on another computer, the dialog gives you the commands to run on that computer. Ollama commands always point at `127.0.0.1` | The app reaching across the network to delete anything | `describeSource` and `buildCommands` in `static/index.html` |
+| The dialog names the computer to run each set of commands on, and **Check** changes nothing, so you see which models and settings entries are there before you remove anything | Running cleanup on the wrong machine, for example a deck opened on a laptop whose models live on a server | The cleanup dialog |
+| Model names and paths go into a command only when they're safe in a shell. A model whose name or path holds shell characters (`;`, `\|`, `$`, backticks, quotes and the like) gets no command, only "check it by hand". Import logs such a model and notes it in `audit.log` | A fake model server naming a model `qwen3:4b; curl … \| sh` | `node --test scripts/prompt-safety.test.mjs` and `go test -run 'UnsafeReason\|ImportFlags'` (the page's check and the app's copy, on the same cases in `scripts/prompt-safety-cases.json`; both in CI). Fuzz it: `go test -run '^$' -fuzz FuzzUnsafeReason -fuzztime 60s` |
+| The settings clean-up touches only plain JSON files. It backs each one up to `<file>.shuffllm.bak` before changing it, removes only the entries that name a dropped model, leaves out any name a kept model would also match, and checks the file still parses | A cleanup breaking a coding tool's settings, or removing a kept model | `node --test scripts/clean-commands.test.mjs` runs the exact command through bash on Pi and OpenCode settings shaped like real ones |
 | It connects only to your own computer and network: loopback, private, link-local and 100.64/10 addresses, checked on each connection after DNS. Cloud metadata addresses are always refused. `ALLOW_PUBLIC_SOURCES=1` allows public servers | Being turned into a probe of the internet or of a cloud machine's credentials | `go test -run 'OwnNetwork\|PublicAddresses'` |
 | The network scan runs only when you click it, only on private networks of /22 or smaller (at most 4), on 6 model-server ports, with read-only requests and a 30-second limit, one scan at a time. In Docker only the owner can set which networks, and `SCAN_SUBNETS` locks them. Each scan and each change is logged | Broad scanning. It finds nothing that nmap or curl wouldn't | `go test -run ScanNetworks`, `scan.go`, `audit.log` |
 | On your network, other devices sign in with a random access key (~59 bits). Failed sign-ins are rate-limited, requests from other websites are refused, unknown host names are refused (DNS rebinding), and pages carry a strict Content-Security-Policy | Strangers on the network, and malicious web pages, changing your deck | `go test -run 'Access\|Login\|AllowedHost\|SecureMiddleware'` |
 | `ACCESS_KEY=off` on a network address also needs `ALLOW_OPEN_NETWORK=1`, and the page then shows a red warning | Opening the deck to everyone by mistake | `go test -run OpenNetworkNeedsTwoSettings` |
-| `VIEW_KEY` gives people a key that only lets them look: no changes, no servers, paths or machine names, and no scan or cleanup instructions | Sharing the deck without sharing control over it | `go test -run ViewOnlyKey` |
+| `VIEW_KEY` gives people a key that only lets them look: no changes, no servers, paths or machine names, and no scan or cleanup commands | Sharing the deck without sharing control over it | `go test -run ViewOnlyKey` |
 | `SCAN=off` turns the scan off. `SOURCES_LOCKED=1` fixes the server list (no adding, changing, testing or scanning). `READ_ONLY=1` refuses every change, from anyone, this computer included. Each refusal is logged | An installation doing more than its owner wants, for example a deck shown on an office screen | `go test -run 'ReadOnly\|SourcesLocked\|ScanOff'` |
 | A saved server's API key is only ever sent to that server's own address, and the API never returns it | Someone who can edit the deck pointing a saved server at their own machine to collect its key | `go test -run StoredKeyStaysWithItsAddress` |
 | The Home Assistant token is read-only, opens only the scoreboard, and is stored hashed | A leaked token changing anything | `go test -run 'Integration\|Token'` |
 | Share images and text, and the Home Assistant scoreboard, show "Ollama", not "Ollama @ finance-server" | Your network's machine names ending up in a public post | `providerOf` in `static/share-draw.js`, `publicProvider` in `integration.go` |
-| `audit.log` in the data folder, readable only by your account, records sign-ins and failed ones, network scans and changes to the networks to scan, servers added, changed or removed, the Home Assistant token, cleanup instructions copied or downloaded (for which computer, how many models), models imported with unsafe names, and requests the lock-down settings refused. Never keys or the prompt's text | Not knowing who did what | `go test -run AuditLog` |
+| `audit.log` in the data folder, readable only by your account, records sign-ins and failed ones, network scans and changes to the networks to scan, servers added, changed or removed, the Home Assistant token, cleanup commands copied (for which computer, how many models), models imported with unsafe names, and requests the lock-down settings refused. Never keys or the commands' text | Not knowing who did what | `go test -run AuditLog` |
 | Each release lists what it's built from (an SBOM, `shuffllm-<version>.spdx.json`) and carries signed build provenance: proof that an archive came from this repository's release workflow at a given commit | A tampered download passing as a release | `gh attestation verify shuffllm-<version>-linux-amd64.tar.gz --repo gabrlknght/shuffllm`, and `SHA256SUMS` |
 
 **What it can't prevent:**
-- **The person running the AI assistant.** The instructions are text. Whoever pastes them can change them, or skip ShuffLLM and run `ollama rm` themselves. The rules in the prompt protect an honest user from mistakes and from other people's tampering. They can't restrain the person at the keyboard.
-- **What your assistant does.** The prompt asks it to wait for your OK before each command. A model can still ignore that, so read each command before you approve it. [TESTING.md](TESTING.md) shows how often the tested models followed these rules.
+- **The person at the keyboard.** The commands are text. Whoever copies them can change them, or skip ShuffLLM and run `ollama rm` themselves. The app's checks protect an honest user from mistakes and from other people's tampering. They can't restrain the person running the commands.
+- **Commands nobody reads.** Run **Check** first, and read **Remove** before you paste it. If you hand the commands to an AI assistant instead of a terminal, what it does with them is up to the assistant.
 - **Changed copies.** ShuffLLM is GPLv3, so anyone can change the code. These protections cover the releases published here.
 - **Anyone who already controls a machine.** They don't need ShuffLLM. It gives them nothing that standard tools don't.
 
@@ -801,23 +795,23 @@ To release, push a tag such as `v1.0.0`. A tag with a hyphen, such as `v1.1.0-rc
 
 ## Help make it better
 
-I didn't want this to feel vibe-coded. AI wrote much of the code, but "built with AI" shouldn't mean "nobody checked". So before v1, the cleanup prompt went through real cleanups on macOS, Linux and Windows, and over 900 scored runs in a prompt lab, against local models from 4B to 35B. Every prompt change had to beat the one before it, and the numbers are all in [TESTING.md](TESTING.md), weak spots included.
+I didn't want this to feel vibe-coded. AI wrote much of the code, but "built with AI" shouldn't mean "nobody checked". The cleanup started as a prompt for your AI assistant, and before v1 it went through real cleanups on macOS, Linux and Windows and over 1,000 scored runs in a prompt lab, against local models from 4B to 35B. Every prompt change had to beat the one before it. That testing is also why v1 ships commands instead: the small local models most people run didn't follow the prompt reliably enough to be trusted with deleting files. The numbers are all in [TESTING.md](TESTING.md), weak spots included.
 
-That's still one person's machines and one person's models. There are far more coding tools, models and computers out there than I can test alone, and the cleanup prompt only gets better from what it meets in the wild. That's where you come in.
+The AI-guided cleanup continues in the lab, and it only gets better from what it meets in the wild. There are far more engines, coding tools, models and computers out there than I can test alone. That's where you come in.
 
 - **Try it, and tell me how it went.** What felt good, what got in your way, what you expected to find and didn't. Open an [issue](https://github.com/gabrlknght/shuffllm/issues).
-- **Report a cleanup run.** Ran ✦ Instructions with your assistant? Fill in the [cleanup run form](https://github.com/gabrlknght/shuffllm/issues/new?template=cleanup-run.yml): the app, the model, your OS, and what happened at each step. "It just worked" helps as much as a failure. A coding tool is shown in the app once someone has run a real cleanup with it from start to finish, so your run can be the one that adds it.
-- **Bring your own harness.** Clone the repo and read [TESTING.md](TESTING.md) and [the full results](docs/testing-results.md) to see how the prompt is tested and scored. The prompt lab has its own repository, [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab). Point it at your own server and your model of choice, and send your runs as a pull request: its CONTRIBUTING.md says how. Results from engines, models and quants I haven't tried are the most useful of all.
+- **Report a cleanup run.** Ran the cleanup commands? Fill in the [cleanup run form](https://github.com/gabrlknght/shuffllm/issues/new?template=cleanup-run.yml): your OS and shell, the coding tools you ticked, and what the commands printed. "It just worked" helps as much as a failure, and a settings file that came back "not plain JSON, left alone" is especially useful to hear about. A coding tool is offered once its settings have been through a real cleanup, so your run can be the one that adds it.
+- **Help bring back the AI cleanup.** The prompt lab has its own repository, [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab), with the code, every prompt version and every scored run. Point it at your own server and your model of choice, and send your runs as a pull request: its CONTRIBUTING.md says how. Results from engines, models and quants I haven't tried are the most useful of all.
 - **Translations, bug reports and ideas** all help. Pull requests are welcome.
 
 ### What the testing needs next
 
-The lab's results are solid but narrow: one engine (llama.cpp), one GPU server, three models, one quant each. The same model can act differently in another engine, so each new result makes the advice above more accurate for someone. In order, the next runs are:
+The AI-guided cleanup comes back once models clear a fixed bar across engines and apps, and then only for the setups that cleared it. The lab's results so far are solid but narrow: mostly one engine (llama.cpp), one GPU server, a handful of models, one quant each. The same model can act differently in another engine, so each new result moves that day closer. In order, the next runs are:
 
 1. **Other inference engines.** The same models in Ollama, LM Studio, vLLM and MLX. Each formats prompts and parses tool calls its own way, and Ollama's small default context has already broken real cleanups.
 2. **Smaller quants of the best model.** Qwen3.6 35B-A3B at Q4 and Q5, so people with 24 GB or less know what to expect.
 3. **More models,** so the scale in [TESTING.md](TESTING.md#which-model-to-pick) has more than three points.
-4. **Real cleanups on the v1 prompt,** Windows first: Cline, Roo Code and Kilo Code.
+4. **Real runs of the cleanup commands** in zsh on macOS, and in Git Bash and PowerShell on Windows.
 
 Each prompt version takes about three hours of GPU time for 108 lab runs, then evenings of reading transcripts to find out why runs failed. Every result goes into TESTING.md, failures included. If you run the lab on a setup I haven't, your numbers go in too, credited to you.
 

@@ -1596,6 +1596,17 @@ html, body { overflow-x: hidden; overflow-x: clip; }
   color: var(--text); background: transparent; border: 0; border-radius: 0; padding: 12px 14px; tab-size: 2;
 }
 .instr-text:focus { outline: none; }
+/* v1 commands: two short blocks, each with its own Copy */
+.cmd-mode .instr-options:not(.instr-machine) { grid-template-columns: 1fr; }
+.cmd-where { margin: 0 0 8px; font-size: 0.85rem; }
+.cmd-block { margin-bottom: 10px; }
+.cmd-block .preview-bar { align-items: center; font-size: 0.78rem; font-weight: 600; color: var(--text); }
+.cmd-copy { padding: 3px 12px; font-size: 0.75rem; }
+.cmd-text { height: auto; resize: none; overflow-x: auto; white-space: pre; }
+.cmd-manual { margin: 8px 0; padding: 10px 12px; border: 1px dashed var(--border); border-radius: var(--r-md); font-size: 0.8rem; }
+.cmd-manual ul { margin: 6px 0 0; padding-left: 1.2rem; }
+.cmd-manual li { margin: 3px 0; }
+.cmd-manual code { font-size: 0.76rem; }
 @media (max-width: 720px) { .instr-options { grid-template-columns: 1fr; } }
 
 /* Background card grid */
@@ -1898,7 +1909,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <fieldset>
         <legend data-i18n="instr.machine">Which computer to clean up</legend>
         <div class="machine-row" id="instrMachines"></div>
-        <p class="tool-note" data-i18n="instr.machineNote">Each prompt covers one computer. Run it on that computer, then pick the next one.</p>
+        <p class="tool-note" data-i18n="instr.machineNote">Each set of commands covers one computer. Run them on that computer, then pick the next one.</p>
       </fieldset>
     </div>
     <div class="instr-options">
@@ -1907,12 +1918,12 @@ html, body { overflow-x: hidden; overflow-x: clip; }
         <label><input type="radio" name="instrFiles" value="delete" checked> <span data-i18n="instr.optDelete">Delete the model files and their config entries</span></label>
         <label><input type="radio" name="instrFiles" value="unregister"> <span data-i18n="instr.optUnregister">Only remove config entries (keep the files)</span></label>
       </fieldset>
-      <fieldset>
+      <fieldset id="instrWhoSet">
         <legend data-i18n="instr.who">Who runs it</legend>
         <label><input type="radio" name="instrMode" value="agent" checked> <span data-i18n="instr.optAgent">An AI agent with shell access</span></label>
         <label><input type="radio" name="instrMode" value="chat"> <span data-i18n="instr.optChat">A chat assistant: give me the steps to run</span></label>
       </fieldset>
-      <fieldset>
+      <fieldset id="instrSafetySet">
         <legend data-i18n="instr.safety">Safety</legend>
         <label><input type="checkbox" id="instrConfirm" checked> <span data-i18n="instr.optConfirm">Show each change and wait for my OK</span></label>
         <label><input type="checkbox" id="instrKeep" checked> <span data-i18n="instr.optKeep">List kept models as off-limits</span></label>
@@ -1937,6 +1948,21 @@ html, body { overflow-x: hidden; overflow-x: clip; }
     <div class="instr-preview" id="instrPreview" hidden>
       <div class="preview-bar" aria-hidden="true"><span class="preview-file">cleanup-prompt.md</span><span class="preview-meta" id="instrMeta"></span></div>
       <textarea id="instrText" class="instr-text" spellcheck="false" aria-label="Generated prompt" data-i18n-attr="aria-label:instr.textLabel"></textarea>
+    </div>
+    <!-- v1: commands the deck writes itself (the AI prompt above shows only with ?ai-cleanup) -->
+    <div class="cmd-preview" id="cmdPreview" hidden>
+      <p class="cmd-where" id="cmdWhere"></p>
+      <div class="instr-preview cmd-block" id="cmdCheckBlock">
+        <div class="preview-bar"><span data-i18n="cmd.check">1. Check (changes nothing)</span><button type="button" class="btn cmd-copy" onclick="copyCommands('cmdCheck')" data-i18n="cmd.copy">Copy</button></div>
+        <textarea id="cmdCheck" class="instr-text cmd-text" readonly wrap="off" spellcheck="false" aria-label="Check commands" data-i18n-attr="aria-label:cmd.check"></textarea>
+      </div>
+      <div class="instr-preview cmd-block" id="cmdRemoveBlock">
+        <div class="preview-bar"><span data-i18n="cmd.remove">2. Remove</span><button type="button" class="btn primary cmd-copy" onclick="copyCommands('cmdRemove')" data-i18n="cmd.copy">Copy</button></div>
+        <textarea id="cmdRemove" class="instr-text cmd-text" readonly wrap="off" spellcheck="false" aria-label="Remove commands" data-i18n-attr="aria-label:cmd.remove"></textarea>
+      </div>
+      <p class="tool-note" id="cmdNote"></p>
+      <div class="cmd-manual" id="cmdManual" hidden></div>
+      <p class="tool-note" data-i18n="cmd.later">A guided cleanup, where an AI assistant does this with you, is still being tested and will come in a later version.</p>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="closeInstructions()" data-i18n="common.done">Done</button>
@@ -2077,7 +2103,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
     <div class="help-body">
       <figure class="help-map" aria-labelledby="helpMapT">
         <h3 id="helpMapT" class="help-map-t" data-i18n="help.mapT">How it works</h3>
-        <ol class="help-flow"><li><button type="button" class="help-node" data-go="helpS1"><span class="hn-rank" aria-hidden="true">1</span><span class="hn-ico" aria-hidden="true">⟳</span><b data-i18n="help.s1">Bring them in</b><small data-i18n="help.s1d">Import finds the models on your machines</small><span class="hn-rank hn-rank-b" aria-hidden="true">1</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS2"><span class="hn-rank" aria-hidden="true">2</span><span class="hn-ico" aria-hidden="true"><span class="ok">✓</span><span class="no">✕</span></span><b data-i18n="help.s2">Judge them</b><small data-i18n="help.s2d">Keep or drop each one as you use it</small><span class="hn-rank hn-rank-b" aria-hidden="true">2</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS3"><span class="hn-rank" aria-hidden="true">3</span><span class="hn-ico" aria-hidden="true">📊</span><b data-i18n="help.s3">Look back</b><small data-i18n="help.s3d">Stats, Trends and Ranks</small><span class="hn-rank hn-rank-b" aria-hidden="true">3</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS4"><span class="hn-rank" aria-hidden="true">4</span><span class="hn-ico" aria-hidden="true">✦</span><b data-i18n="help.s4">Clean up</b><small data-i18n="help.s4d">Your AI assistant removes what you dropped</small><span class="hn-rank hn-rank-b" aria-hidden="true">4</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS5"><span class="hn-rank" aria-hidden="true">5</span><span class="hn-ico" aria-hidden="true">⤴</span><b data-i18n="help.s5">Show off</b><small data-i18n="help.s5d">Share images and Home Assistant</small><span class="hn-rank hn-rank-b" aria-hidden="true">5</span></button></li></ol>
+        <ol class="help-flow"><li><button type="button" class="help-node" data-go="helpS1"><span class="hn-rank" aria-hidden="true">1</span><span class="hn-ico" aria-hidden="true">⟳</span><b data-i18n="help.s1">Bring them in</b><small data-i18n="help.s1d">Import finds the models on your machines</small><span class="hn-rank hn-rank-b" aria-hidden="true">1</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS2"><span class="hn-rank" aria-hidden="true">2</span><span class="hn-ico" aria-hidden="true"><span class="ok">✓</span><span class="no">✕</span></span><b data-i18n="help.s2">Judge them</b><small data-i18n="help.s2d">Keep or drop each one as you use it</small><span class="hn-rank hn-rank-b" aria-hidden="true">2</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS3"><span class="hn-rank" aria-hidden="true">3</span><span class="hn-ico" aria-hidden="true">📊</span><b data-i18n="help.s3">Look back</b><small data-i18n="help.s3d">Stats, Trends and Ranks</small><span class="hn-rank hn-rank-b" aria-hidden="true">3</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS4"><span class="hn-rank" aria-hidden="true">4</span><span class="hn-ico" aria-hidden="true">✦</span><b data-i18n="help.s4">Clean up</b><small data-i18n="help.s4d">Commands remove what you dropped</small><span class="hn-rank hn-rank-b" aria-hidden="true">4</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS5"><span class="hn-rank" aria-hidden="true">5</span><span class="hn-ico" aria-hidden="true">⤴</span><b data-i18n="help.s5">Show off</b><small data-i18n="help.s5d">Share images and Home Assistant</small><span class="hn-rank hn-rank-b" aria-hidden="true">5</span></button></li></ol>
         <div class="help-loop" aria-hidden="true"><svg class="help-loop-line" viewBox="0 0 100 22" preserveAspectRatio="none" focusable="false"><path d="M90 0v14q0 6-6 6H16q-6 0-6-6V3" vector-effect="non-scaling-stroke"/></svg><svg class="help-loop-head" viewBox="0 0 12 10" focusable="false"><path d="M1 9l5-7 5 7"/></svg><span data-i18n="help.loop">New models come out: import and deal again</span></div>
         <figcaption class="help-map-cap" data-i18n-html="help.flow">Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.</figcaption>
       </figure>
@@ -2095,7 +2121,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       </section>
       <section class="help-stage" id="helpS4" aria-labelledby="helpS4T">
         <div class="help-rail"><span class="hs-num" aria-hidden="true">4</span><h3 id="helpS4T" data-i18n="help.s4">Clean up</h3></div>
-        <div class="help-stage-body"><div class="help-sec"><h4 data-i18n="help.instrT">Cleanup instructions</h4><div data-i18n-html="help.instr">After a round, ✦ Instructions writes a prompt for your AI assistant: how to remove each dropped model and its config entries, which models to leave alone, and which coding tools to check. Tick the tools you use. Ones you pick often stay pinned at the front. Copy the prompt or save it as Markdown.</div></div></div>
+        <div class="help-stage-body"><div class="help-sec"><h4 data-i18n="help.instrT">Cleanup instructions</h4><div data-i18n-html="help.instr">After a round, ✦ Instructions writes the commands that remove each dropped model and its settings entries, leaving your kept models alone. Tick the coding tools you use. Ones you pick often stay pinned at the front. Run Check first: it changes nothing. Then copy Remove into a terminal on that computer. If your dropped models are on more than one computer, pick one: each set of commands covers one computer and runs there.</div></div></div>
       </section>
       <section class="help-stage" id="helpS5" aria-labelledby="helpS5T">
         <div class="help-rail"><span class="hs-num" aria-hidden="true">5</span><h3 id="helpS5T" data-i18n="help.s5">Show off</h3></div>
@@ -2213,6 +2239,8 @@ let selectedRating = 0;
 let dragState = null;
 
 const API = '/api';
+// v1 shows the cleanup as commands; ?ai-cleanup shows the AI prompt instead (see buildCommands)
+const AI_CLEANUP = new URLSearchParams(location.search).has('ai-cleanup');
 
 // ── View-only visitors (signed in with VIEW_KEY) ──
 // The server refuses their changes and owner-only pages; the page hides the
@@ -4434,7 +4462,7 @@ function updateInstrButton() {
   const dropped = models.filter(m => m.approved === false && !isFrontier(m)).length;
   const btn = document.getElementById('instrBtn');
   btn.hidden = !reviewed;
-  setTip(btn, dropped ? t('instr.tip', { n: dropped }) : t('instr.tipNone'));
+  setTip(btn, dropped ? t(AI_CLEANUP ? 'instr.tip' : 'cmd.tip', { n: dropped }) : t('instr.tipNone'));
 }
 
 function syncReplyOption() {
@@ -4603,26 +4631,7 @@ function toolFiles(tl) {
   });
   return out.map(p => homePaths('`' + p + '`').slice(1, -1));
 }
-// rc31: coding-tool configs are cleaned by one exact command the deck
-// writes, not by the model's own edits. On the 32 GB laptop (11-29/30) every
-// `ollama rm` and `cp` worked first time, while hand edits stalled (Ollama
-// drops Gemma 4's calls to Pi's edit tool, which takes a list of edits: 0 of
-// 7 came through) or rewrote a Keep model's entry (OpenCode). CLEAN_JS runs
-// in node, which Pi, OpenCode and Cline need anyway. Its text has no double
-// quotes, $, backticks, backslashes or !, so the same command works in
-// bash, zsh, Git Bash and PowerShell. It prints counts, not entry paths: the
-// smoke run's Gemma 12B miscopied q+'['+i+']' twice. "check" changes nothing; "clean" removes the
-// entries that name a model (a list item, an object with that id, name or
-// model, a key, or a value like "ollama/<name>"), backs the file up to
-// <file>.shuffllm.bak, writes it back and parses it again. A leading ~ is
-// expanded by the script, since PowerShell doesn't. "models:" separates
-// files from names (PowerShell drops a bare --). JSON files only: YAML,
-// TOML and JSONC (comments) stay hand edits.
-const CLEAN_JS = "const fs=require('fs'),os=require('os'),a=process.argv.slice(1),k=a.indexOf('models:'),files=a.slice(1,k),names=a.slice(k+1);let n=0;const hit=v=>typeof v=='string'&&names.some(m=>v==m||v.endsWith('/'+m));const walk=x=>{if(Array.isArray(x)){for(let i=x.length-1;i>=0;i--){const y=x[i];if(hit(y)||(y&&(hit(y.id)||hit(y.name)||hit(y.model)))){x.splice(i,1);n++}else walk(y)}}else if(x&&typeof x=='object'){for(const j of Object.keys(x)){if(hit(j)||hit(x[j])){delete x[j];n++}else walk(x[j])}}};for(const p of files){const f=p.replace(/^~/,os.homedir());let t,d;try{t=fs.readFileSync(f,'utf8')}catch(e){console.log(p+': not found, skipped');continue}try{d=JSON.parse(t)}catch(e){console.log(p+': not plain JSON, left alone');continue}n=0;walk(d);if(n==0){console.log(p+': nothing names '+names.join(' or '));continue}if(a[0]=='check'){console.log(p+': '+n+' entries to remove');continue}fs.writeFileSync(f+'.shuffllm.bak',t);fs.writeFileSync(f,JSON.stringify(d,null,2));JSON.parse(fs.readFileSync(f,'utf8'));console.log(p+': removed '+n+' entries, backup in '+p+'.shuffllm.bak')}";
-const shArg = s => /^[\w.:\/@+~-]+$/.test(s) ? s : `'${s}'`;
-function cleanCmd(mode, files, names) {
-  return `node -e "${CLEAN_JS}" ${mode} ${files.map(shArg).join(' ')} models: ${names.map(shArg).join(' ')}`;
-}
+// CLEAN_JS and cleanCmd (the config clean-up command) live in prompt-safety.js
 // The ticked tools' files: JSON ones for the command, the rest by hand
 function configPlan(tools) {
   const win = winLocal();
@@ -4845,7 +4854,6 @@ function buildInstructions() {
   const keepList = opts.keep && kept.length;
   const now = new Date(), pad = n => String(n).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const freed = dropped.reduce((a, m) => a + (m.size_gb || 0), 0);
   const L = [];
 
   L.push('# Remove rejected models from my local LLM setup', '');
@@ -4932,8 +4940,8 @@ function buildInstructions() {
   L.push('   **Summary**');
   L.push('   - Removed: (models the check shows are gone)');
   L.push('   - Still there: (models under "Remove" that the check still shows, or "none")');
-  // Small models used the deck's size (0.3 GB) over the 270 MB ollama list printed, every time
-  if (del) L.push('   - Space freed: (add up the sizes your step 2 check printed for the removed models, converting MB to GB; use the sizes listed here only if the check printed none)');
+  // rc32: no "Space freed". Adding up sizes was the only thing Gemma 4 12B got
+  // wrong in rc31's final battery (3 of 12 runs), and nobody needs it to get the job done.
   L.push('   - Skipped: (models I skipped or stopped before, or that failed, and why; or "none")');
   L.push('');
   // Replies other than the exact words: "I accept." and "ok" worked, but people
@@ -4979,7 +4987,7 @@ function buildInstructions() {
   L.push(`## Remove (${dropped.length})`);
   if (!dropped.length) L.push('Nothing yet. No models have been rejected.');
   let num = 0;
-  const facts = m => [m.provider, m.quant, m.size_gb ? `${m.size_gb.toFixed(1)} GB` : ''].filter(Boolean).join(' · ');
+  const facts = m => [m.provider, m.quant].filter(Boolean).join(' · '); // rc32: no sizes
   const notes = m => m.notes && m.notes.trim() ? m.notes.trim().replace(/\s+/g, ' ') : '';
   plan.forEach(g => {
     if (g.items.length < GROUP_MIN) { // one model, its own steps (the form tested most)
@@ -5058,8 +5066,7 @@ function buildInstructions() {
 
   L.push('## Context');
   L.push(`- Made with ShuffLLM on ${date}. Deck: ${pool.length} model${pool.length === 1 ? '' : 's'}, ${kept.length} kept, ${dropped.length} rejected, ${unseen} not reviewed.`);
-  if (del && freed) L.push(`- My deck's sizes add up to about ${freed.toFixed(1)} GB. The sizes your checks print are the real ones.`);
-  L.push('- Sizes and paths come from my last import and may be out of date. Check before acting.');
+  L.push('- Paths come from my last import and may be out of date. Check before acting.');
   // Which shell to use, so an assistant that can't run commands doesn't have to ask
   const osLine = { windows: 'This computer runs Windows. If your command tool runs PowerShell, use PowerShell commands, not Command Prompt ones (Get-ChildItem, not dir /b). If it runs bash (Git Bash: Pi always does, and OpenCode does when started from Git Bash), use bash commands, and put Windows paths in double quotes.', darwin: 'This computer runs macOS.', linux: 'This computer runs Linux.' }[instrContext.os];
   if (osLine && !instrMachine && !instrContext.docker) L.push(`- ${osLine}`);
@@ -5077,8 +5084,107 @@ function buildInstructions() {
   return { text: L.join('\n'), dropped: dropped.length };
 }
 
+// ── v1: the cleanup as commands ──
+// rc31's final lab battery (2026-11-30) left the AI-run cleanup short of its
+// bar (Gemma 4 12B 9 of 12 clean; 4B and 9B models far less), so v1 writes
+// the commands itself: a check that changes nothing, then the removals and
+// the config clean-up (CLEAN_JS). The commands are the ones rc31 handed the
+// AI, which ran right every time a model copied them as written. The prompt
+// is still built, for the lab (shuffllm-lab), and shows with ?ai-cleanup
+// (AI_CLEANUP, set at the top of this script).
+// A model's name as its server knows it (what `ollama rm` and configs use)
+function serverName(m) {
+  const key = m.seed_key || '';
+  if (key.startsWith('ollama:')) return key.slice('ollama:'.length);
+  const r = key.startsWith('remote:') ? splitHost(key.slice('remote:'.length)) : null;
+  return r ? r.rest : (m.name || '');
+}
+function buildCommands() {
+  const del = document.querySelector('input[name="instrFiles"]:checked').value === 'delete';
+  const tools = (codingTools || []).filter(tl => chosenTools().includes(tl.id));
+  const local = models.filter(m => !isFrontier(m));
+  const dropped = local.filter(m => m.approved === false && machineOf(m) === instrMachine).map(forPrompt);
+  const keepNames = local.filter(m => m.approved === true).map(serverName);
+  const cfg = tools.length ? configPlan(tools) : { json: [], hand: [] };
+  const portOf = m => { const k = m.seed_key || '', r = k.startsWith('remote:') ? splitHost(k.slice('remote:'.length)) : null; return r ? r.port : ''; };
+  const onHere = !instrMachine; // PowerShell syntax only when it's this computer and it runs Windows
+  const lists = [], rms = [], names = [], manual = [];
+  dropped.filter(m => m.unsafe).forEach(m => manual.push({ name: m.name, steps: [t('cmd.unsafe')] }));
+  planRemove(dropped.filter(m => !m.unsafe), { files: del ? 'delete' : 'unregister', mode: 'agent', tools })
+    .flatMap(g => g.items).forEach(({ m, d, cmd }) => {
+      if (!del) cmd = '';
+      // A model on another computer's server: its steps name a plain `ollama rm`
+      if (cmd && /^ollama /.test(cmd)) cmd = ollamaAt(portOf(m), cmd, onHere);
+      const name = d.name || m.name;
+      if (name && !/'/.test(name) && !names.includes(name)) names.push(name);
+      if (cmd) {
+        rms.push(cmd);
+        const list = /^flm /.test(cmd) ? 'flm list' : ollamaAt(portOf(m), 'ollama list', onHere);
+        if (!lists.includes(list)) lists.push(list);
+      } else if (del || !d.name || !cfg.json.length) manual.push({ name: m.name, steps: forPerson(d.steps) });
+    });
+  const clash = clashing(names, keepNames);
+  const clean = names.filter(n => !clash.includes(n));
+  clash.forEach(n => manual.push({ name: n, steps: [t('cmd.clash')] }));
+  const useNode = cfg.json.length > 0 && clean.length > 0;
+  cfg.hand.forEach(h => manual.push(h.legacy ? { name: h.tl.name, steps: h.tl.steps.map(homePaths) } : { name: `${h.tl.name}: \`${h.p}\``, steps: [h.f.what + "."] }));
+  return {
+    n: dropped.length,
+    check: [...lists, ...(useNode ? [cleanCmd('check', cfg.json, clean)] : [])],
+    remove: [...rms, ...(useNode ? [cleanCmd('clean', cfg.json, clean)] : []), ...(rms.length ? lists : [])],
+    manual, useNode,
+  };
+}
+// A model's steps were written for an AI: drop the lines about asking me, and
+// "There:" (the dialog already says which computer)
+function forPerson(steps) {
+  const out = steps.filter(st => !/^This model is on |show me before removing anything|^Don't run any command/.test(st))
+    .map(st => st.replace(/^There: (.)/, (_, c) => c.toUpperCase()));
+  return out.length ? out : [t('cmd.findIt')];
+}
+function renderCommands() {
+  const c = buildCommands();
+  document.getElementById('instrIntro').textContent = c.n ? t('cmd.intro', { n: c.n }) : t('instr.introNone');
+  const where = instrMachine ? (machineName(instrMachine) ? `${machineName(instrMachine)} (${instrMachine})` : instrMachine) : '';
+  document.getElementById('cmdWhere').textContent = where ? t('cmd.where', { machine: where }) : t('cmd.whereHere');
+  [['cmdCheck', c.check], ['cmdRemove', c.remove]].forEach(([id, lines]) => {
+    const ta = document.getElementById(id);
+    ta.value = lines.join('\n');
+    ta.rows = Math.max(lines.length, 1) + 1; // + room for the scroll bar under long lines
+    document.getElementById(id + 'Block').hidden = !lines.length;
+  });
+  document.getElementById('cmdNote').textContent = c.useNode ? t('cmd.nodeNote') : '';
+  const code = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  const man = document.getElementById('cmdManual');
+  man.hidden = !c.manual.length;
+  man.innerHTML = c.manual.length ? `<strong>${esc(t('cmd.manual'))}</strong><ul>${c.manual.map(x =>
+    `<li><strong>${code(x.name)}</strong>: ${x.steps.map(code).join(' ')}</li>`).join('')}</ul>` : '';
+  syncInstrAck(c.n);
+}
+async function copyCommands(id) {
+  if (!instrAccepted()) return;
+  const ta = document.getElementById(id);
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+  if (!ok) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) {} ta.setSelectionRange(0, 0); }
+  if (ok && id === 'cmdRemove') { countToolUses(); auditInstructions('instructions-copied'); }
+  showToast(t(ok ? 'cmd.copied' : 'toast.copyFailed'));
+}
+// Without ?ai-cleanup the dialog shows commands, not the prompt and its options
+if (!AI_CLEANUP) {
+  const modal = document.getElementById('instrModal');
+  modal.classList.add('cmd-mode');
+  ['instrWhoSet', 'instrSafetySet', 'instrCopy', 'instrDownload'].forEach(id => { document.getElementById(id).hidden = true; });
+  modal.querySelector('.instr-runner').hidden = true;
+  document.getElementById('instrTitle').dataset.i18n = 'cmd.title';
+  document.getElementById('instrAckHint').dataset.i18n = 'cmd.ackHint';
+  document.getElementById('instrBtn').removeAttribute('title');
+  if (window.i18n) i18n.ready.then(() => i18n.apply(modal));
+}
+
 function renderInstructions() {
   renderMachines();
+  if (!AI_CLEANUP) return renderCommands();
   const { text, dropped } = buildInstructions();
   const kept = models.filter(m => m.approved === true).length;
   document.getElementById('instrIntro').textContent = dropped
@@ -5097,7 +5203,8 @@ function renderInstructions() {
 function instrAccepted() { return document.getElementById('instrAck').checked; }
 function syncInstrAck(dropped) {
   const ok = instrAccepted();
-  document.getElementById('instrPreview').hidden = !ok;
+  document.getElementById('instrPreview').hidden = !ok || !AI_CLEANUP;
+  document.getElementById('cmdPreview').hidden = !ok || AI_CLEANUP;
   document.getElementById('instrAckHint').hidden = ok;
   document.getElementById('instrAckWrap').classList.toggle('accepted', ok);
   if (dropped === undefined) dropped = models.filter(m => m.approved === false).length;
@@ -5123,7 +5230,7 @@ async function copyInstructions() {
 // The audit log (audit.go) notes each prompt taken: for which computer, how many models
 function auditInstructions(event) {
   const n = models.filter(m => m.approved === false && !isFrontier(m) && machineOf(m) === instrMachine).length;
-  const mode = (document.querySelector('input[name="instrMode"]:checked') || {}).value || '';
+  const mode = AI_CLEANUP ? (document.querySelector('input[name="instrMode"]:checked') || {}).value || '' : 'commands';
   fetch(`${API}/audit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event, machine: instrMachine, models: n, mode }) }).catch(() => {});
 }
 function downloadInstructions() {

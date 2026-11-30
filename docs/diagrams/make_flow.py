@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STEPS = [("1", "⟳", "Bring them in", ["Import finds the models", "on your machines"]),
          ("2", "✓✕", "Judge them", ["Keep or drop each one", "as you use it"]),
          ("3", "📊", "Look back", ["Stats, Trends", "and Ranks"]),
-         ("4", "✦", "Clean up", ["Your AI assistant removes", "what you dropped"]),
+         ("4", "✦", "Clean up", ["Commands remove", "what you dropped"]),
          ("5", "⤴", "Show off", ["Share images and", "Home Assistant"])]
 THEMES = {
     "dark": dict(bg="#10141b", card="#161c25", line="#2b3442", ink="#e6ebf2", dim="#8a96a8", accent="#5b9cff", ok="#34d399", no="#f87171"),

