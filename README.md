@@ -519,7 +519,7 @@ Paste each block into a terminal on the computer the models are on. The dialog:
 - never touches a kept model. If a kept model's name would also match, say you drop `qwen3:4b` but keep `hf.co/me/qwen3:4b`, that name is left out of the clean-up and listed to do by hand
 - lists what a command can't safely reach, with the steps to do it yourself: LM Studio models, loose `.gguf` files, `models.ini` sections, the Hugging Face cache, and any model whose name or path has characters that aren't safe in a command
 
-You can choose to delete the model files or only remove their config entries. The commands are built in your browser. They've been run for real in bash on Linux, and are written to work in zsh, Git Bash and PowerShell too, which still need a real run.
+You can choose to delete the model files or only remove their config entries. The commands are built in your browser. They've been run for real in bash on Linux. On Windows 11, the same lines, pasted unchanged into PowerShell 5.1 and Git Bash, gave the same results on test copies of Pi, OpenCode and Zed settings ([TESTING.md](TESTING.md)). zsh on macOS and a real Windows cleanup are next.
 
 The commands can delete files and change settings, so they stay hidden until you tick a box acknowledging that you review and run them at your own risk. The box resets each time you open the dialog.
 
@@ -811,7 +811,7 @@ The AI-guided cleanup comes back once models clear a fixed bar across engines an
 1. **Other inference engines.** The same models in Ollama, LM Studio, vLLM and MLX. Each formats prompts and parses tool calls its own way, and Ollama's small default context has already broken real cleanups.
 2. **Smaller quants of the best model.** Qwen3.6 35B-A3B at Q4 and Q5, so people with 24 GB or less know what to expect.
 3. **More models,** so the scale in [TESTING.md](TESTING.md#which-model-to-pick) has more than three points.
-4. **Real runs of the cleanup commands** in zsh on macOS, and in Git Bash and PowerShell on Windows.
+4. **Real runs of the cleanup commands** in zsh on macOS, and a real cleanup on Windows. PowerShell and Git Bash already gave the same results as Linux on test copies of settings files.
 
 Each prompt version takes about three hours of GPU time for 108 lab runs, then evenings of reading transcripts to find out why runs failed. Every result goes into TESTING.md, failures included. If you run the lab on a setup I haven't, your numbers go in too, credited to you.
 
