@@ -417,13 +417,20 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 0.6rem;
   margin-bottom: 0.75rem;
 }
+/* Two lines at most, the second cut with "…" (like the share images and the
+   Home Assistant card): a long unbroken name breaks where it must instead of
+   pushing the quant and size badges off the card */
 .model-name {
   font-family: 'Orbitron', monospace;
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.3;
+  flex: 1 1 auto; min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
 .model-meta {
   display: flex;
@@ -796,10 +803,10 @@ body {
 
 .gone-modal { max-width: 460px; }
 .gone-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.35rem; max-height: 45vh; overflow-y: auto; }
-.gone-list label { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.gone-list label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
 .gone-list label:hover { border-color: var(--accent); }
 .gone-list .gone-name { font-weight: 600; overflow-wrap: anywhere; }
-.gone-list .gone-meta { margin-left: auto; color: var(--text-dim); font-size: 0.8rem; white-space: nowrap; }
+.gone-list .gone-meta { margin-left: auto; color: var(--text-dim); font-size: 0.8rem; } /* drops under the name when there isn't room */
 .gone-note { color: var(--text-dim); font-size: 0.82rem; margin: 0.75rem 0 0; }
 .modal-actions {
   display: flex;
@@ -932,14 +939,13 @@ body {
   .flow-card { transition: none !important; }
 }
 
-/* ── Phones: fixed layouts, no slider ── */
-/* Portrait: one full-width card */
+/* ── Phones ── */
+/* Portrait: the slider goes up to 100%, a full-width card. Smaller shrinks the
+   card, and the grid takes two to a row from about 60%. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .size-control { display: none; }
-  .card-stack { zoom: 1; width: calc(100vw - 32px); }
-  .flow { --flow-zoom: 0.8; }
-  .deck-grid { grid-template-columns: 1fr; padding: 1rem 16px; }
-  .deck-grid .model-card { zoom: 1; }
+  .card-stack { width: calc(100vw - 32px); } /* scaled by --card-zoom like everywhere */
+  .flow { --flow-zoom: calc(0.8 * var(--card-zoom)); }
+  .deck-grid { padding: 1rem 16px; }
 }
 /* Landscape (short screens): at most 2 per row; smaller deck to fit the height */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1024,7 +1030,13 @@ body.grid-selecting .toast:not(.show) { transform: translateX(-50%) translateY(c
 /* Actions */
 .hud-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .hud-actions .btn { display: inline-flex; align-items: center; gap: 0.38rem; padding: 0.47rem 0.85rem; font-size: 0.74rem; white-space: nowrap; }
-.hud-actions .ico { font-size: 0.86rem; line-height: 1; }
+/* Header icons: one drawing style for every button (24-px grid, 2-px lines in the
+   label's colour), drawn the same size on every device. Text symbols weren't:
+   each phone drew them from its own fonts, and iOS turned some into emoji. */
+.hud-actions svg.ico, .hud-actions svg.lang-globe { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hud-actions svg.ico .fill { fill: currentColor; stroke: none; }
+/* The globe sits beside the language code, not centred over it like the other icon buttons' icons */
+.hud-actions .icon-btn svg.lang-globe { position: static; margin: 0; transition: none; }
 /* Small tablets and narrow windows: icon-only actions (names stay available to assistive tech) */
 @media (max-width: 1023px) {
   .hud-actions .btn .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1129,9 +1141,16 @@ kbd.search-key {
 }
 .search-box:focus-within kbd.search-key { display: none; }
 
+/* Each view's toolbar shows only what it uses: the filters and the card size
+   work on Deck, Flow and Grid; Ranks has search; Stats and Trends always
+   cover the whole deck. A hidden filter keeps its choice for when it's back. */
+body:is([data-view="board"], [data-view="stats"], [data-view="trends"]) .hud-bar :is(.filter-tabs, .size-control),
+body:is([data-view="stats"], [data-view="trends"]) .hud-bar .search-box { display: none; }
+
 :root { --card-zoom: 1; }
 .size-control { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0 0.3rem; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; }
-.size-control .big { font-size: 1.1rem; }
+.size-control .sz-ico { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.size-control .sz-ico.big { width: 19px; height: 19px; }
 .size-control input { width: 78px; accent-color: var(--accent); cursor: pointer; }
 
 .hud :focus-visible, footer :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1189,19 +1208,21 @@ kbd.search-key {
   .hud-actions > * { flex: 1 1 0; min-width: 0; max-width: 34px; }
   .hud-actions .btn { padding: 0; width: auto; height: 31px; justify-content: center; }
   .hud-actions .dial { width: auto; height: 31px; aspect-ratio: 1; }
+  .hud-actions > .lang-wrap { flex: 1 1 0; } /* the same share as its neighbours (.lang-wrap alone says flex: none) */
   .hud-actions .lang-wrap > .btn { width: 100%; }
-  .hud-actions .btn.lang-btn { width: 100% !important; padding: 0 !important; }
+  .hud-actions .lang-wrap > .btn.lang-btn { width: 100% !important; padding: 0 !important; } /* beats the general rule further down */
   .hud-actions .lang-code { display: none; }
   .hud-actions .btn .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hud-row { position: static; grid-template-columns: 1fr; gap: 8px; }
   .scoreboard { flex-direction: row; justify-content: space-evenly; padding: 6px 8px 10px; }
   .sb-cell { flex-direction: row; gap: 7px; }
   .hud-bar { padding: 6px; gap: 6px; }
-  .hud-bar .size-control { display: none; } /* phones use fixed card layouts */
+  .hud-bar .size-control { order: 3; padding: 0 2px; gap: 5px; } /* beside the filters */
+  .hud-bar .size-control input { width: 64px; }
   .search-box { order: 0; flex: 1 1 0; }
   .view-toggle { order: 1; }
   .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .hud-bar .filter-tabs { order: 2; flex: 1 1 100%; }
+  .hud-bar .filter-tabs { order: 2; flex: 1 1 calc(100% - 120px); } /* its own line, with room for the slider */
   .seg button { padding: 0.48rem 0.45rem; font-size: 0.78rem; }
   kbd.search-key { display: none; }
   /* Five icon-only views: tighter sides leave the search box room to type */
@@ -1252,7 +1273,6 @@ kbd.search-key {
 /* Language button: wider than the square icon buttons. Needs more specificity
    than .icon-btn and the header breakpoints, which zero the padding. */
 .hud-actions .btn.lang-btn { width: auto !important; min-width: 0; padding: 0 0.6rem !important; gap: 0.32rem; }
-.lang-globe { font-size: 0.85rem; line-height: 1; }
 .lang-code { font: 700 0.66rem var(--font-ui); letter-spacing: 0.04em; display: inline-block; min-width: 2.4ch; text-align: center; }
 .lang-menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 120; min-width: 190px;
@@ -1314,9 +1334,8 @@ kbd.search-key {
 /* Theme toggle: sun and moon trade places */
 .icon-btn { position: relative; width: 32px; height: 32px; padding: 0 !important; justify-content: center; }
 .icon-btn svg {
-  position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
-  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
-  width: 16px; height: 16px;
+  position: absolute; inset: 0; margin: auto; width: 16px; height: 16px;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
   transition: transform 0.45s cubic-bezier(.2,.8,.3,1), opacity 0.3s;
 }
 .icon-btn .ico-sun circle { fill: currentColor; stroke: none; }
@@ -1429,14 +1448,19 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .stats-list li > span:last-child:not(.rec-what) { flex: none; white-space: nowrap; font-size: 0.74rem; }
 .stats-list.recent .rec-what { flex: none; max-width: 48%; text-align: right; font-size: 0.78rem; }
 .stats-list.recent .rec-when { min-width: 0; }
-.trends-view { max-width: 1100px; margin: 0 auto; padding: 8px 4px 0; }
-.trends-view .tr-window { font: 700 1.05rem 'Orbitron', monospace; margin: 0 0 14px; }
+/* Trends: one long panel, like Ranks and Stats: its heading and what it means, then Rising and Falling */
+.trends-view { max-width: 1200px; margin: 18px auto 0; padding: 0 16px; }
+.tr-panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px 18px 18px; box-shadow: var(--shadow); min-width: 0; }
+.tr-panel .tr-window { font: 700 1.05rem 'Orbitron', monospace; margin: 2px 0 4px; }
+.tr-panel .tr-sub { margin: 0; font-size: 0.88rem; color: var(--text-dim); }
+.tr-panel .tr-sides, .tr-panel .tr-quiet { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
 .tr-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px 28px; }
-.tr-side h2 { font: 700 1rem 'Orbitron', monospace; margin: 0 0 10px; }
-.tr-side.up h2 { color: var(--green); } .tr-side.down h2 { color: var(--red); }
+.tr-side h3 { font: 700 0.95rem 'Orbitron', monospace; margin: 0 0 10px; }
+.tr-side.up h3 { color: var(--green); } .tr-side.down h3 { color: var(--red); }
 .tr-side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .tr-side li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); font-size: 0.95rem; line-height: 1.45; border-left: 4px solid; }
 .tr-side li .sl-mark { margin-top: 1px; }
+.tr-side li > span { min-width: 0; overflow-wrap: anywhere; } /* a long model name wraps, not runs off */
 .tr-side.up li { border-left-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
 .tr-side.down li { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
 .tr-side li.stats-open { cursor: pointer; } .tr-side li.stats-open:hover, .tr-side li.stats-open:focus-visible { outline: 1px solid var(--accent); }
@@ -1485,6 +1509,10 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .losers .lb-place .flap { color: #f87171; text-shadow: 0 0 8px rgba(248,113,113,0.45); }
 .lb-empty { color: var(--text-dim); font-size: 0.85rem; padding: 14px 6px; }
 .board-note { max-width: 1200px; margin: 10px auto 0; padding: 0 20px; font-size: 0.75rem; color: var(--text-dim); }
+/* Ranks: the score rule up top, in the Stats hint's style, so it's read before the rows */
+.lb-head { max-width: 1200px; margin: 18px auto 0; padding: 0 16px; }
+.lb-head .stats-hint { margin-bottom: 0; }
+.lb-head + .board { margin-top: 14px; }
 /* Entrance: tiles flip in, row by row */
 .lb-enter .flap { animation: flap 0.45s cubic-bezier(.4,0,.2,1) var(--d) both; }
 @media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
@@ -1712,14 +1740,14 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       </button>
       <button class="btn icon-btn" id="tourBtn" type="button" onclick="toggleHelp()" aria-label="Help" title="Help (?)" data-i18n-attr="title:help.button;aria-label:help.button"><span class="tour-q" aria-hidden="true">?</span></button>
       <div class="lang-wrap">
-        <button class="btn icon-btn lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" title="Language" data-i18n-attr="title:lang.button;aria-label:lang.button" aria-label="Language"><span class="lang-globe" aria-hidden="true">🌐</span><span class="lang-code" id="langCode">EN</span></button>
+        <button class="btn icon-btn lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" title="Language" data-i18n-attr="title:lang.button;aria-label:lang.button" aria-label="Language"><svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/></svg><span class="lang-code" id="langCode">EN</span></button>
         <div class="lang-menu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
       </div>
-      <button class="btn" id="sourcesBtn" onclick="openSources()" title="Model servers on other machines" data-i18n-attr="title:act.sourcesTip"><span class="ico" aria-hidden="true">⚙</span><span class="lbl" data-i18n="act.sources">Sources</span></button>
-      <button class="btn" id="importBtn" onclick="importLocalModels(event)" title="Add models from Ollama, LM Studio, llama.cpp and your saved servers. If it finds models whose cards you deleted, it asks whether to add them back." data-i18n-attr="title:act.importTip"><span class="ico" aria-hidden="true">⟳</span><span class="lbl" data-i18n="act.import">Import</span></button>
-      <button class="btn" id="instrBtn" onclick="openInstructions()" hidden title="Write a prompt that tells an LLM how to remove the models you dropped"><span class="ico" aria-hidden="true">✦</span><span class="lbl" data-i18n="act.instructions">Instructions</span></button>
-      <button class="btn" id="shareBtn" onclick="openShare()" title="Share your Ranks, a deck or a card as an image or text" data-i18n-attr="title:act.shareTip"><span class="ico" aria-hidden="true">⤴</span><span class="lbl" data-i18n="act.share">Share</span></button>
-      <button class="btn primary" onclick="openAddModal()" title="Add a model by hand" data-i18n-attr="title:act.addTip"><span class="ico" aria-hidden="true">＋</span><span class="lbl" data-i18n="act.add">Add model</span></button>
+      <button class="btn" id="sourcesBtn" onclick="openSources()" title="Model servers on other machines" data-i18n-attr="title:act.sourcesTip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.39 10.23L21.86 10.35A10 10 0 0 1 21.86 13.65L19.39 13.77A7.6 7.6 0 0 1 18.48 15.97L20.14 17.81A10 10 0 0 1 17.81 20.14L15.97 18.48A7.6 7.6 0 0 1 13.77 19.39L13.65 21.86A10 10 0 0 1 10.35 21.86L10.23 19.39A7.6 7.6 0 0 1 8.03 18.48L6.19 20.14A10 10 0 0 1 3.86 17.81L5.52 15.97A7.6 7.6 0 0 1 4.61 13.77L2.14 13.65A10 10 0 0 1 2.14 10.35L4.61 10.23A7.6 7.6 0 0 1 5.52 8.03L3.86 6.19A10 10 0 0 1 6.19 3.86L8.03 5.52A7.6 7.6 0 0 1 10.23 4.61L10.35 2.14A10 10 0 0 1 13.65 2.14L13.77 4.61A7.6 7.6 0 0 1 15.97 5.52L17.81 3.86A10 10 0 0 1 20.14 6.19L18.48 8.03A7.6 7.6 0 0 1 19.39 10.23Z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl" data-i18n="act.sources">Sources</span></button>
+      <button class="btn" id="importBtn" onclick="importLocalModels(event)" title="Add models from Ollama, LM Studio, llama.cpp and your saved servers. If it finds models whose cards you deleted, it asks whether to add them back." data-i18n-attr="title:act.importTip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg><span class="lbl" data-i18n="act.import">Import</span></button>
+      <button class="btn" id="instrBtn" onclick="openInstructions()" hidden title="Write a prompt that tells an LLM how to remove the models you dropped"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 2.5C12.9 8.2 15.8 11.1 21.5 12C15.8 12.9 12.9 15.8 12 21.5C11.1 15.8 8.2 12.9 2.5 12C8.2 11.1 11.1 8.2 12 2.5Z"/></svg><span class="lbl" data-i18n="act.instructions">Instructions</span></button>
+      <button class="btn" id="shareBtn" onclick="openShare()" title="Share your Ranks, a deck or a card as an image or text" data-i18n-attr="title:act.shareTip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5M12 14V3M8.5 6.5L12 3l3.5 3.5"/></svg><span class="lbl" data-i18n="act.share">Share</span></button>
+      <button class="btn primary" onclick="openAddModal()" title="Add a model by hand" data-i18n-attr="title:act.addTip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl" data-i18n="act.add">Add model</span></button>
     </div>
   </div>
 
@@ -1736,7 +1764,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <button class="active" onclick="setView('deck', this)" title="Swipe the top card" data-i18n-attr="title:view.deckTip"><img class="ico ico-logo" src="favicon.svg" alt="" aria-hidden="true"><span class="lbl" data-i18n="view.deck">Deck</span></button>
       <button onclick="setView('flow', this)" title="Browse the whole deck" data-i18n-attr="title:view.flowTip"><span class="ico" aria-hidden="true">🌀</span><span class="lbl" data-i18n="view.flow">Flow</span></button>
       <button onclick="setView('grid', this)" title="See every card at once" data-i18n-attr="title:view.gridTip"><span class="ico" aria-hidden="true">📋</span><span class="lbl" data-i18n="view.grid">Grid</span></button>
-      <button onclick="setView('board', this)" title="Ranks: your best winners and biggest losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Ranks</span></button>
+      <button onclick="setView('board', this)" title="Ranks: your winners and losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Ranks</span></button>
       <button onclick="setView('stats', this)" title="Stats: your makers, your choices over time, and the cards you changed your mind on" data-i18n-attr="title:view.statsTip"><span class="ico" aria-hidden="true">📊</span><span class="lbl" data-i18n="view.stats">Stats</span></button>
       <button onclick="setView('trends', this)" title="Trends: what rose and what fell in the last 30 days" data-i18n-attr="title:view.trendsTip"><span class="ico" aria-hidden="true">📈</span><span class="lbl" data-i18n="view.trends">Trends</span></button>
     </div>
@@ -1758,9 +1786,9 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 
 
     <label class="size-control" title="Card size. Smaller fits more cards" data-i18n-attr="title:size.tip">
-      <span aria-hidden="true">🂠</span>
+<svg class="sz-ico " viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2"/></svg>
       <input type="range" id="cardSize" min="60" max="130" step="5" value="100" aria-label="Card size" data-i18n-attr="aria-label:size.label">
-      <span aria-hidden="true" class="big">🂠</span>
+      <svg class="sz-ico big" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/></svg>
     </label>
   </div>
   </div>
@@ -1992,7 +2020,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
         <div class="share-field" id="shareBoardOpts">
           <label class="share-inline"><span data-i18n="share.top">Show the top</span>
             <select id="shareTop"><option>3</option><option>5</option><option>10</option></select></label>
-          <label class="share-check"><input type="checkbox" id="shareOpt-losers"> <span data-i18n="share.losers">Add the biggest losers</span></label>
+          <label class="share-check"><input type="checkbox" id="shareOpt-losers"> <span data-i18n="share.losers">Add the losers</span></label>
         </div>
         <div class="share-field" id="shareTrendOpts">
           <label class="share-inline"><span data-i18n="share.insights">Insights per side</span>
@@ -2103,7 +2131,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
     <div class="help-body">
       <figure class="help-map" aria-labelledby="helpMapT">
         <h3 id="helpMapT" class="help-map-t" data-i18n="help.mapT">How it works</h3>
-        <ol class="help-flow"><li><button type="button" class="help-node" data-go="helpS1"><span class="hn-rank" aria-hidden="true">1</span><span class="hn-ico" aria-hidden="true">⟳</span><b data-i18n="help.s1">Bring them in</b><small data-i18n="help.s1d">Import finds the models on your machines</small><span class="hn-rank hn-rank-b" aria-hidden="true">1</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS2"><span class="hn-rank" aria-hidden="true">2</span><span class="hn-ico" aria-hidden="true"><span class="ok">✓</span><span class="no">✕</span></span><b data-i18n="help.s2">Judge them</b><small data-i18n="help.s2d">Keep or drop each one as you use it</small><span class="hn-rank hn-rank-b" aria-hidden="true">2</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS3"><span class="hn-rank" aria-hidden="true">3</span><span class="hn-ico" aria-hidden="true">📊</span><b data-i18n="help.s3">Look back</b><small data-i18n="help.s3d">Stats, Trends and Ranks</small><span class="hn-rank hn-rank-b" aria-hidden="true">3</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS4"><span class="hn-rank" aria-hidden="true">4</span><span class="hn-ico" aria-hidden="true">✦</span><b data-i18n="help.s4">Clean up</b><small data-i18n="help.s4d">Commands remove what you dropped</small><span class="hn-rank hn-rank-b" aria-hidden="true">4</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS5"><span class="hn-rank" aria-hidden="true">5</span><span class="hn-ico" aria-hidden="true">⤴</span><b data-i18n="help.s5">Show off</b><small data-i18n="help.s5d">Share images and Home Assistant</small><span class="hn-rank hn-rank-b" aria-hidden="true">5</span></button></li></ol>
+        <ol class="help-flow"><li><button type="button" class="help-node" data-go="helpS1"><span class="hn-rank" aria-hidden="true">1</span><span class="hn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg></span><b data-i18n="help.s1">Bring them in</b><small data-i18n="help.s1d">Import finds the models on your machines</small><span class="hn-rank hn-rank-b" aria-hidden="true">1</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS2"><span class="hn-rank" aria-hidden="true">2</span><span class="hn-ico" aria-hidden="true"><span class="ok">✓</span><span class="no">✕</span></span><b data-i18n="help.s2">Judge them</b><small data-i18n="help.s2d">Keep or drop each one as you use it</small><span class="hn-rank hn-rank-b" aria-hidden="true">2</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS3"><span class="hn-rank" aria-hidden="true">3</span><span class="hn-ico" aria-hidden="true">📊</span><b data-i18n="help.s3">Look back</b><small data-i18n="help.s3d">Stats, Trends and Ranks</small><span class="hn-rank hn-rank-b" aria-hidden="true">3</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS4"><span class="hn-rank" aria-hidden="true">4</span><span class="hn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fill" d="M12 2.5C12.9 8.2 15.8 11.1 21.5 12C15.8 12.9 12.9 15.8 12 21.5C11.1 15.8 8.2 12.9 2.5 12C8.2 11.1 11.1 8.2 12 2.5Z"/></svg></span><b data-i18n="help.s4">Clean up</b><small data-i18n="help.s4d">Commands remove what you dropped</small><span class="hn-rank hn-rank-b" aria-hidden="true">4</span></button></li><li class="help-arrow" aria-hidden="true"><svg viewBox="0 0 28 16" focusable="false"><path d="M2 8h21"/><path d="M17 3l6 5-6 5"/></svg></li><li><button type="button" class="help-node" data-go="helpS5"><span class="hn-rank" aria-hidden="true">5</span><span class="hn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5M12 14V3M8.5 6.5L12 3l3.5 3.5"/></svg></span><b data-i18n="help.s5">Show off</b><small data-i18n="help.s5d">Share images and Home Assistant</small><span class="hn-rank hn-rank-b" aria-hidden="true">5</span></button></li></ol>
         <div class="help-loop" aria-hidden="true"><svg class="help-loop-line" viewBox="0 0 100 22" preserveAspectRatio="none" focusable="false"><path d="M90 0v14q0 6-6 6H16q-6 0-6-6V3" vector-effect="non-scaling-stroke"/></svg><svg class="help-loop-head" viewBox="0 0 12 10" focusable="false"><path d="M1 9l5-7 5 7"/></svg><span data-i18n="help.loop">New models come out: import and deal again</span></div>
         <figcaption class="help-map-cap" data-i18n-html="help.flow">Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> cleans up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.</figcaption>
       </figure>
@@ -2234,6 +2262,7 @@ let models = [];
 let filteredModels = [];
 let currentFilter = 'all';
 let currentView = 'deck';
+document.body.dataset.view = currentView;
 let currentIndex = 0;
 let selectedRating = 0;
 let dragState = null;
@@ -2546,7 +2575,7 @@ function bindFlow() {
   flow.addEventListener('pointercancel', end);
 }
 
-// ── Leaderboard: best winners and biggest losers ──
+// ── Leaderboard: winners and losers ──
 // Score: 50 for a keep + 10 per star, so kept models score 50–100 and
 // dropped ones 0–50. Winners: kept, highest first. Losers: dropped, lowest
 // first. Ties alphabetical; unreviewed models aren't ranked.
@@ -2591,11 +2620,11 @@ function renderLeaderboard(container, opts = {}) {
     .sort((a, b) => scoreOf(a) - scoreOf(b) || a.name.localeCompare(b.name)).slice(0, LB_MAX);
   const enter = opts.shuffle && !reducedMotion.matches;
   container.innerHTML = `
+    <div class="lb-head"><p class="stats-hint">${esc(t('lb.note'))}${searchQuery ? ' ' + esc(t('lb.filtered')) : ''}</p></div>
     <div class="board ${enter ? 'lb-enter' : ''}">
       ${boardColumn('winners', winners, enter)}
       ${boardColumn('losers', losers, enter)}
-    </div>
-    <p class="board-note">${esc(t('lb.note'))}${searchQuery ? ' ' + esc(t('lb.filtered')) : ''}</p>`;
+    </div>`;
 }
 
 // ── Stats view: makers, choices over time, changes of mind, recent activity ──
@@ -2636,12 +2665,12 @@ async function renderTrendsView(container) {
   const R = ShareDraw.renderer({ models: () => models, history: () => sbHist, t, lang: () => (window.i18n ? i18n.lang() : 'en'), makers, theme: () => 'dark', asset: p => p, fontsReady: () => Promise.resolve() });
   const ins = R.trendInsights({ mode: 'trends', insights: 5 });
   const say = it => esc(it.text).replace(esc(it.name), `<b>${esc(it.name)}</b>`);
-  const side = (list, up) => list.length ? `<section class="tr-side ${up ? 'up' : 'down'}"><h2>${up ? '▲' : '▼'} ${esc(t(up ? 'trends.rising' : 'trends.falling'))}</h2><ul>${list.map(it => {
+  const side = (list, up) => list.length ? `<section class="tr-side ${up ? 'up' : 'down'}"><h3>${up ? '▲' : '▼'} ${esc(t(up ? 'trends.rising' : 'trends.falling'))}</h3><ul>${list.map(it => {
     const m = it.m && it.m.id != null && models.find(x => x.id === it.m.id);
     return `<li${m ? ` class="stats-open" data-id="${m.id}" tabindex="0" role="button"` : ''}>${makerMark(m || it.m, 'sl-mark')}<span>${say(it)}</span></li>`;
   }).join('')}</ul></section>` : '';
   const body = ins.rising.length + ins.falling.length ? `<div class="tr-sides">${side(ins.rising, true)}${side(ins.falling, false)}</div>` : `<p class="tr-quiet">${esc(ins.quiet)}</p>`;
-  container.innerHTML = `<div class="trends-view"><p class="tr-window">📈 ${esc(t('trends.window'))}</p>${body}<p class="board-note">${esc(t('trends.note'))}</p></div>`;
+  container.innerHTML = `<div class="trends-view"><section class="tr-panel" aria-labelledby="trWindow"><h2 class="tr-window" id="trWindow">📈 ${esc(t('trends.window'))}</h2><p class="tr-sub">${esc(t('trends.note'))}</p>${body}</section></div>`;
 }
 function groupHistory(hist) {
   const by = new Map();
@@ -2765,23 +2794,32 @@ function fanSpot(depth, count) {
     s: 1 - level * 0.035 * span, dim: 1 - level * 0.12 * span };
 }
 
+// The size slider: `wanted` is the viewer's choice (kept in this browser);
+// phones in portrait show at most 100%, where the card fills the screen width,
+// without changing the choice, so a wider window gets it back.
+const phonePortrait = window.matchMedia('(max-width: 767px) and (orientation: portrait)');
+const sizeMax = () => (phonePortrait.matches ? 100 : 130);
+let wantedSize = 100;
 function setCardZoom(pct, rerender) {
   const before = fanCount();
-  cardZoom = pct / 100;
+  cardZoom = Math.min(pct, sizeMax()) / 100;
   document.documentElement.style.setProperty('--card-zoom', cardZoom);
-  try { localStorage.setItem('cardSize', String(pct)); } catch (e) {}
   if (rerender && currentView === 'deck' && fanCount() !== before && !shuffling) render();
 }
 
 (() => {
   const slider = document.getElementById('cardSize');
-  let saved = 100;
-  try { saved = parseInt(localStorage.getItem('cardSize')) || 100; } catch (e) {}
-  saved = Math.min(130, Math.max(60, saved));
-  slider.value = saved;
-  setCardZoom(saved, false);
-  slider.addEventListener('input', () => setCardZoom(+slider.value, true));
+  try { wantedSize = parseInt(localStorage.getItem('cardSize')) || 100; } catch (e) {}
+  wantedSize = Math.min(130, Math.max(60, wantedSize));
+  const fit = rerender => { slider.max = sizeMax(); setCardZoom(wantedSize, rerender); slider.value = Math.round(cardZoom * 100); };
+  fit(false);
+  slider.addEventListener('input', () => {
+    wantedSize = +slider.value;
+    try { localStorage.setItem('cardSize', String(wantedSize)); } catch (e) {}
+    setCardZoom(wantedSize, true);
+  });
   slider.addEventListener('change', () => slider.blur());
+  phonePortrait.addEventListener('change', () => fit(true));
   phoneLayout.addEventListener('change', () => { if (currentView === 'deck' && !shuffling) render(); });
 })();
 
@@ -3041,7 +3079,7 @@ function buildCardHTML(m, interactive) {
       </div>
       <div class="card-body">
         <div class="card-header">
-          <div class="model-name">${esc(m.name)}</div>
+          <div class="model-name" title="${esc(m.name)}">${esc(m.name)}</div>
           <div class="meta-col">
             <div class="model-meta">
               ${m.quant ? `<span class="meta-badge">${esc(m.quant)}</span>` : ''}
@@ -4358,6 +4396,8 @@ document.getElementById('filterTabs').addEventListener('click', e => {
 function setView(view, btn) {
   if (currentView === view) return;
   currentView = view;
+  document.body.dataset.view = view; // the toolbar shows only the controls this view uses
+  if (window.refitHeader) refitHeader();
   if (view !== 'grid') { gridSelecting = false; gridSel.clear(); document.body.classList.remove('grid-selecting'); }
   document.querySelectorAll('.view-toggle button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
@@ -4437,8 +4477,10 @@ document.addEventListener('keydown', e => {
     if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); return; }
   }
   if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+    const search = document.getElementById('search');
+    if (!search.offsetParent) return; // Stats and Trends have no search
     e.preventDefault();
-    document.getElementById('search').focus();
+    search.focus();
     return;
   }
   if (currentView === 'deck') {
@@ -5754,7 +5796,7 @@ function fitHeader() {
   if (crowded()) hud.classList.add('fit-dot');
   if (crowded()) hud.classList.add('fit-icons');
   const bar = hud.querySelector('.hud-bar'), search = hud.querySelector('.search-box');
-  const tight = () => bar.scrollWidth > bar.clientWidth + 1 || search.getBoundingClientRect().width < 220; // room to read what you type
+  const tight = () => bar.scrollWidth > bar.clientWidth + 1 || (search.offsetParent && search.getBoundingClientRect().width < 220); // room to read what you type (Stats and Trends have no search)
   if (tight()) hud.classList.add('fit-views');
   if (tight()) hud.classList.add('fit-wrap');
 }

@@ -104,7 +104,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
   </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/ranks-dark.png" width="860" alt="Ranks: best winners on the left with gold, silver and bronze place tiles, biggest losers on the right, each with stars and a score"></p>
+<p align="center"><img src="docs/screenshots/ranks-dark.png" width="860" alt="Ranks: winners on the left with gold, silver and bronze place tiles, losers on the right, each with stars and a score"></p>
 
 </details>
 
@@ -131,7 +131,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
 
 <table>
   <tr>
-    <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: Ranks with best winners and biggest losers, deck totals and ShuffLLM branding"><br><sub>Phone · Ranks</sub></td>
+    <td width="28%" align="center"><img src="docs/screenshots/share-board-phone.png" alt="A phone-sized share image: Ranks with winners and losers, deck totals and ShuffLLM branding"><br><sub>Phone · Ranks</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-deck-square.png" alt="A square share image: six kept models laid out as trading cards in the light theme"><br><sub>Square · deck</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-card-desktop.png" alt="A desktop-sized share image: one card with its rank, score, details and note beside it"><br><sub>Desktop · one card</sub></td>
   </tr>
@@ -458,7 +458,7 @@ It starts on Full, on Calm in Firefox-based browsers such as Zen and LibreWolf, 
 
 | Share | Image |
 |---|---|
-| 🏆 **Ranks** | Your top 3, 5 or 10, with the biggest losers if you like |
+| 🏆 **Ranks** | Your top 3, 5 or 10, with the losers if you like |
 | 🃏 **Deck** | Up to 12 cards you pick, laid out as trading cards |
 | 🂠 **One card** | A single card, with its rank and score |
 | 📊 **Stats** | Your numbers, makers, swipes over time and changes of mind |

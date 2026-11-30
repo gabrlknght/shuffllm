@@ -18,6 +18,9 @@
 .help-node small { font-size: 0.7rem; line-height: 1.35; color: var(--text-dim); overflow-wrap: anywhere; }
 .hn-ico { font-size: 1.35rem; line-height: 1.2; min-height: 1.7rem; display: flex; gap: 2px; align-items: center; }
 .hn-ico .ok { color: var(--green); font-weight: 800; }
+/* The toolbar's own icons, drawn the same on every device */
+.hn-ico svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hn-ico svg .fill { fill: currentColor; stroke: none; }
 .hn-ico .no { color: var(--red); font-weight: 800; }
 /* the card's rank, in two corners like a playing card */
 .hn-rank { position: absolute; top: 5px; left: 7px; font: 800 0.68rem/1 'Orbitron', monospace; color: var(--accent); }

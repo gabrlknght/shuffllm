@@ -186,14 +186,16 @@
         return text.slice(0, lo).trimEnd() + '…';
       }
       // Word-wrap into at most `lines` lines; the last one gets an ellipsis.
+      // A word too wide for a line of its own (a long model name) starts that
+      // last line, so it's cut with an ellipsis instead of running off.
       function wrap(c, text, max, lines) {
         const words = String(text).split(/\s+/).filter(Boolean), out = [];
         let line = '';
         for (let i = 0; i < words.length; i++) {
           const test = line ? line + ' ' + words[i] : words[i];
-          if (c.measureText(test).width <= max || !line) { line = test; continue; }
-          out.push(line); line = words[i];
-          if (out.length === lines - 1) { line = words.slice(i).join(' '); break; }
+          if (c.measureText(test).width <= max) { line = test; continue; }
+          if (line) { out.push(line); line = words[i]; }
+          if (out.length === lines - 1 || c.measureText(words[i]).width > max) { line = words.slice(i).join(' '); break; }
         }
         if (line) out.push(line);
         return out.slice(0, lines).map((l, i, a) => i === a.length - 1 ? fit(c, l, max) : l);
@@ -860,8 +862,9 @@
         const words = [];
         runs.forEach(([s, b]) => s.split(/(\s+)/).forEach(p => { if (p) words.push([p, b]); }));
         const lines = [[]]; let lw = 0;
-        for (const [p, b] of words) {
-          c.font = b ? bold : reg; const pw = c.measureText(p).width;
+        for (let [p, b] of words) {
+          c.font = b ? bold : reg; let pw = c.measureText(p).width;
+          if (pw > w && p.trim()) { p = fit(c, p, w); pw = c.measureText(p).width; } // a long model name: cut, not run off
           if (lw + pw > w && lw > 0 && p.trim()) { lines.push([]); lw = 0; }
           if (!lines[lines.length - 1].length && !p.trim()) continue;
           lines[lines.length - 1].push([p, b]); lw += pw;
