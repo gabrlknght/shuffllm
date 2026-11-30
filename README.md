@@ -5,14 +5,14 @@
 <h1 align="center">ShuffLLM</h1>
 
 <p align="center">
-  <b>Rate your LLMs like trading cards. Keep the best, drop the rest.</b><br>
+  <b>Your local LLMs, rated and tidy.</b><br>
   Swipe, flip and star the models on your machine, then get the commands that remove the ones you dropped.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/license-GPLv3-5b9cff"></a>
   <img alt="Go 1.26+" src="https://img.shields.io/badge/go-1.26%2B-00add8">
-  <img alt="Platforms: Linux, macOS, Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-8a96a8">
+  <img alt="Platforms: Linux, macOS, Windows, Home Assistant" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Home%20Assistant-8a96a8">
   <img alt="Your data stays on your machine" src="https://img.shields.io/badge/data-stays%20on%20your%20machine-34d399">
   <a href="#privacy--security"><img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-34d399"></a>
 </p>
@@ -795,7 +795,7 @@ To release, push a tag such as `v1.0.0`. A tag with a hyphen, such as `v1.1.0-rc
 
 ## Help make it better
 
-I didn't want this to feel vibe-coded. AI wrote much of the code, but "built with AI" shouldn't mean "nobody checked". The cleanup started as a prompt for your AI assistant, and before v1 it went through real cleanups on macOS, Linux and Windows and over 1,000 scored runs in a prompt lab, against local models from 4B to 35B. Every prompt change had to beat the one before it. That testing is also why v1 ships commands instead: the small local models most people run didn't follow the prompt reliably enough to be trusted with deleting files. The numbers are all in [TESTING.md](TESTING.md), weak spots included.
+AI wrote much of the code, but "built with AI" doesn't mean "nobody checked". The cleanup feature started as a prompt for your AI assistant, and before v1 it went through real cleanups on macOS, Linux and Windows and over 1,000 scored runs in a prompt lab, against local models from 4B to 35B. Every prompt change had to beat the one before it. That testing is also why v1 ships commands instead: the small local models most people run didn't follow the prompt reliably enough to be trusted with deleting files. The numbers are all in [TESTING.md](TESTING.md), weak spots included.
 
 The AI-guided cleanup continues in the lab, and it only gets better from what it meets in the wild. There are far more engines, coding tools, models and computers out there than I can test alone. That's where you come in.
 

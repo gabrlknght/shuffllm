@@ -78,7 +78,7 @@
     const card = els.card;
     card.querySelector('#tourCount').textContent = t('tour.count', { n: i + 1, total: STEPS.length });
     card.querySelector('#tourTitle').textContent = t(`tour.${s.key}Title`);
-    card.querySelector('#tourBody').innerHTML = s.key === 'network' ? networkHTML() : `<p>${t(`tour.${s.key}`)}</p>`;
+    card.querySelector('#tourBody').innerHTML = s.key === 'network' ? networkHTML() : `<p>${t(`tour.${s.key === 'sources' && window.shuffllmDocker ? 'sourcesDocker' : s.key}`)}</p>`;
     const back = card.querySelector('[data-tour="back"]'), next = card.querySelector('[data-tour="next"]');
     back.textContent = t('tour.back'); back.disabled = i === 0;
     next.textContent = t(i === STEPS.length - 1 ? 'tour.done' : i === 0 ? 'tour.start' : 'tour.next');

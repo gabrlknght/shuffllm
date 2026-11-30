@@ -1,6 +1,6 @@
 {
  "brand.home": "Inicio de ShuffLLM",
- "brand.tagline": "Valora tus LLM como cartas coleccionables. Conserva los mejores, descarta el resto.",
+ "brand.tagline": "Tus LLM locales, valorados y en orden.",
  "dial.label": "Cuadrícula de cartas de fondo",
  "act.instructions": "Instrucciones",
  "act.importTip": "Añade modelos de Ollama, LM Studio, llama.cpp y tus servidores guardados. Si encuentra modelos cuyas cartas eliminaste, pregunta si quieres recuperarlas.",
@@ -78,6 +78,7 @@
  "instr.copy": "Copiar prompt",
  "src.title": "Fuentes de modelos",
  "src.intro": "Servidores en otras máquinas o puertos, como un equipo con llama.cpp en tu red. Al guardar uno se traen sus modelos, y desde entonces <b>Importar</b> lo revisa.",
+ "src.docker": "Usas la versión de Docker, que funciona en su propio contenedor. Solo encuentra Ollama o LM Studio en el equipo donde corre Docker si aceptan conexiones de otros dispositivos (para Ollama, <code>OLLAMA_HOST=0.0.0.0</code>). Si no, añádelos aquí con la dirección de red de ese equipo.",
  "src.locked": "La lista de servidores está bloqueada en este equipo (SOURCES_LOCKED=1). Importar sigue revisando los servidores de arriba.",
  "src.yours": "Tus servidores",
  "src.add": "Añadir un servidor",
@@ -441,6 +442,7 @@
  "tour.welcome": "Convierte tus modelos en una baraja, júzgalos usándolos y quédate solo con los que se ganan un sitio. Este es el flujo, de izquierda a derecha en la barra superior. Todo está también en la ayuda: pulsa <strong>?</strong> cuando quieras.",
  "tour.sourcesTitle": "1 · Fuentes",
  "tour.sources": "¿Modelos en otras máquinas? Añade sus servidores aquí o busca en tu red. Sáltalo si todo funciona en este equipo.",
+ "tour.sourcesDocker": "¿Modelos en otras máquinas? Añade sus servidores aquí o búscalos en tu red. Usas la versión de Docker, así que no ve los servidores que solo escuchan en el equipo donde corre ShuffLLM: añádelos aquí con la dirección de ese equipo.",
  "tour.importTitle": "2 · Importar",
  "tour.import": "Trae tus modelos de Ollama, LM Studio, llama.cpp y tus servidores guardados. Ya se ejecutó una vez al iniciar la aplicación.",
  "tour.reviewTitle": "3 · Valorar",

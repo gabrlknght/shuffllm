@@ -1,6 +1,6 @@
 {
  "brand.home": "ShuffLLM – Startseite",
- "brand.tagline": "Bewerte deine LLMs wie Sammelkarten. Behalte die besten, sortier den Rest aus.",
+ "brand.tagline": "Deine lokalen LLMs – bewertet und aufgeräumt.",
  "dial.label": "Kartenraster im Hintergrund",
  "act.instructions": "Anleitung",
  "act.importTip": "Fügt Modelle aus Ollama, LM Studio, llama.cpp und deinen gespeicherten Servern hinzu. Findet es Modelle, deren Karten du gelöscht hast, fragt es, ob sie zurückkommen sollen.",
@@ -78,6 +78,7 @@
  "instr.copy": "Prompt kopieren",
  "src.title": "Modellquellen",
  "src.intro": "Server auf anderen Rechnern oder Ports, etwa ein llama.cpp-Rechner in deinem Netzwerk. Beim Speichern kommen seine Modelle sofort dazu, und <b>Importieren</b> prüft ihn ab dann mit.",
+ "src.docker": "Du nutzt die Docker-Version, die in ihrem eigenen Container läuft. Ollama oder LM Studio auf dem Computer, auf dem Docker läuft, findet sie nur, wenn sie Verbindungen von anderen Geräten annehmen (für Ollama <code>OLLAMA_HOST=0.0.0.0</code>). Sonst füge sie hier mit der Netzwerkadresse dieses Computers hinzu.",
  "src.locked": "Die Serverliste ist auf diesem Computer gesperrt (SOURCES_LOCKED=1). Der Import prüft die Server oben weiterhin.",
  "src.yours": "Deine Server",
  "src.add": "Server hinzufügen",
@@ -441,6 +442,7 @@
  "tour.welcome": "Mach aus deinen Modellen ein Deck, beurteile sie beim Benutzen und behalte nur die, die sich ihren Platz verdienen. So läuft's, oben von links nach rechts. Alles steht auch in der Hilfe: Drück jederzeit <strong>?</strong>.",
  "tour.sourcesTitle": "1 · Quellen",
  "tour.sources": "Modelle auf anderen Rechnern? Füge ihre Server hier hinzu oder durchsuche dein Netzwerk. Überspring das, wenn alles auf diesem Computer läuft.",
+ "tour.sourcesDocker": "Modelle auf anderen Rechnern? Füge ihre Server hier hinzu oder durchsuche dein Netzwerk danach. Du nutzt die Docker-Version: Server, die nur auf dem Computer mit ShuffLLM lauschen, sieht sie nicht. Füge sie hier mit der Adresse dieses Computers hinzu.",
  "tour.importTitle": "2 · Importieren",
  "tour.import": "Holt deine Modelle aus Ollama, LM Studio, llama.cpp und deinen gespeicherten Servern. Das lief schon einmal beim ersten Start.",
  "tour.reviewTitle": "3 · Bewerten",

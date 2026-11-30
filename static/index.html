@@ -1683,6 +1683,17 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 /* SOURCES_LOCKED=1: the list stays, nothing to change it with. SCAN=off: no scan. */
 .sources-locked #srcForm, .sources-locked #srcList .src-actions, .sources-locked #srcFindSec,
 .scan-off #srcFindSec { display: none !important; }
+/* The Docker version can't see servers that only listen on its host's localhost */
+.src-docker-note {
+  position: relative;
+  margin: -0.25rem 0 0.9rem; padding: 0.6rem 0.8rem 0.6rem 2.35rem; font-size: 0.8rem; line-height: 1.45; color: var(--text);
+  background: color-mix(in srgb, var(--gold) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, var(--border)); border-left: 4px solid var(--gold); border-radius: var(--r-sm);
+}
+.src-docker-note[hidden] { display: none; }
+/* A drawn warning triangle in the theme's gold (the same on every device) */
+.src-docker-note::before { content: ''; position: absolute; left: 0.75rem; top: 0.68rem; width: 18px; height: 18px; background: var(--gold); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8 1.6 20.6h20.8z' fill='none' stroke='black' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 9.5v5.2' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17.6' r='1.4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8 1.6 20.6h20.8z' fill='none' stroke='black' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 9.5v5.2' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17.6' r='1.4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.src-docker-note code { font-size: 0.76rem; font-weight: 600; }
 .src-locked-note { display: none; font-size: 0.8rem; color: var(--text-dim); margin: 0.75rem 0 0; }
 .sources-locked .src-locked-note.locked, .scan-off:not(.sources-locked) .src-locked-note.scan { display: block; }
 #viewOnlyBadge.open-network { color: #fff; background: var(--red); border-color: var(--red); }
@@ -1716,7 +1727,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <img class="brand-mark" src="logo.svg" alt="" width="52" height="52">
       <span>
         <span class="brand-name">Shuff<span class="brand-llm">LLM</span></span>
-        <span class="brand-tag" data-i18n="brand.tagline" data-i18n-attr="title:brand.tagline">Rate your LLMs like trading cards. Keep the best, drop the rest.</span>
+        <span class="brand-tag" data-i18n="brand.tagline" data-i18n-attr="title:brand.tagline">Your local LLMs, rated and tidy.</span>
       </span>
     </a>
 
@@ -2175,6 +2186,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
   <div class="modal sources-modal" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
     <h2 id="sourcesTitle" data-i18n="src.title">Model sources</h2>
     <p class="src-intro" data-i18n-html="src.intro">Servers on other machines or ports, like a llama.cpp rig on your network. Saving one brings in its models, and <b>Import</b> checks it from then on.</p>
+    <p class="src-docker-note" id="srcDockerNote" data-i18n-html="src.docker" hidden></p>
 
     <div class="src-section-title" data-i18n="src.yours">Your servers</div>
     <div id="srcList" class="src-list"></div>
@@ -3913,6 +3925,7 @@ async function loadSourcesPanel() {
   savedSources = data.saved || [];
   renderSourceList();
   scanCfg = data.scan || { ready: true };
+  document.getElementById('srcDockerNote').hidden = !(scanCfg.docker || window.shuffllmDocker);
   renderScanSetup();
   document.getElementById('srcBuiltin').innerHTML = (data.builtin || [])
     .map(b => `<li>${esc(b.label)}: <code>${esc(b.detail)}</code></li>`).join('') || '<li>None</li>';
@@ -5754,6 +5767,7 @@ fetch(`${API}/version`).then(r => r.json()).then(v => {
   if (window.i18n) i18n.onChange(() => { if (!pop.hidden) render(); });
 
   fetch('/api/network', { cache: 'no-store' }).then(r => r.json()).then(d => {
+    window.shuffllmDocker = !!d && d.mode === 'docker'; // the tour and Sources say what Docker can't see
     if (!d || !d.network) return;
     net = d;
     wrap.classList.toggle('dot', isDot());

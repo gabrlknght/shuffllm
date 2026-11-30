@@ -16,7 +16,7 @@ const desktopFile = `[Desktop Entry]
 Type=Application
 Name=ShuffLLM
 GenericName=LLM model rating
-Comment=Rate your LLMs like trading cards. Keep the best, drop the rest
+Comment=Your local LLMs, rated and tidy
 Exec="%s" --app
 Icon=%s
 Terminal=false
@@ -140,7 +140,7 @@ func copySelf(bin string) error {
 const windowEntryFile = `[Desktop Entry]
 Type=Application
 Name=ShuffLLM
-Comment=Rate your LLMs like trading cards. Keep the best, drop the rest
+Comment=Your local LLMs, rated and tidy
 Exec="%s"
 Icon=%s
 Terminal=false

@@ -1,6 +1,6 @@
 {
  "brand.home": "Accueil de ShuffLLM",
- "brand.tagline": "Notez vos LLM comme des cartes à collectionner. Gardez les meilleurs, écartez le reste.",
+ "brand.tagline": "Vos LLM locaux, notés et bien rangés.",
  "dial.label": "Grille de cartes en arrière-plan",
  "act.instructions": "Instructions",
  "act.importTip": "Ajoute les modèles d’Ollama, LM Studio, llama.cpp et de vos serveurs enregistrés. S’il trouve des modèles dont vous avez supprimé la carte, il demande s’il faut les rajouter.",
@@ -78,6 +78,7 @@
  "instr.copy": "Copier le prompt",
  "src.title": "Sources de modèles",
  "src.intro": "Des serveurs sur d'autres machines ou ports, comme une machine llama.cpp sur votre réseau. En enregistrer un importe ses modèles, et <b>Importer</b> le vérifie ensuite.",
+ "src.docker": "Tu utilises la version Docker, qui tourne dans son propre conteneur. Elle ne trouve Ollama ou LM Studio sur l'ordinateur qui fait tourner Docker que s'ils acceptent les connexions d'autres appareils (pour Ollama, <code>OLLAMA_HOST=0.0.0.0</code>). Sinon, ajoute-les ici avec l'adresse réseau de cet ordinateur.",
  "src.locked": "La liste des serveurs est verrouillée sur cet ordinateur (SOURCES_LOCKED=1). L'import vérifie toujours les serveurs ci-dessus.",
  "src.yours": "Vos serveurs",
  "src.add": "Ajouter un serveur",
@@ -441,6 +442,7 @@
  "tour.welcome": "Transformez vos modèles en deck, jugez-les à l'usage et ne gardez que ceux qui méritent leur place. Voici le parcours, de gauche à droite en haut. Tout est aussi dans l'aide : appuyez sur <strong>?</strong> à tout moment.",
  "tour.sourcesTitle": "1 · Sources",
  "tour.sources": "Des modèles sur d'autres machines ? Ajoutez leurs serveurs ici, ou cherchez-les sur votre réseau. Passez cette étape si tout tourne sur cet ordinateur.",
+ "tour.sourcesDocker": "Des modèles sur d'autres machines ? Ajoute leurs serveurs ici, ou cherche-les sur ton réseau. Tu utilises la version Docker : elle ne voit pas les serveurs qui n'écoutent que sur l'ordinateur où tourne ShuffLLM. Ajoute-les ici avec l'adresse de cet ordinateur.",
  "tour.importTitle": "2 · Importer",
  "tour.import": "Récupère vos modèles depuis Ollama, LM Studio, llama.cpp et vos serveurs enregistrés. L'import a déjà eu lieu au premier démarrage.",
  "tour.reviewTitle": "3 · Évaluer",

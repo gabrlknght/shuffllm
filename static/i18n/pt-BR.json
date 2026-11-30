@@ -1,6 +1,6 @@
 {
  "brand.home": "Início do ShuffLLM",
- "brand.tagline": "Avalie seus LLMs como cartas colecionáveis. Mantenha os melhores, descarte o resto.",
+ "brand.tagline": "Seus LLMs locais, avaliados e organizados.",
  "dial.label": "Grade de cartas no fundo",
  "act.instructions": "Instruções",
  "act.importTip": "Adiciona modelos do Ollama, LM Studio, llama.cpp e dos seus servidores salvos. Se encontrar modelos cujas cartas você excluiu, pergunta se quer trazê-las de volta.",
@@ -78,6 +78,7 @@
  "instr.copy": "Copiar prompt",
  "src.title": "Fontes de modelos",
  "src.intro": "Servidores em outras máquinas ou portas, como uma máquina com llama.cpp na sua rede. Salvar um traz os modelos dele, e a partir daí <b>Importar</b> o verifica.",
+ "src.docker": "Você está usando a versão Docker, que roda no próprio contêiner. Ela só encontra o Ollama ou o LM Studio no computador que roda o Docker se eles aceitarem conexões de outros dispositivos (no Ollama, <code>OLLAMA_HOST=0.0.0.0</code>). Se não, adicione-os aqui com o endereço de rede desse computador.",
  "src.locked": "A lista de servidores está bloqueada neste computador (SOURCES_LOCKED=1). A importação continua verificando os servidores acima.",
  "src.yours": "Seus servidores",
  "src.add": "Adicionar um servidor",
@@ -441,6 +442,7 @@
  "tour.welcome": "Transforme seus modelos em um baralho, julgue-os usando e fique só com os que merecem lugar. Este é o fluxo, da esquerda para a direita no topo. Tudo também está na ajuda: aperte <strong>?</strong> quando quiser.",
  "tour.sourcesTitle": "1 · Fontes",
  "tour.sources": "Modelos em outras máquinas? Adicione os servidores delas aqui ou procure na sua rede. Pule esta etapa se tudo roda neste computador.",
+ "tour.sourcesDocker": "Modelos em outras máquinas? Adicione os servidores aqui ou procure-os na sua rede. Você está na versão Docker, então ela não vê servidores que só escutam no computador que roda o ShuffLLM: adicione-os aqui com o endereço desse computador.",
  "tour.importTitle": "2 · Importar",
  "tour.import": "Traz seus modelos do Ollama, LM Studio, llama.cpp e dos servidores salvos. Isso já rodou uma vez quando o app iniciou.",
  "tour.reviewTitle": "3 · Avaliar",

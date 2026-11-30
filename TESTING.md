@@ -28,9 +28,10 @@ rc31 did better than rc30 for every model that ran both, and on rc31 none of the
 
 ### Testing the commands
 
-- `scripts/clean-commands.test.mjs` runs the exact settings clean-up command through bash on Pi `models.json` and `settings.json` and an OpenCode config shaped like real ones. Check changes nothing. Clean removes only the dropped models' entries, backs up each file and leaves everything else as it was. Running it twice changes nothing more. A kept model whose name would also match stays out of the command. Files with comments, and missing files, are left alone.
+- `scripts/clean-commands.test.mjs` runs the exact settings clean-up command through bash on Pi `models.json` and `settings.json` and an OpenCode config shaped like real ones. Check changes nothing. Clean removes only the dropped models' entries, backs up each file and leaves everything else as it was. Running it twice changes nothing more. A kept model whose name would also match stays out of the command. Files with comments, and missing files, are left alone. Since 2026-11-30 it also covers shapes from the tools' own docs: OpenCode references with a `#variant`, OpenCode aliases (`modelID`), Zed's `{provider, model}` settings (removed whole, never half), and an OpenCode agent with a prompt and tools (only its model line goes).
 - A real run on Linux (bash, Pi and OpenCode settings, 2026-11-30) removed a model with `ollama rm`, cleaned Pi's `models.json`, and left alone a `settings.json` that an earlier AI edit had broken, as it should.
-- Not run for real yet: zsh on macOS, Git Bash and PowerShell on Windows.
+- On Windows 11 (2026-11-30), the same lines the app writes, pasted unchanged, ran in **Windows PowerShell 5.1** and in **Git Bash** (bash 5.3, Git for Windows 2.56.1) with Node 24, on the test's Pi, OpenCode and Zed files. Each shell's 15 result files and backups matched the Linux results exactly. These were the test's files in a scratch folder, not a real cleanup of installed tools.
+- Not run for real yet: zsh on macOS, and a real cleanup on Windows.
 
 ## The AI cleanup prompt (held back for v1)
 

@@ -1,6 +1,6 @@
 {
  "brand.home": "ShuffLLM home",
- "brand.tagline": "Rate your LLMs like trading cards. Keep the best, drop the rest.",
+ "brand.tagline": "Your local LLMs, rated and tidy.",
  "dial.label": "Background card grid",
  "act.instructions": "Instructions",
  "act.importTip": "Add models from Ollama, LM Studio, llama.cpp and your saved servers. If it finds models whose cards you deleted, it asks whether to add them back.",
@@ -78,6 +78,7 @@
  "instr.copy": "Copy prompt",
  "src.title": "Model sources",
  "src.intro": "Servers on other machines or ports, like a llama.cpp rig on your network. Saving one brings in its models, and <b>Import</b> checks it from then on.",
+ "src.docker": "You're using the Docker version, which runs in its own container. It finds Ollama or LM Studio on the computer running Docker only if they accept connections from other devices (for Ollama, <code>OLLAMA_HOST=0.0.0.0</code>). Otherwise, add them here with that computer's network address.",
  "src.locked": "The server list is locked on this computer (SOURCES_LOCKED=1). Import still checks the servers above.",
  "src.yours": "Your servers",
  "src.add": "Add a server",
@@ -441,6 +442,7 @@
  "tour.welcome": "Turn the models you have into a deck, judge them by using them, and keep only the ones that earn a place. Here's the flow, left to right along the top. Everything is also in Help: press <strong>?</strong> any time.",
  "tour.sourcesTitle": "1 · Sources",
  "tour.sources": "Models on other machines? Add their servers here, or scan your network for them. Skip this if everything runs on this computer.",
+ "tour.sourcesDocker": "Models on other machines? Add their servers here, or scan your network for them. You're on the Docker version, so it can't see servers that only listen on the computer running ShuffLLM: add those here with that computer's address.",
  "tour.importTitle": "2 · Import",
  "tour.import": "Pulls your models in from Ollama, LM Studio, llama.cpp and your saved servers. It already ran once when the app first started.",
  "tour.reviewTitle": "3 · Review",

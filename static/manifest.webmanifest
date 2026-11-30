@@ -1,7 +1,7 @@
 {
  "name": "ShuffLLM",
  "short_name": "ShuffLLM",
- "description": "Rate your LLMs like trading cards. Keep the best, drop the rest.",
+ "description": "Your local LLMs, rated and tidy.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",

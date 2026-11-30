@@ -126,6 +126,41 @@ test('a kept model the script would also match keeps its name out of the command
   assert.deepEqual(clashing(['same'], ['same']), ['same']);
 });
 
+// Shapes from the tools' docs (re-checked 2026-11-30): OpenCode's
+// "provider/model#variant" references and modelID aliases, Zed's
+// {provider, model} settings, an OpenCode agent with more than a model
+test('a model setting goes whole, a variant still matches, and nothing kept is touched', () => {
+  const openCode2 = {
+    provider: { ollama: { models: {
+      'smollm2:135m': { name: 'Small' },
+      coder: { modelID: 'smollm2:135m' },                  // an alias of a dropped model: goes
+      big: { modelID: 'gemma4:12b', name: 'Big' },         // an alias of a kept model: stays
+    } } },
+    model: 'ollama/gemma4:12b#high',                       // kept, with a variant: stays
+    agents: {
+      build: { model: 'ollama/smollm2:135m#high', prompt: 'Build things', tools: { bash: true } }, // only its model line goes
+      plan: { model: 'ollama/gemma4:e4b#low', prompt: 'Plan' },
+    },
+  };
+  const zed = { agent: {
+    default_model: { provider: 'ollama', model: 'lfm2.5:8b' },     // goes whole, not {provider} alone
+    subagent_model: { provider: 'ollama', model: 'gemma4:12b' },   // kept: stays
+    enabled: true,
+  }, theme: 'One Dark' };
+  const h = home({ '.config/opencode/opencode.json': openCode2, '.config/zed/settings.json': zed });
+  const files = ['~/.config/opencode/opencode.json', '~/.config/zed/settings.json'];
+  assert.match(run(h, cleanCmd('check', files, DROP)), /opencode\.json: 3 entries to remove[\s\S]*settings\.json: 1 entries to remove/);
+  run(h, cleanCmd('clean', files, DROP));
+  assert.deepEqual(JSON.parse(read(h, '.config/opencode/opencode.json')), {
+    provider: { ollama: { models: { big: { modelID: 'gemma4:12b', name: 'Big' } } } },
+    model: 'ollama/gemma4:12b#high',
+    agents: { build: { prompt: 'Build things', tools: { bash: true } }, plan: { model: 'ollama/gemma4:e4b#low', prompt: 'Plan' } },
+  });
+  assert.deepEqual(JSON.parse(read(h, '.config/zed/settings.json')), { agent: {
+    subagent_model: { provider: 'ollama', model: 'gemma4:12b' }, enabled: true,
+  }, theme: 'One Dark' });
+});
+
 test('names with shell characters are quoted', () => {
   const line = cleanCmd('check', ['~/a b/c.json'], ['hf.co/x/y:Q4_K_M']);
   assert.match(line, / check '~\/a b\/c\.json' models: hf\.co\/x\/y:Q4_K_M$/);

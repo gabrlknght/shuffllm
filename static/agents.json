@@ -104,7 +104,7 @@
    "name": "OpenCode",
    "mono": "Oc",
    "hue": 0,
-   "verified": "2026-11-20",
+   "verified": "2026-11-30",
    "tested": {"date": "2026-11-24", "with": "Gemma 4 12B, macOS"},
    "docs": [
     "https://opencode.ai/docs/config/",
@@ -112,20 +112,20 @@
     "https://opencode.ai/docs/migrate-v1/"
    ],
    "steps": [
-    "Global `~/.config/opencode/opencode.json` or `.jsonc`. In projects, `opencode.json(c)` or `.opencode/opencode.json(c)` in the project folder and its parents.",
-    "There are two formats: V2 lists models under `providers.<id>.models.<key>` (with `modelID`), V1 under `provider.<id>.models.<id>`. Remove the entries for models to remove, and clear the top-level `model` if it names one.",
+    "Global `~/.config/opencode/opencode.json` or `.jsonc`. In projects, `opencode.json(c)` or `.opencode/opencode.json(c)` in the project folder and its parents. A system-wide `opencode.json(c)` in `/etc/opencode` (Linux), `/Library/Application Support/opencode` (macOS) or `%ProgramData%\\opencode` (Windows) overrides all of them and may need an admin.",
+    "There are two formats: V2 lists models under `providers.<id>.models.<key>` (with `modelID`), V1 under `provider.<id>.models.<id>`. Remove the entries for models to remove, and clear the top-level `model`, `small_model` (V2: `agents.title.model`) or any `agents.<name>.model` (V1: `agent`) if it names one. A reference may end in `#<variant>`.",
     "OpenCode 2 also discovers Ollama, LM Studio and vLLM models by itself. Those disappear once the model is gone from the server."
    ],
    "icon": "tool-icons/opencode.svg",
    "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=opencode",
-   "prompt": {"files": [{"path": "~/.config/opencode/opencode.json", "what": "remove the model's entry under `provider.<id>.models` (or `providers.<id>.models`), and the top-level `model` line if it names the model"}]}
+   "prompt": {"files": [{"path": "~/.config/opencode/opencode.json", "what": "remove the model's entry under `provider.<id>.models` (or `providers.<id>.models`), the top-level `model` and `small_model` lines if they name the model, and an agent's `model` (`agents.<name>.model`, V1 `agent.<name>.model`) if it does; a reference may end in `#<variant>`"}]}
   },
   {
    "id": "zed",
    "name": "Zed",
    "mono": "Ze",
    "hue": 220,
-   "verified": "2026-11-20",
+   "verified": "2026-11-30",
    "docs": [
     "https://zed.dev/docs/ai/use-a-local-model",
     "https://zed.dev/docs/ai/use-api-access",
@@ -138,14 +138,14 @@
    ],
    "icon": "tool-icons/zed.svg",
    "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=zed",
-   "prompt": {"files": [{"path": "~/.config/zed/settings.json", "win": "~/AppData/Roaming/Zed/settings.json", "what": "remove the model's item from `language_models.<provider>.available_models`, and `agent.default_model` if it names the model"}]}
+   "prompt": {"files": [{"path": "~/.config/zed/settings.json", "win": "~/AppData/Roaming/Zed/settings.json", "what": "remove the model's item from `language_models.<provider>.available_models`, and `agent.default_model` or any other `agent.*_model` (`subagent_model`, `compaction_model`, …) if it names the model"}]}
   },
   {
    "id": "codex",
    "name": "Codex CLI",
    "mono": "Cx",
    "hue": 180,
-   "verified": "2026-11-21",
+   "verified": "2026-11-30",
    "tested": {"date": "2026-11-24", "with": "Codex default model, macOS"},
    "docs": [
     "https://learn.chatgpt.com/docs/config-file/config-advanced",
@@ -167,7 +167,7 @@
    "name": "Goose",
    "mono": "Go",
    "hue": 95,
-   "verified": "2026-11-20",
+   "verified": "2026-11-30",
    "docs": [
     "https://github.com/aaif-goose/goose/blob/main/documentation/docs/guides/config-files.md",
     "https://github.com/aaif-goose/goose/blob/main/documentation/docs/getting-started/providers.md"
@@ -187,25 +187,25 @@
    "mono": "Cu",
    "hue": 0,
    "sat": 0,
-   "verified": "2026-11-21",
+   "verified": "2026-11-30",
    "docs": [
-    "https://cursor.com/docs/settings/api-keys",
+    "https://docs.grok.com/build/agents-window/help/models-and-usage/api-keys",
     "https://forum.cursor.com/t/connecting-local-ai-server-to-cursor-does-not-work/152940"
    ],
    "steps": [
-    "Cursor sends model requests through its own servers, so it can't use a local server directly. Local models only work through a public tunnel (ngrok, Cloudflare Tunnel) set as Override OpenAI Base URL in Cursor Settings → Models, per a February 2026 answer on Cursor's forum.",
-    "In Cursor Settings → Models, remove custom model names for removed models. Cursor may show a name without `-` and `:` (`gpt-oss:20b` as `gptoss20b`), so match loosely. Turn off the base URL override if it only served those models, and shut down any tunnel that existed only for them."
+    "Cursor sends model requests through its own servers, so it can't use a local server directly. Local models only work through a public tunnel (ngrok, Cloudflare Tunnel) set as Override OpenAI Base URL in Cursor Settings → Models (Grok Build Settings → Models in newer versions), per a February 2026 answer on Cursor's forum.",
+    "In Cursor Settings → Models (Grok Build Settings → Models in newer versions), remove custom model names for removed models. Cursor may show a name without `-` and `:` (`gpt-oss:20b` as `gptoss20b`), so match loosely. Turn off the base URL override if it only served those models, and shut down any tunnel that existed only for them."
    ],
    "icon": "tool-icons/cursor.svg",
    "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=cursor",
-   "prompt": {"files": [], "also": "Cursor keeps custom models in Cursor Settings → Models, not in a file. Tell me to remove the model there (Cursor may show `gpt-oss:20b` as `gptoss20b`)."}
+   "prompt": {"files": [], "also": "Cursor keeps custom models in Cursor Settings → Models (Grok Build Settings → Models in newer versions), not in a file. Tell me to remove the model there (Cursor may show `gpt-oss:20b` as `gptoss20b`)."}
   },
   {
    "id": "pi",
    "name": "Pi",
    "mono": "Pi",
    "hue": 300,
-   "verified": "2026-11-20",
+   "verified": "2026-11-30",
    "tested": {"date": "2026-11-25", "with": "Gemma 4 E4B, Linux"},
    "docs": [
     "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md",
@@ -225,7 +225,7 @@
    "name": "Claude Code",
    "mono": "CC",
    "hue": 18,
-   "verified": "2026-11-21",
+   "verified": "2026-11-30",
    "tested": {"date": "2026-11-25", "with": "Sonnet 5.5, Linux"},
    "docs": [
     "https://code.claude.com/docs/en/settings.md",
@@ -236,13 +236,13 @@
    ],
    "steps": [
     "Settings files: `~/.claude/settings.json` (`CLAUDE_CONFIG_DIR` moves `~/.claude`), and in each project `.claude/settings.json` and `.claude/settings.local.json`. Managed settings win over all of them: `/etc/claude-code/managed-settings.json` on Linux, `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `C:\\Program Files\\ClaudeCode\\managed-settings.json` on Windows. Managed settings may need an admin, so list any change there instead of making it. Remove the `model` line if it names a removed model, and check `fallbackModel`, `modelOverrides`, `modelSettings`, `modelPicker`, `advisorModel`, `availableModels` and `deniedModels` for it too.",
-    "The `env` block of each settings file: `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_CUSTOM_MODEL_OPTION`, `CLAUDE_CODE_SUBAGENT_MODEL` and the deprecated `ANTHROPIC_SMALL_FAST_MODEL`. Remove `ANTHROPIC_BASE_URL`, and `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper`, only if they existed just for the local server or gateway. Shell profiles (`~/.bashrc`, `~/.zshrc`, `~/.profile`; on Windows `$PROFILE`) can set the same variables: read them, but don't edit them. If one sets these for a removed model, tell me which lines to change.",
+    "The `env` block of each settings file: `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_CUSTOM_MODEL_OPTION`, `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_AUTO_MODE_MODEL` and the deprecated `ANTHROPIC_SMALL_FAST_MODEL`. Remove `ANTHROPIC_BASE_URL`, and `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY` or `apiKeyHelper`, only if they existed just for the local server or gateway. Shell profiles (`~/.bashrc`, `~/.zshrc`, `~/.profile`; on Windows `$PROFILE`) can set the same variables: read them, but don't edit them. If one sets these for a removed model, tell me which lines to change.",
     "Subagents (`~/.claude/agents/*.md`, `.claude/agents/*.md`) and skills or commands (`SKILL.md`, `commands/*.md`) can set `model:` in their frontmatter. Change a removed model to `inherit` or an alias such as `sonnet`.",
     "A removed model isn't rejected at startup; the first request fails. `/status` shows which settings file sets the model. Anthropic doesn't support routing Claude Code to non-Claude models, so a local-model setup came through a gateway or an Anthropic-compatible server; the steps above undo it."
    ],
    "icon": "tool-icons/claude-code.svg",
    "icon_source": "Simple Icons (CC0): https://simpleicons.org/?q=claude",
-   "prompt": {"files": [{"path": "~/.claude/settings.json", "what": "remove the `model` line if it names the model, and any `env` entry (`ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_*_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`) whose value is the model"}]}
+   "prompt": {"files": [{"path": "~/.claude/settings.json", "what": "remove the `model` line if it names the model, and any `env` entry (`ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_*_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_AUTO_MODE_MODEL`) whose value is the model"}]}
   }
  ]
 }

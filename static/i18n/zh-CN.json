@@ -1,6 +1,6 @@
 {
  "brand.home": "ShuffLLM 首页",
- "brand.tagline": "像集换卡牌一样给你的 LLM 打分。保留最好的，淘汰其余的。",
+ "brand.tagline": "你的本地 LLM，评好分，理清楚。",
  "dial.label": "背景卡片网格",
  "act.instructions": "清理说明",
  "act.importTip": "从 Ollama、LM Studio、llama.cpp 和已保存的服务器添加模型。如果找到你删除过卡片的模型，会询问是否加回来。",
@@ -77,6 +77,7 @@
  "instr.copy": "复制提示词",
  "src.title": "模型来源",
  "src.intro": "其他机器或端口上的服务器，例如网络中运行 llama.cpp 的机器。保存后会立即导入其中的模型，之后<b>导入</b>也会检查它。",
+ "src.docker": "你使用的是 Docker 版，它运行在自己的容器里。只有当运行 Docker 的电脑上的 Ollama 或 LM Studio 接受来自其他设备的连接时（Ollama 需设置 <code>OLLAMA_HOST=0.0.0.0</code>），它才能找到它们。否则，请在这里用那台电脑的网络地址添加。",
  "src.locked": "服务器列表在这台电脑上已锁定（SOURCES_LOCKED=1）。导入仍会检查上面的服务器。",
  "src.yours": "你的服务器",
  "src.add": "添加服务器",
@@ -420,6 +421,7 @@
  "tour.welcome": "把你的模型变成一副卡组，在使用中评判它们，只留下值得占位的那些。下面按顶部从左到右的顺序介绍流程。所有内容也都在帮助里：随时按 <strong>?</strong> 打开。",
  "tour.sourcesTitle": "1 · 来源",
  "tour.sources": "模型在其他机器上？在这里添加它们的服务器，或扫描你的网络。如果一切都在这台电脑上运行，可以跳过。",
+ "tour.sourcesDocker": "模型在其他机器上？在这里添加它们的服务器，或扫描你的网络。你使用的是 Docker 版，它看不到只在运行 ShuffLLM 的电脑本机上监听的服务器：请在这里用那台电脑的地址添加。",
  "tour.importTitle": "2 · 导入",
  "tour.import": "从 Ollama、LM Studio、llama.cpp 和已保存的服务器导入模型。应用首次启动时已经运行过一次。",
  "tour.reviewTitle": "3 · 评审",

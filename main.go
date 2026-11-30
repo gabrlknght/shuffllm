@@ -509,7 +509,7 @@ func main() {
 		uninstall = flag.Bool("uninstall", false, "remove from your app menu (keeps your cards)")
 	}
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "ShuffLLM %s: rate your LLMs like trading cards. Keep the best, drop the rest.\n\n", version)
+		fmt.Fprintf(flag.CommandLine.Output(), "ShuffLLM %s: your local LLMs, rated and tidy.\n\n", version)
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags]\n\nFlags:\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, VIEW_KEY, ALLOW_OPEN_NETWORK,\nALLOW_PUBLIC_SOURCES, DB_DIR, OLLAMA_URL, LMSTUDIO_URL, OPENAI_ENDPOINTS, MODEL_DIRS,\nGGUF_SCAN, SEED_INI, SCAN=off, SOURCES_LOCKED, READ_ONLY. The README explains each.")
