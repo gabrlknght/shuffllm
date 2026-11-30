@@ -856,6 +856,10 @@ Most of these sounds are by **MiraclEI**. Thank you! Find more of their work at 
 ---
 
 <p align="center">
+  <a href="https://ko-fi.com/Z8P22B24DK"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ShuffLLM on Ko-fi"></a>
+</p>
+
+<p align="center">
   <a href="https://harbinger-industries.net"><img src="static/badges/made-by-harbinger-black.svg" height="40" alt="Made by Harbinger"></a><br>
   <sub>© 2026 Harbinger Industries · Licensed under GPLv3</sub>
 </p>
