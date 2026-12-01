@@ -39,7 +39,7 @@ Tests: `node --test scripts/prompt-safety.test.mjs scripts/clean-commands.test.m
 
 ### Someone installing ShuffLLM to map an office network
 
-The app connects only to your own computer and network. Every connection is checked after DNS, so a name that resolves to a public address is refused. Loopback, private, link-local and 100.64/10 addresses are allowed. Cloud metadata addresses such as 169.254.169.254 are always refused. `ALLOW_PUBLIC_SOURCES=1` allows public servers, and nothing allows metadata addresses.
+The app connects only to your own computer and network. Every connection is checked after DNS, so a name that resolves to a public address is refused. Loopback, private, link-local and 100.64/10 addresses are allowed. Cloud metadata addresses such as 169.254.169.254 are always refused. `ALLOW_PUBLIC_SOURCES=1` allows public servers, and nothing allows metadata addresses. The one other connection is the version check, if the owner says yes to it: a GET to `api.github.com` once a day, with its own client that follows redirects only within GitHub's API over HTTPS, reads at most 1 MB and accepts only a version number (`update.go`, `go test -run Update`).
 
 The network scan only runs when someone clicks it. It covers private networks of /22 or smaller, at most four of them, six model-server ports, read-only requests, 30 seconds at most, one scan at a time, and each scan goes into `audit.log`. It finds nothing that nmap or curl wouldn't find faster.
 

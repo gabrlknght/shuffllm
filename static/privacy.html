@@ -31,13 +31,13 @@
 
   <p class="lang-note" data-i18n="privacy.note"></p>
   <h1>Privacy &amp; terms</h1>
-  <p class="effective">Effective November 28, 2026</p>
+  <p class="effective">Effective November 30, 2026</p>
 
   <div class="in-short">
     <h2>In short</h2>
     <ul>
       <li>Your deck stays on your computer, in one folder you can delete.</li>
-      <li>No accounts, no tracking, no analytics, and no requests of its own to the internet.</li>
+      <li>No accounts, no tracking, no analytics. Its one request to the internet is a daily check for a new version, and only if you say yes.</li>
       <li>It talks only to the model servers you add or scan for, on your own network.</li>
       <li>It's free software with no warranty. Read each cleanup step before it runs.</li>
     </ul>
@@ -86,9 +86,13 @@
     <h3>The network scan</h3>
     <p>The scan runs only when you click Scan my network. It checks the usual model-server ports on private addresses in your own /24, or in the private networks set under Sources or in <code>SCAN_SUBNETS</code> (a /22 at most, four at most), for 30 seconds at most. It sends no keys, saves nothing unless you click Add, and each scan goes into the audit log. Only scan networks you own or may scan: some workplaces treat port scans as a security incident.</p>
     <h3>What leaves your computer</h3>
-    <p>Nothing you don't ask for. Fonts and everything else are built in, so the app makes no internet requests of its own. It doesn't check for updates, report errors or collect usage data. It contacts only the model servers you add or scan, and a website if you click its link.</p>
+    <p>Nothing you don't ask for. Fonts and everything else are built in. The app doesn't report errors or collect usage data. It contacts only the model servers you add or scan, a website if you click its link, and GitHub for new versions if you agree.</p>
     <p>✦ Instructions builds its cleanup commands in your browser. They include model names and the paths of your coding tools' settings files. They go nowhere unless you copy them. If you paste them into an AI assistant rather than a terminal, that assistant's privacy terms apply.</p>
     <p>⤴ Share draws its images and text in your browser from your deck. They go nowhere until you save, copy or post them. A post button only opens that site's post box in your normal browser, with the text you see filled in. Notes are left out unless you tick them. Home Assistant reads your rankings through its read-only token. Neither one names your machines: they say "Ollama", never "Ollama @ your-server".</p>
+    <h3>New versions</h3>
+    <p>The first time you use it, the deck asks whether you want to hear about new versions. Only if you say yes does the app ask GitHub's releases API (<code>api.github.com</code>), once a day, for the latest version number, and show a note when there's a newer one. The request carries no cookie, no ID and nothing about you or your deck. GitHub sees your IP address, as any website you visit does, under <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's privacy statement</a>. Change your answer in About, or set <code>UPDATE_CHECK=off</code> (or <code>on</code>) where ShuffLLM runs, and the deck won't ask.</p>
+    <figure class="shot shot-sm"><img src="img/about/update-ask-dark.webp" width="420" height="232" loading="lazy" decoding="async" alt="The question the deck asks once: Hear about new versions? ShuffLLM can ask GitHub once a day whether a newer version is out, and tell you here. Nothing about you or your deck is sent. You can change this any time in About. Buttons: Yes, tell me, and No thanks."><figcaption>The question, asked once. No thanks means no request is ever made.</figcaption></figure>
+    <figure class="shot"><img src="img/about/update-about-light.webp" width="650" height="228" loading="lazy" decoding="async" alt="About, New versions: the version you have, a switch labelled Tell me when a new version is out, and a Check now button with the last result beside it in green: Checked, it's the latest version."><figcaption>About → New versions, where you can change your answer at any time.</figcaption></figure>
   </section>
 
   <section class="part" id="reach">

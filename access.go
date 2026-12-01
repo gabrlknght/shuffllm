@@ -104,7 +104,7 @@ func isViewer(r *http.Request) bool {
 }
 
 // Owner-only API paths: what's on the network and where models are.
-var viewerBlocked = []string{"/api/sources", "/api/network", "/api/integration", "/api/missing", "/api/seed", "/api/audit"}
+var viewerBlocked = []string{"/api/sources", "/api/network", "/api/integration", "/api/missing", "/api/seed", "/api/audit", "/api/update"}
 
 // viewerRefused answers a view-only request that would change something or
 // reach owner-only data. It reports whether it did.

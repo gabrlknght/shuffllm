@@ -1007,6 +1007,27 @@ body {
 .toast { transform: translateX(-50%) translateY(calc(100% + 3rem)); }
 body.grid-selecting .toast { bottom: 5.5rem; } /* above the selection bar */
 body.grid-selecting .toast:not(.show) { transform: translateX(-50%) translateY(calc(100% + 8.5rem)); } /* raised, so hide it further down */
+/* New versions (update.js): the one-time question, then a note when one is out */
+.update-note {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 900; width: min(380px, calc(100vw - 32px));
+  padding: 16px 18px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-lg);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-size: 0.88rem; line-height: 1.5;
+  animation: update-in 0.25s ease-out;
+}
+@keyframes update-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .update-note { animation: none; } }
+.update-note h2 { margin: 0 1.8rem 6px 0; font: 700 0.95rem/1.35 var(--font-ui); }
+.update-note p { margin: 0 0 12px; color: var(--text-dim); overflow-wrap: anywhere; }
+.update-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.update-acts .btn { text-decoration: none; }
+.update-x {
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center;
+  border: 0; border-radius: var(--r-md); background: transparent; color: var(--text-dim); font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.update-x:hover { color: var(--text); background: var(--surface2); }
+.update-x:focus-visible, .update-acts .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body.grid-selecting .update-note { bottom: 5.5rem; }
+@media (max-width: 560px) { .update-note { right: 16px; bottom: 16px; } }
 
 
 /* ════════ Header: title row, then one row of scoreboard (20%) + toolbar (80%) ════════ */
@@ -5833,5 +5854,6 @@ init();
 <script src="share.js"></script>
 <script src="neo.js"></script>
 <script src="tour.js"></script>
+<script src="update.js"></script>
 </body>
 </html>

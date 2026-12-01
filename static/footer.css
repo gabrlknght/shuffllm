@@ -12,6 +12,7 @@
 .footer-text { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
 .footer-links { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .footer-version { font-variant-numeric: tabular-nums; }
+.site-footer a.footer-update { color: var(--accent); border-bottom-color: currentColor; font-weight: 600; }
 .lang-select {
   font: inherit; color: var(--text); background: var(--surface, transparent);
   border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; cursor: pointer;

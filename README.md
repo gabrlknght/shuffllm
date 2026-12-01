@@ -42,7 +42,7 @@
 ---
 
 > [!NOTE]
-> **Where are GPT, Claude and Gemini?** ShuffLLM only finds models on your own machines: the local servers and model folders you point it at, like Ollama, LM Studio and llama.cpp. It makes no outside requests and never signs in to a cloud service, so it can't pull frontier models into your deck by itself. That's on purpose, since privacy comes first here. You can still add them by hand: click **Add model**, type the name (GPT-5.5, Claude Opus 5.5), and pick OpenAI, Anthropic or Google Gemini as the maker to get its logo. They become **Frontier** cards, with their own look, and cleanup instructions leave them out, since there's nothing on your computer to remove. Any cloud model can be one: set **Runs** to Frontier on its card. Then rate them as you use them, next to your local models.
+> **Where are GPT, Claude and Gemini?** ShuffLLM only finds models on your own machines: the local servers and model folders you point it at, like Ollama, LM Studio and llama.cpp. It makes no outside requests, apart from a version check you can say yes to, and never signs in to a cloud service, so it can't pull frontier models into your deck by itself. That's on purpose, since privacy comes first here. You can still add them by hand: click **Add model**, type the name (GPT-5.5, Claude Opus 5.5), and pick OpenAI, Anthropic or Google Gemini as the maker to get its logo. They become **Frontier** cards, with their own look, and cleanup instructions leave them out, since there's nothing on your computer to remove. Any cloud model can be one: set **Runs** to Frontier on its card. Then rate them as you use them, next to your local models.
 
 ## Why I made this
 
@@ -296,6 +296,20 @@ Each release includes a `SHA256SUMS` file. Run this in the download folder:
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows (PowerShell) | `(Get-FileHash .\shuffllm-v1.0.0-windows-amd64.zip).Hash`, then compare with `SHA256SUMS` |
 </details>
 
+### Updating
+
+Once a day, if you said yes when the deck asked, ShuffLLM checks for a new version and shows a note with a link to its release. You can change this in **About → New versions**. Your deck is never touched by an update.
+
+<img src="docs/screenshots/update-ask-dark.png" width="420" alt="The question the deck asks once: Hear about new versions? ShuffLLM can ask GitHub once a day whether a newer version is out, and tell you here. Nothing about you or your deck is sent. You can change this any time in About. Buttons: Yes, tell me, and No thanks.">
+
+No thanks means it never asks GitHub. [Privacy & security](#privacy--security) covers what the check sends.
+
+| Method | To update |
+|---|---|
+| **Download** | Quit ShuffLLM, download the new archive from [Releases](https://github.com/gabrlknght/shuffllm/releases), and use the new program in place of the old one. On Linux, if you added it to the app menu, run `./shuffllm --install` from the new folder. If it runs as a service, run `--uninstall-service` with the old program, then `--install-service` with the new one |
+| **Docker** | In your `shuffllm` folder: `git pull`, then `docker compose up --build -d`. The deck stays on its volume |
+| **From source** | `git pull`, then `go run .` |
+
 ### Where your deck lives
 
 | OS | Location |
@@ -312,7 +326,7 @@ Set `DB_DIR` to move it. Delete the folder to start over.
 <details>
 <summary><b>Does it send my data anywhere?</b></summary>
 
-No. Your deck is one file on your own computer. The app only contacts the model servers you add or scan for, and there's no telemetry. [Privacy & security](#privacy--security) lists exactly what it reads and stores.
+No. Your deck is one file on your own computer. The app only contacts the model servers you add or scan for, and GitHub once a day for the latest version number if you said yes to that. There's no telemetry. [Privacy & security](#privacy--security) lists exactly what it reads and stores.
 
 </details>
 
@@ -577,6 +591,7 @@ Nothing needs configuring. These environment variables change the defaults:
 | `SCAN` | on | `off` turns off the network scan |
 | `SOURCES_LOCKED` | | `1` fixes the list of servers: nobody can add, change, remove or test one through the app, and there's no scan. Import still checks the saved servers |
 | `READ_ONLY` | | `1` lets nobody change the deck through the app, this computer included. For a deck that's only for showing |
+| `UPDATE_CHECK` | asks once | `on` checks GitHub once a day for a new version, `off` never does. Either way the deck doesn't ask. Without it, the answer is kept in the deck and can be changed in About |
 
 </details>
 
@@ -660,8 +675,9 @@ Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OL
 ## Privacy & security
 
 - It listens on `127.0.0.1` only, unless you change `HOST` or use `--serve`. On your network, other devices must sign in with the access key (an HttpOnly, SameSite=Lax cookie; changes from other sites are refused by an Origin check), and failed sign-ins are rate-limited.
-- Your deck is one local SQLite file. There are no accounts, telemetry, analytics or update checks.
-- It makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan, and only on your computer and network (loopback, private, link-local and 100.64/10 addresses), checked on each connection after DNS. `ALLOW_PUBLIC_SOURCES=1` allows others. It never connects to cloud metadata addresses.
+- Your deck is one local SQLite file. There are no accounts, telemetry or analytics.
+- New versions: the deck asks once whether to tell you about them. Only after a yes does the app ask GitHub's releases API for the latest version number, once a day, with no cookie, ID or deck data. Change it in About, or set `UPDATE_CHECK`.
+- Apart from that, it makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan, and only on your computer and network (loopback, private, link-local and 100.64/10 addresses), checked on each connection after DNS. `ALLOW_PUBLIC_SOURCES=1` allows others. It never connects to cloud metadata addresses.
 - It only reads model lists. Removing a model happens when you run the cleanup commands yourself, in your own terminal. For a model on another machine, the dialog gives you the commands to run there. ShuffLLM never connects to it to delete anything.
 - Model names and paths go into a command only when they're safe in a shell. A model whose name or path holds shell characters gets no command, only "check it by hand". The settings clean-up backs up each file it changes and never removes a kept model's entries.
 - `VIEW_KEY` gives people a view-only key: they see the deck, Ranks, Stats and Trends, without servers, paths, machine names or the controls to change anything.

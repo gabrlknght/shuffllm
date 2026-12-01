@@ -512,7 +512,7 @@ func main() {
 		fmt.Fprintf(flag.CommandLine.Output(), "ShuffLLM %s: your local LLMs, rated and tidy.\n\n", version)
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags]\n\nFlags:\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
-		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, VIEW_KEY, ALLOW_OPEN_NETWORK,\nALLOW_PUBLIC_SOURCES, DB_DIR, OLLAMA_URL, LMSTUDIO_URL, OPENAI_ENDPOINTS, MODEL_DIRS,\nGGUF_SCAN, SEED_INI, SCAN=off, SOURCES_LOCKED, READ_ONLY. The README explains each.")
+		fmt.Fprintln(flag.CommandLine.Output(), "\nEnvironment: PORT (9876), HOST (127.0.0.1), ACCESS_KEY, VIEW_KEY, ALLOW_OPEN_NETWORK,\nALLOW_PUBLIC_SOURCES, DB_DIR, OLLAMA_URL, LMSTUDIO_URL, OPENAI_ENDPOINTS, MODEL_DIRS,\nGGUF_SCAN, SEED_INI, SCAN=off, SOURCES_LOCKED, READ_ONLY, UPDATE_CHECK. The README explains each.")
 		fmt.Fprintln(flag.CommandLine.Output(), "\nFree, open-source software (GPLv3), provided as is, without warranty of any kind.\nYou use it at your own risk; its author, Avik Nandy, and Harbinger Industries\nare not liable for any damage or loss that results.")
 	}
 	flag.Parse()
@@ -661,6 +661,7 @@ func main() {
 		seedIfEmpty(db) // first run: import local models before the page loads
 	}
 	refreshDeckRevision(db) // the revision event streams start from
+	go watchForUpdates(db)  // only if the owner said yes (update.go)
 	quit := func() {
 		closeAppWindow()
 		db.Close()
@@ -795,6 +796,8 @@ func handleMiddleware(db *sql.DB) http.Handler {
 				}
 			}
 			writeJSON(w, 200, v)
+		} else if path == "/api/update" {
+			handleUpdate(db, w, r)
 		} else if path == "/api/audit" {
 			handleAudit(w, r)
 		} else if path == "/api/open" {

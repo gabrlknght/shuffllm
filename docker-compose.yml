@@ -44,6 +44,8 @@ services:
       - SCAN=${SCAN:-}
       - SOURCES_LOCKED=${SOURCES_LOCKED:-}
       - READ_ONLY=${READ_ONLY:-}
+      # New versions: empty = the deck asks once; on or off answers for it
+      - UPDATE_CHECK=${UPDATE_CHECK:-}
     # Machine-specific mounts (models.ini, model folders) go in
     # docker-compose.override.yml — see docker-compose.override.example.yml
 

@@ -145,6 +145,7 @@
     els.wrap.hidden = true;
     document.documentElement.classList.remove('touring');
     try { localStorage.setItem('tourSeen', '1'); } catch (e) {}
+    document.dispatchEvent(new Event('tourend')); // update.js asks its question after the tour
     if (typeof updateInstrButton === 'function') updateInstrButton(); // put Instructions back as it was
     if (lastFocus && lastFocus.isConnected) lastFocus.focus();
   }

@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="i18n.js"></script>
 <script src="alive.js"></script>
+<script src="update.js"></script>
 <link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="flow.css">
 <link rel="stylesheet" href="footer.css">
@@ -100,6 +101,18 @@
   <section class="more" aria-labelledby="safeT">
     <h2 id="safeT" data-i18n="about.safeTitle">Safe to leave running</h2>
     <p data-i18n-html="about.safe">Other devices need the access key. The app only connects to your own network, refuses requests from other websites, and gives no command for a model whose name could run something. An owner can switch off the network scan, freeze the server list or make the whole app read-only. <a href="https://github.com/gabrlknght/shuffllm/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a> lists each risk and the test behind it.</p>
+  </section>
+
+  <section class="more update-box" id="updateBox" aria-labelledby="updateT" hidden>
+    <h2 id="updateT" data-i18n="update.title">New versions</h2>
+    <p id="updateStatus"></p>
+    <label class="update-switch"><input type="checkbox" id="updateOn"> <span data-i18n="update.toggle">Tell me when a new version is out</span></label>
+    <p class="update-hint" data-i18n="update.hint">Once a day, ShuffLLM asks GitHub for the latest version number. Nothing about you or your deck is sent.</p>
+    <p class="update-hint" id="updateFixed" data-i18n="update.fixed" hidden>Set by UPDATE_CHECK where ShuffLLM runs.</p>
+    <div class="update-check" id="updateCheck" hidden>
+      <button type="button" class="update-now" id="updateNow" data-i18n="update.checkNow">Check now</button>
+      <span class="update-result" id="updateResult" role="status" aria-live="polite"></span>
+    </div>
   </section>
 
   <section class="story" aria-labelledby="whyT">

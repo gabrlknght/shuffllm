@@ -19,12 +19,18 @@ run: build
 #            shuffllm           → shortcut to the program inside the .app, for Terminal
 # The .app is ad-hoc signed with `codesign` (macOS) or `rcodesign` when either
 # is installed; CI builds the Mac archives on macOS for this reason.
+# A tag's version must match sourceVersion in update.go, which builds without
+# a version from git (Docker, `go run .`) use for the update check.
 SHORT_VERSION = $(shell echo "$(VERSION)" | sed -nE 's/^v?([0-9]+(\.[0-9]+){0,2}).*/\1/p' | grep . || echo 0.0.0)
 APP := ShuffLLM.app
 # Archive entries owned by root rather than whoever built them
 TAROWN := $(shell tar --version 2>/dev/null | grep -q GNU && echo --owner=0 --group=0 --numeric-owner || echo --uid 0 --gid 0 --uname root --gname wheel)
 
 release: clean
+	@src=$$(sed -nE 's/^const sourceVersion = "(.*)"/\1/p' update.go); \
+	if echo "$(VERSION)" | grep -qE '^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$$' && \
+	   [ "$$(echo "$(VERSION)" | sed -E 's/^v?([0-9.]+).*/\1/')" != "$$src" ]; then \
+		echo "VERSION $(VERSION) doesn't match sourceVersion $$src in update.go: bump it in the commit you tag"; exit 1; fi
 	@mkdir -p dist/stage
 	@for p in $(PLATFORMS); do \
 		os=$${p%/*}; arch=$${p#*/}; ext=; [ $$os = windows ] && ext=.exe; \
