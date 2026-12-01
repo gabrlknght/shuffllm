@@ -20,7 +20,7 @@
   const R = ShareDraw.renderer({
     models: () => models, history: () => shareHistory, t, lang: () => i18n.lang(), makers, theme: pageTheme,
     frontier: m => (typeof window.isFrontier === 'function' ? window.isFrontier(m) : m.reach === 'frontier'),
-    asset: p => p, fontsReady: () => Promise.resolve(),
+    asset: p => p, fontsReady: () => Promise.resolve(), neoCity: window.neoCity,
   });
   const { SIZES, MAX_PICKS, REPO_URL } = ShareDraw;
 

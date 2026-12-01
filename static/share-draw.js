@@ -15,6 +15,8 @@
 //   makers        makers.js
 //   history()     optional: the scoreboard's "history" (Stats draws its
 //                 history panels from it; without it, only the numbers)
+//   neoCity()     optional: neo-city.js. Neo Skyline pictures then get the
+//                 app's city along the bottom; without it, only the haze
 //   frontier(m)   optional: true for a Frontier (cloud) card, which gets the
 //                 Frontier look; without it, the app's own rule (reach, then
 //                 a hand-added Claude, GPT or Gemini card)
@@ -24,6 +26,21 @@
   const MAKER = 'harbinger-industries.net';
   const SIZES = { phone: [1080, 1920], square: [1080, 1080], desktop: [1920, 1080] };
   const MAX_PICKS = 12;
+  // Neo Skyline's city as two pictures (buildings; searchlights and beacons),
+  // made once per page from neo-city.js: the Home Assistant card makes a new
+  // renderer on every redraw. SVG from a data: URL keeps the canvas exportable.
+  let cityCache;
+  function cityPictures(neoCity) {
+    if (!cityCache) {
+      const c = neoCity({ still: true });
+      const load = svg => new Promise(res => {
+        const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null);
+        i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg width="${c.W}" height="${c.H}" `));
+      });
+      cityCache = Promise.all([load(c.skyline), load(c.traffic)]).then(([town, lights]) => town ? { town, lights, W: c.W, H: c.H } : null);
+    }
+    return cityCache;
+  }
   const HASHTAGS = '#LocalLLM #homelab';
   const SITE = 'shuffllm.app'; // the short address social posts end with
   const HI_MARK = 'M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z';
@@ -149,8 +166,9 @@
           : models.filter(makers.showsLogo).map(m => makers.makerOf(m).id)))];
         const imgs = await Promise.all(ids.map(id => loadImg(env.asset(makers.logoURL(makers.byId[id])))));
         makerImgs = Object.fromEntries(ids.map((id, i) => [id, imgs[i]]));
-        return { logo, badge };
+        return { logo, badge, city: P.neon ? await cityImgs() : null };
       }
+      const cityImgs = () => env.neoCity ? cityPictures(env.neoCity) : Promise.resolve(null);
       let makerImgs = {};
       const makerImg = m => makers.showsLogo(m) ? makerImgs[makers.makerOf(m).id] || null : null;
       // A maker's logo on a white disc, as on the cards in the app
@@ -244,7 +262,7 @@
         return text.length * tw + (text.length - 1) * tw * 0.12;
       }
 
-      function drawBackground(c, W, H, P, u) {
+      function drawBackground(c, W, H, P, u, city) {
         if (P.clear) return opts.bare ? undefined : drawFoil(c, W, u);
         c.fillStyle = P.bg; c.fillRect(0, 0, W, H);
         const g = c.createRadialGradient(W * 0.5, -H * 0.1, 0, W * 0.5, -H * 0.1, Math.max(W, H) * 0.9);
@@ -256,6 +274,9 @@
             h.addColorStop(0, col); h.addColorStop(1, 'rgba(0,0,0,0)');
             c.fillStyle = h; c.fillRect(0, 0, W, H);
           }
+          drawNight(c, W, H, u, city);
+          if (!opts.bare) drawFoil(c, W, u);
+          return;
         }
         // faint tilted card outlines, like the app's background grid
         c.save(); c.strokeStyle = P.ghost; c.lineWidth = 2 * u;
@@ -268,6 +289,44 @@
         }
         c.restore();
         if (!opts.bare) drawFoil(c, W, u);
+      }
+      // Neo Skyline: stars, soft floating lights, and the city along the bottom,
+      // all faint so the content stays the thing to look at. Seeded, so the
+      // same size of picture always gets the same sky.
+      function drawNight(c, W, H, u, city) {
+        let seed = 1201;
+        const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        c.save();
+        // stars, thicker toward the top
+        const n = Math.round(W * H / 9000);
+        for (let i = 0; i < n; i++) {
+          const x = rnd() * W, y = Math.pow(rnd(), 1.7) * H * 0.7, big = rnd() < 0.1;
+          c.globalAlpha = big ? 0.45 + rnd() * 0.35 : 0.15 + rnd() * 0.3;
+          c.fillStyle = ['#ffffff', '#cfe6ff', '#ffe2c4', '#e4d4ff'][Math.floor(rnd() * 4)];
+          c.beginPath(); c.arc(x, y, (big ? 1.6 + rnd() * 1.2 : 0.6 + rnd() * 0.9) * u, 0, Math.PI * 2); c.fill();
+        }
+        // floating lights: out-of-focus neon, like rain-blurred signs far off
+        const cols = ['62,240,255', '255,62,165', '255,178,56', '167,139,250'];
+        for (let i = 0; i < Math.round(W * H / 90000); i++) {
+          const x = rnd() * W, y = H * (0.15 + rnd() * 0.75), r = (14 + rnd() * 46) * u, col = cols[Math.floor(rnd() * cols.length)];
+          const g = c.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, `rgba(${col},${(0.05 + rnd() * 0.08).toFixed(3)})`); g.addColorStop(0.6, `rgba(${col},0.025)`); g.addColorStop(1, `rgba(${col},0)`);
+          c.globalAlpha = 1; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        c.restore();
+        if (!city) return;
+        // the city: bottom quarter (a little more on tall pictures), fading in from the top
+        const ch = Math.round(Math.min(H * 0.3, Math.max(H * 0.22, W * 0.34)));
+        const off = document.createElement('canvas'); off.width = W; off.height = ch;
+        const o = off.getContext('2d');
+        const k = Math.max(W / city.W, ch / city.H), dw = city.W * k, dh = city.H * k;
+        o.drawImage(city.town, (W - dw) / 2, ch - dh, dw, dh);
+        if (city.lights) { o.globalAlpha = 0.7; o.drawImage(city.lights, (W - dw) / 2, ch - dh, dw, dh); o.globalAlpha = 1; }
+        o.globalCompositeOperation = 'destination-in';
+        const fade = o.createLinearGradient(0, 0, 0, ch);
+        fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.4, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+        o.fillStyle = fade; o.fillRect(0, 0, W, ch);
+        c.save(); c.globalAlpha = 0.42; c.drawImage(off, 0, H - ch); c.restore();
       }
       function drawFoil(c, W, u) {
         const foil = c.createLinearGradient(0, 0, W, 0);
@@ -1031,7 +1090,7 @@
         canvas.width = W; canvas.height = H;
         const c = canvas.getContext('2d');
         const P = palette(), pad = padFor(W, u);
-        drawBackground(c, W, H, P, u);
+        drawBackground(c, W, H, P, u, img.city);
         let y = drawHeader(c, W, P, u, pad, img);
         if (opts.stats && !ownNumbers()) y = drawStats(c, pad, y, W - pad * 2, P, u); // Stats and Trends have their own numbers
         const box = { x: pad, y, w: W - pad * 2, h: H - y - pad - brandHeight(u) };
