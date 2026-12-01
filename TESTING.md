@@ -1,6 +1,6 @@
 # How ShuffLLM is tested
 
-## v1's cleanup: commands, not an AI prompt
+## The 0.9 cleanup: commands, not an AI prompt
 
 ShuffLLM was built to hand the cleanup to your AI assistant, with a prompt that told an agent how to remove each dropped model. Most of this page is the testing of that prompt: real cleanups on macOS, Linux and Windows, and over 1,000 scored runs in the [prompt lab](https://github.com/gabrlknght/shuffllm-lab). v1 ships something simpler instead: **✦ Instructions writes the commands themselves**, a check that changes nothing, then the removals and a settings clean-up. You read them and run them in a terminal.
 
@@ -33,7 +33,9 @@ rc31 did better than rc30 for every model that ran both, and on rc31 none of the
 - On Windows 11 (2026-11-30), the same lines the app writes, pasted unchanged, ran in **Windows PowerShell 5.1** and in **Git Bash** (bash 5.3, Git for Windows 2.56.1) with Node 24, on the test's Pi, OpenCode and Zed files. Each shell's 15 result files and backups matched the Linux results exactly. These were the test's files in a scratch folder, not a real cleanup of installed tools.
 - Not run for real yet: zsh on macOS, and a real cleanup on Windows.
 
-## The AI cleanup prompt (held back for v1)
+## The AI cleanup prompt (held back for now)
+
+In the tables below, "v1" names the prompt version that was meant for the first release, before the release became the 0.9 beta.
 
 Everything from here down is the testing of the AI prompt, from rc17c to the 1.0 prompt (`sec2`), kept as the record. The lab's own repository has every run.
 
@@ -246,7 +248,7 @@ A real run takes an evening and covers one app, one model and one OS. The lab co
 
 ## The rest of the app
 
-| What | How | Result for v1 |
+| What | How | Result for 0.9 |
 |---|---|---|
 | The app | 67 Go tests and a fuzz test across 19 files, the cleanup's name check in JavaScript, the settings clean-up command run through bash, `go vet` and `govulncheck` on every release build | All pass |
 | Release archives | CI unpacks and smoke-tests the real archive on Linux x86-64 and ARM64, macOS Apple silicon and Intel, and Windows | Publishes only if all five pass |

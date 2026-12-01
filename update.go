@@ -33,7 +33,7 @@ import (
 // a version from git (plain `docker compose up --build`, `go run .`) compares
 // with it. Bump it in the commit you tag: `make release` refuses a tag
 // that doesn't match.
-const sourceVersion = "1.0.0"
+const sourceVersion = "0.9.0"
 
 const (
 	updateRepo  = "gabrlknght/shuffllm"

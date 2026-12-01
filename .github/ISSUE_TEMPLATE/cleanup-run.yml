@@ -16,7 +16,7 @@ body:
     attributes:
       label: ShuffLLM version
       description: The release you downloaded, or run the app with `--version`.
-      placeholder: v1.0.0
+      placeholder: v0.9.0
     validations:
       required: true
   - type: dropdown

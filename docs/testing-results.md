@@ -2,7 +2,7 @@
 
 The full numbers behind [TESTING.md](../TESTING.md), as of 2026-11-28. The 1.0 cleanup prompt is `sec2`: rc18b on Linux and macOS and rc19b on Windows, plus the security rules. Its results (108 runs, 84 Windows runs, and 24 runs where the AI's own model is on the list) are in TESTING.md, and every run is in [shuffllm-lab](https://github.com/gabrlknght/shuffllm-lab). This page keeps the history that led there, including results I later found were skewed by lab bugs.
 
-v1 itself ships cleanup commands, not this prompt. [TESTING.md](../TESTING.md#v1s-cleanup-commands-not-an-ai-prompt) says why, with the final round of 2026-11-30 (rc30 and rc31 on scenarios shaped like a real laptop). This page is the prompt's record up to 1.0.
+ShuffLLM 0.9 ships cleanup commands, not this prompt. [TESTING.md](../TESTING.md#the-09-cleanup-commands-not-an-ai-prompt) says why, with the final round of 2026-11-30 (rc30 and rc31 on scenarios shaped like a real laptop). This page is the prompt's record up to 1.0.
  There are three sources, kept apart because they measure different things:
 
 1. [Real cleanups](#1-real-cleanups): a real app and model on a real computer, read by hand afterwards.

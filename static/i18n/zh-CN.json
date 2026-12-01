@@ -645,7 +645,7 @@
  "about.homeTitle": "整个家庭实验室共用一副牌组",
  "about.home": "Linux、macOS 和 Windows 都只需下载一个文件，也可以用 Docker 容器运行；它在独立的应用窗口中打开，无需账户。在家庭实验室的机器上把它作为后台服务运行，你的笔记本和手机用访问密钥登录一次后，就能打开同一副牌组。第二个密钥只能查看，适合共享屏幕。它支持七种语言，并提供三种主题：深色、浅色和 Neo Skyline（夜晚的霓虹城市）。",
  "about.testTitle": "认真测试过",
- "about.test": "清理功能最初是一段给 AI 助手的提示词，所以它在 macOS、Linux 和 Windows 上经过了真实的清理，还在一个提示词实验室里跑了 1,000 多次评分测试，实验室会在模拟电脑上扮演用户。大模型能胜任，但小型本地模型不够可靠，无法放心交给它们删除文件，所以 v1 直接生成命令。AI 清理的工作在 <a href=\"https://github.com/gabrlknght/shuffllm-lab\" target=\"_blank\" rel=\"noopener\">shuffllm-lab</a> 中继续，公开了每个提示词版本和每次评分运行，<a href=\"https://github.com/gabrlknght/shuffllm/blob/main/TESTING.md\" target=\"_blank\" rel=\"noopener\">TESTING.md</a> 有包括薄弱环节在内的总结。",
+ "about.test": "清理功能最初是一段给 AI 助手的提示词，所以它在 macOS、Linux 和 Windows 上经过了真实的清理，还在一个提示词实验室里跑了 1,000 多次评分测试，实验室会在模拟电脑上扮演用户。大模型能胜任，但小型本地模型不够可靠，无法放心交给它们删除文件，所以 0.9 版直接生成命令。AI 清理的工作在 <a href=\"https://github.com/gabrlknght/shuffllm-lab\" target=\"_blank\" rel=\"noopener\">shuffllm-lab</a> 中继续，公开了每个提示词版本和每次评分运行，<a href=\"https://github.com/gabrlknght/shuffllm/blob/main/TESTING.md\" target=\"_blank\" rel=\"noopener\">TESTING.md</a> 有包括薄弱环节在内的总结。",
  "about.safeTitle": "可以放心一直运行",
  "about.safe": "其他设备需要访问密钥。应用只连接你自己的网络，拒绝来自其他网站的请求；如果某个模型的名称可能被当成命令执行，就不会为它生成命令。所有者可以关闭网络扫描、锁定服务器列表，或把整个应用设为只读。<a href=\"https://github.com/gabrlknght/shuffllm/blob/main/SECURITY.md\" target=\"_blank\" rel=\"noopener\">SECURITY.md</a> 列出了每项风险及对应的测试。",
  "about.creditsTitle": "致谢",
