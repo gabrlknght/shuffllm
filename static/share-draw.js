@@ -1045,7 +1045,7 @@
           return `${place ? place + '. ' : md ? '- ' : '• '}${emojiOf(m)} ${name}${meta ? ' · ' + meta : ''} · ${starText(m.rating)}${m.approved != null ? ' · ' + scoreOf(m) : ''}`;
         };
         const note = m => { if (opts.notes && m.notes) lines.push(md ? `   > ${m.notes}` : `   “${m.notes}”`); };
-        lines.push(md ? `# ${title()}` : `${opts.mode === 'board' ? '🏆' : opts.mode === 'stats' ? '📊' : opts.mode === 'trends' ? '📈' : '🃏'} ${title()}`, '');
+        lines.push(md ? `# ${dated()}` : `${opts.mode === 'board' ? '🏆' : opts.mode === 'stats' ? '📊' : opts.mode === 'trends' ? '📈' : '🃏'} ${dated()}`, '');
         if (opts.mode === 'trends') {
           const ins = trendInsights(), bullet = md ? '- ' : '• ';
           lines.push(t('trends.window'), '');
@@ -1089,6 +1089,11 @@
         return lines.join('\n');
       }
 
+      // The title with the day it's shared: "My LLM rankings · December 1, 2026"
+      function dated() {
+        return `${title()} · ${new Date().toLocaleDateString(env.lang(), { year: 'numeric', month: 'long', day: 'numeric' })}`;
+      }
+
       // A post ends with a quiet credit and the tags; with branding off, just
       // the tags, without #ShuffLLM
       function postTail() {
@@ -1100,25 +1105,25 @@
         if (opts.mode === 'trends') { // the sentences, rising first
           const ins = trendInsights(), body = [...ins.rising.map(i => `▲ ${i.text}`), ...ins.falling.map(i => `▼ ${i.text}`)];
           const tail = postTail();
-          for (let n = Math.min(4, body.length); n >= 0; n--) { const text = [title(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
-          return title().slice(0, limit);
+          for (let n = Math.min(4, body.length); n >= 0; n--) { const text = [dated(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
+          return dated().slice(0, limit);
         }
         if (opts.mode === 'stats') { // the numbers and the most-kept maker
           const s = deckStats(), best = makerRows().filter(r => r.mk && r.kept).sort((a, b) => b.kept - a.kept)[0];
           const body = [`${t('stats.cards')} ${models.length} · ${t('stats.kept')} ${s.kept} · ${t('stats.dropped')} ${s.dropped}`];
           if (best) body.push(t('stats.top', { name: best.mk.name, k: best.kept, n: best.n }));
           const tail = postTail();
-          for (let n = body.length; n >= 0; n--) { const text = [title(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
-          return title().slice(0, limit);
+          for (let n = body.length; n >= 0; n--) { const text = [dated(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
+          return dated().slice(0, limit);
         }
         const list = opts.mode === 'board' ? ranked(true).slice(0, opts.top) : opts.mode === 'card' ? [cardModel()].filter(Boolean) : picks();
         const tail = postTail();
         for (let n = Math.min(3, list.length); n >= 0; n--) {
           const body = list.slice(0, n).map((m, i) => `${list.length > 1 ? i + 1 + '. ' : ''}${emojiOf(m)} ${m.name} ${'★'.repeat(m.rating || 0)}`.trim());
-          const text = [title(), '', ...body, '', ...tail].join('\n');
+          const text = [dated(), '', ...body, '', ...tail].join('\n');
           if ([...text].length <= limit) return text;
         }
-        return [title(), '', ...tail].join('\n').slice(0, limit);
+        return [dated(), '', ...tail].join('\n').slice(0, limit);
       }
 
       return {
