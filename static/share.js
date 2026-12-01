@@ -39,7 +39,7 @@
   ];
 
   // ── Options (remembered in this browser) ──
-  const DEFAULTS = { mode: 'board', size: 'phone', theme: '', brand: 'large', top: 5, insights: 3, losers: false, meta: true, notes: false, stats: true, title: '', picks: [], card: null, text: 'plain' };
+  const DEFAULTS = { mode: 'board', size: 'phone', theme: '', brand: 'large', top: 5, insights: 3, losers: false, meta: true, notes: false, stats: true, title: '', subtitle: '', picks: [], card: null, text: 'plain' };
   let opts = { ...DEFAULTS };
   try { Object.assign(opts, JSON.parse(localStorage.getItem('shareOpts') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('shareOpts', JSON.stringify(opts)); } catch (e) {} };
@@ -87,6 +87,8 @@
     $('shareInsights').value = String(opts.insights === 5 ? 5 : 3);
     $('shareTitle').value = opts.title || '';
     $('shareTitle').placeholder = defaultTitle();
+    $('shareSubtitle').value = opts.subtitle || '';
+    $('shareSubtitle').placeholder = new Date().toLocaleDateString(i18n.lang(), { year: 'numeric', month: 'long' }); // what an empty one shows
     $('shareBoardOpts').hidden = opts.mode !== 'board';
     $('shareDeckOpts').hidden = opts.mode !== 'deck';
     $('shareTrendOpts').hidden = opts.mode !== 'trends';
@@ -215,7 +217,7 @@
     if (opts.mode === 'card' && cardModel()) lines.push(`card: ${q(cardModel().name)}`);
     if (opts.mode === 'trends') lines.push(`insights: ${opts.insights === 5 ? 5 : 3}`);
     if (opts.mode !== 'stats') lines.push(`stats: ${!!opts.stats}`, `meta: ${!!opts.meta}`, `notes: ${!!opts.notes}`);
-    lines.push(`title: ${q((opts.title || '').trim())}`, 'subtitle: ""  # {date} is the month, - hides it');
+    lines.push(`title: ${q((opts.title || '').trim())}`, `subtitle: ${q((opts.subtitle || '').trim())}  # empty is the month and year, - hides it`);
     return lines.join('\n');
   }
   function haAgo(iso) {
@@ -312,6 +314,7 @@
     $('shareCard').addEventListener('change', e => { opts.title = ''; set('card', +e.target.value); });
     let typing;
     $('shareTitle').addEventListener('input', e => { opts.title = e.target.value; save(); clearTimeout(typing); typing = setTimeout(refresh, 150); });
+    $('shareSubtitle').addEventListener('input', e => { opts.subtitle = e.target.value; save(); clearTimeout(typing); typing = setTimeout(refresh, 150); });
     $('sharePicks').addEventListener('change', e => {
       const boxes = [...$('sharePicks').querySelectorAll('input:checked')];
       if (boxes.length > MAX_PICKS) { e.target.checked = false; showToast(t('share.pickMax', { max: MAX_PICKS })); return; }

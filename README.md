@@ -478,7 +478,7 @@ It starts on Full, on Calm in Firefox-based browsers such as Zen and LibreWolf, 
 | 📊 **Stats** | Your numbers, makers, swipes over time and changes of mind |
 | 📈 **Trends** | What rose and what fell in the last 30 days, 3 or 5 sentences each |
 
-Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and desktop (1920 × 1080), in the dark, light or Neo Skyline theme. Save it as JPG or PNG, or copy it. Under **As text**, the same list comes as plain text or Markdown, to copy or save.
+Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and desktop (1920 × 1080), in the dark, light or Neo Skyline theme. Under the title, the image shows the month and year; type your own subtitle in its place, or a single `-` to leave the line out. Save it as JPG or PNG, or copy it. Under **As text**, the same list comes as plain text or Markdown, to copy or save.
 
 The X, Bluesky, Mastodon, Reddit, Threads and LinkedIn buttons open that site's post box with a short list filled in, headed with the day you share it. It ends with "Made with ShuffLLM · shuffllm.app" and #ShuffLLM #LocalLLM #homelab; with branding off, just #LocalLLM #homelab. A link can't carry an image, so the button copies it first: paste it into the post. Browsers only copy images on `https` or `localhost`, so when you open the deck over your network on plain `http`, the button saves the image as a JPG instead, to attach to the post. A note under the buttons says which one happens.
 

@@ -278,10 +278,10 @@
         const max = W - x - pad;
         c.fillStyle = P.text; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
         const date = new Date().toLocaleDateString(env.lang(), { year: 'numeric', month: 'long' });
-        // opts.subtitle: empty for the default, "-" for none, {date} for this month.
+        // opts.subtitle: empty for the month and year, "-" for none, else the
+        // owner's own words ({date} in them is the month and year)
         const sub = (opts.subtitle || '').trim();
-        // "on my own hardware" isn't the whole story once the deck has frontier (cloud) cards
-        const line = !sub ? t(models.some(frontierOf) ? 'share.imgSubCloud' : 'share.imgSub', { date }) : sub === '-' ? '' : sub.replace(/\{date\}/g, date);
+        const line = !sub ? date : sub === '-' ? '' : sub.replace(/\{date\}/g, date);
         sized(c, 700, DISPLAY, Math.round(58 * u), title(), max, Math.round(30 * u));
         c.fillText(fit(c, title(), max), x, y + (line ? 54 : 68) * u); // alone, it centres on the logo
         if (line) {
