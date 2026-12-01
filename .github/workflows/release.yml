@@ -42,11 +42,11 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
 
@@ -86,7 +86,7 @@ jobs:
           echo "Emulator: $qemu"
           SMOKE_PORT=19877 scripts/smoke.sh "dist/shuffllm-${{ steps.version.outputs.version }}-linux-arm64.tar.gz" "${{ steps.version.outputs.version }}" "$qemu"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dist-linux-windows
           path: dist/
@@ -99,10 +99,10 @@ jobs:
     env:
       V: ${{ needs.build.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
 
@@ -128,7 +128,7 @@ jobs:
           softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
           SMOKE_PORT=19877 scripts/smoke.sh "dist/shuffllm-$V-darwin-amd64.tar.gz" "$V" "arch -x86_64"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dist-macos
           path: dist/
@@ -144,10 +144,10 @@ jobs:
     env:
       V: ${{ needs.build.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: dist-linux-windows
           path: dist
@@ -178,10 +178,10 @@ jobs:
       TAG: ${{ needs.build.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: dist-*
           merge-multiple: true
@@ -208,7 +208,7 @@ jobs:
       # need Enterprise Cloud), so a private pre-release skips these two steps.
       - name: Build provenance
         if: github.event.repository.visibility == 'public'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v3
         with:
           subject-path: |
             dist/shuffllm-*.tar.gz
@@ -216,7 +216,7 @@ jobs:
             dist/SHA256SUMS
       - name: SBOM attestation
         if: github.event.repository.visibility == 'public'
-        uses: actions/attest-sbom@v2
+        uses: actions/attest-sbom@v3
         with:
           subject-path: |
             dist/shuffllm-*.tar.gz
