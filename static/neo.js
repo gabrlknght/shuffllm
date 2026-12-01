@@ -151,11 +151,11 @@
       }
       if (rnd() < 0.3 && w > 70) mid += sign(x + R(6, w - 70), top + R(40, Math.max(50, h - 80)), R(40, 64), R(11, 15), pick(NEON), false);
       // billboards: a few big lit panels
-      if (adCount < 11 && w > 80 && h > 210 && rnd() < 0.6) {
+      if (adCount < 6 && w > 80 && h > 210 && rnd() < 0.6) {
         adCount++;
         const aw = R(w * 0.7, w * 0.95), ah = R(46, 86), ax = x + (w - aw) / 2, ay = top + R(30, h - ah - 70);
         const g = pick(['A', 'B', 'C']);
-        ads += `<g class="neo-sign" filter="url(#neoGlowWide)"><rect x="${f(ax)}" y="${f(ay)}" width="${f(aw)}" height="${f(ah)}" fill="url(#neoAd${g})" opacity=".6"/>`;
+        ads += `<g class="neo-sign" filter="url(#neoGlowWide)"><rect x="${f(ax)}" y="${f(ay)}" width="${f(aw)}" height="${f(ah)}" fill="url(#neoAd${g})" opacity=".5"/>`;
         // something to read from a distance: a big shape and a few text lines
         const sx = ax + aw * 0.22, sy = ay + ah / 2, r = ah * 0.28, ink = 'fill="none" stroke="#fff" stroke-width="2" opacity=".7"';
         ads += pick([
@@ -216,6 +216,31 @@
     defs += `<radialGradient id="neoSmogP"><stop offset="0" stop-color="#ff3ea5" stop-opacity=".35"/><stop offset="1" stop-color="#ff3ea5" stop-opacity="0"/></radialGradient><radialGradient id="neoSmogC"><stop offset="0" stop-color="#3ef0ff" stop-opacity=".22"/><stop offset="1" stop-color="#3ef0ff" stop-opacity="0"/></radialGradient><radialGradient id="neoSmogA"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".3"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>`;
     let smog = '';
     for (let x = R(0, 200); x < W; x += R(220, 380)) smog += `<ellipse cx="${f(x)}" cy="${f(R(250, 360))}" rx="${f(R(160, 300))}" ry="${f(R(70, 130))}" fill="url(#neoSmog${pick(['P', 'C', 'A', 'P'])})"/>`;
+    // ── The sky above it (third SVG, the whole window): stars, some twinkling,
+    // and blips crossing: slow satellites, blinking drones, the odd fast flyer.
+    // Drawn after everything else so the city's seed sequence is unchanged.
+    const SW = 2400, SH = 1350;
+    let stars = '';
+    for (let i = 0; i < 170; i++) {
+      const y = Math.pow(rnd(), 1.6) * SH * 0.62, big = rnd() < 0.12;
+      const tw = rnd() < 0.35 ? ` class="neo-twinkle" style="--d:${R(2.5, 6).toFixed(1)}s;--dl:${(-R(0, 6)).toFixed(1)}s"` : '';
+      stars += `<circle${tw} cx="${f(R(0, SW))}" cy="${f(y)}" r="${big ? f(R(1.3, 1.9)) : f(R(0.5, 1.1))}" fill="${pick(['#ffffff', '#cfe6ff', '#ffe2c4', '#e4d4ff'])}" opacity="${f(big ? R(0.6, 0.9) : R(0.25, 0.6))}"/>`;
+    }
+    let blips = '';
+    for (let i = 0; i < 7; i++) {
+      const kind = i < 2 ? 'sat' : i < 6 ? 'drone' : 'fast';
+      const y0 = R(40, SH * 0.5), dy = kind === 'fast' ? R(-160, 160) : R(-60, 60), dir = rnd() < 0.5 ? 1 : -1;
+      const d = kind === 'sat' ? R(70, 110) : kind === 'drone' ? R(40, 75) : R(9, 14);
+      const total = kind === 'fast' ? d * 5 : d; // fast ones cross in the first fifth, then the sky stays clear
+      const col = kind === 'drone' ? pick(['#ff3b4d', '#38f2b0', '#3ef0ff', '#ffb238']) : kind === 'fast' ? '#e9f6ff' : '#dfe9ff';
+      const body = kind === 'fast'
+        ? `<rect x="${dir > 0 ? -40 : 0}" y="-0.7" width="40" height="1.4" fill="url(#neoStreak${dir > 0 ? 'R' : 'L'})"/><circle r="1.8" fill="${col}"/>`
+        : kind === 'drone' ? `<circle class="neo-blink" style="--dl:${(-R(0, 2)).toFixed(2)}s" r="1.9" fill="${col}"/><circle r="6" fill="${col}" opacity=".15"/>`
+        : `<circle r="1.1" fill="${col}" opacity=".8"/>`;
+      blips += `<g class="neo-blip${kind === 'fast' ? ' neo-blip-fast' : ''}" style="--d:${total.toFixed(1)}s;--dl:${(-R(0, total)).toFixed(1)}s;--x0:${dir > 0 ? -60 : SW + 60}px;--x1:${dir > 0 ? SW + 60 : -60}px;--y0:${f(y0)}px;--y1:${f(y0 + dy)}px">${body}</g>`;
+    }
+    const streaks = `<linearGradient id="neoStreakR"><stop offset="0" stop-color="#bfe6ff" stop-opacity="0"/><stop offset="1" stop-color="#bfe6ff" stop-opacity=".7"/></linearGradient><linearGradient id="neoStreakL"><stop offset="0" stop-color="#bfe6ff" stop-opacity=".7"/><stop offset="1" stop-color="#bfe6ff" stop-opacity="0"/></linearGradient>`;
+    const skySvg = `<svg class="neo-stars" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false"><defs>${streaks}</defs>${stars}${blips}</svg>`;
     const box = `viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"`;
     return `<svg class="neo-skyline" ${box}><defs>${defs}</defs>
 <rect x="0" y="${H * 0.2}" width="${W}" height="${H * 0.8}" fill="url(#neoHorizon)"/>${smog}
@@ -225,7 +250,7 @@
 <rect x="0" y="${H * 0.62}" width="${W}" height="${H * 0.3}" fill="url(#neoFog)"/>
 ${skyway}<g>${near}</g>
 <rect x="0" y="${H - 70}" width="${W}" height="70" fill="url(#neoStreet)"/>
-</svg><svg class="neo-traffic" ${box}><defs>${beamG}${trails}</defs>${beams}${cars}${skywayCars}${beacons}</svg>`;
+</svg><svg class="neo-traffic" ${box}><defs>${beamG}${trails}</defs>${beams}${cars}${skywayCars}${beacons}</svg>${skySvg}`;
   }
 
   // ── The city: sky, skyline, rain canvas, scanlines (hidden by CSS outside Neo Skyline)
