@@ -506,6 +506,7 @@ Icons under the quant show what a model can do: vision, thinking, coding and rea
 | Keys | Action |
 |---|---|
 | <kbd>←</kbd> / <kbd>→</kbd> | Deck: drop / keep. Flow: previous / next |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Scroll a long note on the card in front (the top card, Flow's centre card or the focused grid card) |
 | <kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd> | Flow: first, last, back 5, forward 5 |
 | <kbd>Enter</kbd> | Open the focused card |
 | <kbd>R</kbd> | Deck: bring up a random card 🎲 |
