@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Your local LLMs, rated and tidy.</b><br>
-  Swipe, flip and star the models on your machine, then get the commands that remove the ones you dropped.
+  Swipe, flip and star the models on your machine, see how they stack up, and share the results.
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 </p>
 
 <p align="center">
-  <b>Start</b> · <a href="#why-i-made-this">Why I made this</a> · <a href="#how-i-built-it">How I built it</a> · <a href="#a-quick-tour">A quick tour</a> · <a href="#get-it">Get it</a> · <a href="#faq">FAQ</a><br>
+  <b>Start</b> · <a href="#why-i-made-this">Why I made this</a> · <a href="#what-v1-is-and-where-it-falls-short">Where v1 falls short</a> · <a href="#how-i-built-it">How I built it</a> · <a href="#a-quick-tour">A quick tour</a> · <a href="#get-it">Get it</a> · <a href="#faq">FAQ</a><br>
   <b>Use it</b> · <a href="#importing-models">Importing models</a> · <a href="#reviewing">Reviewing</a> · <a href="#sharing">Sharing</a> · <a href="#cleanup-instructions">Cleanup instructions</a> · <a href="#languages">Languages</a><br>
   <b>Run it</b> · <a href="#configuration">Configuration</a> · <a href="#run-it-on-your-network">Your network</a> · <a href="#docker">Docker</a> · <a href="#where-your-deck-lives">Where your deck lives</a><br>
   <b>More</b> · <a href="#privacy--security">Privacy &amp; security</a> · <a href="#security-what-its-built-to-resist">Security in detail</a> · <a href="#accessibility">Accessibility</a> · <a href="#api">API</a> · <a href="#development">Development</a> · <a href="#help-make-it-better">Help make it better</a> · <a href="#support">Support</a> · <a href="#license">License</a>
@@ -44,6 +44,9 @@
 > [!NOTE]
 > **Where are GPT, Claude and Gemini?** ShuffLLM only finds models on your own machines: the local servers and model folders you point it at, like Ollama, LM Studio and llama.cpp. It makes no outside requests, apart from a version check you can say yes to, and never signs in to a cloud service, so it can't pull frontier models into your deck by itself. That's on purpose, since privacy comes first here. You can still add them by hand: click **Add model**, type the name (GPT-5.5, Claude Opus 5.5), and pick OpenAI, Anthropic or Google Gemini as the maker to get its logo. They become **Frontier** cards, with their own look, and cleanup instructions leave them out, since there's nothing on your computer to remove. Any cloud model can be one: set **Runs** to Frontier on its card. Then rate them as you use them, next to your local models.
 
+> [!IMPORTANT]
+> **v1's cleanup is narrower than I first planned.** Only Ollama models get a removal command, and only JSON settings files are cleaned automatically. LM Studio, llama.cpp, FastFlowLM, vLLM and other servers get written steps you follow by hand. v1's strength is rating, comparing and sharing your models. [Where v1 falls short](#what-v1-is-and-where-it-falls-short) has the details and what's coming in v1.1.
+
 ## Why I made this
 
 Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.
@@ -51,6 +54,32 @@ Every week brings new models, each with benchmark charts declaring it the best. 
 So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it writes the commands that remove the rest.**
 
 ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your drops into cleanup commands for your model servers and coding tools, with steps for anything a command can't safely reach. Run them on your own setup, and your AI lab stays lean as your collection grows.
+
+## What v1 is, and where it falls short
+
+I set out to build a tool that cleans up after your models: rate them, drop the losers, and have your AI assistant clear them out of every runtime and app on your machine. v1 doesn't do all of that yet. I'd rather you read it here than find out halfway through a cleanup.
+
+What v1 does well is everything before the cleanup. You rate models by using them, Stats, Trends and Ranks show how they compare over time, and the share images and the Home Assistant card put your results where other people can see them. If you want a scoreboard for your local models, v1 is ready.
+
+The cleanup reaches less than the original plan:
+
+- **Only Ollama gets a removal command.** That's `ollama rm`, on this computer or on a saved server you pick. Every other source gets written steps you follow by hand: LM Studio, FastFlowLM, llama.cpp's `models.ini`, loose `.gguf` files, the Hugging Face cache, and vLLM, LocalAI, KoboldCpp and other OpenAI-compatible servers. The steps for that last group are generic, because ShuffLLM can't see how you started the server or where it keeps its files.
+- **Only JSON settings files are cleaned by command.** Of the coding tools v1 offers, that's Claude Code, Cline, OpenCode and Pi. Codex keeps its models in a TOML file, so v1 lists what to edit by hand. The untested tools behind `?untested=1` are the same story: Zed's JSON gets cleaned, while Continue, Aider and Goose (YAML) and Kilo (JSON with comments) are by hand. Roo and Cursor keep model settings inside the app, so there's no file to clean.
+- **Nothing beyond coding tools.** Open WebUI, LiteLLM, llama-swap, Jan and other front ends aren't checked. If one of them lists a model you removed, you'll need to take it out yourself.
+- **The testing is narrower than "over 1,000 runs" sounds.** Every lab scenario is a pretend computer running Ollama, with settings files for Pi, OpenCode, Claude Code and Codex. The steps for LM Studio, llama.cpp, FastFlowLM, vLLM and the Hugging Face cache have never been scored in the lab.
+
+**Mea culpa.** The original design handed the whole cleanup to an AI assistant, which could read any config and work out any runtime from the steps ShuffLLM wrote. When small local models turned out too unreliable to trust with deleting files ([Why commands, not an AI prompt?](#why-commands-not-an-ai-prompt)), I replaced the assistant with commands ShuffLLM writes itself. Commands are safer and do the same thing every time. They also only reach what I've written them for, and for v1 that's Ollama and JSON files. Everything else fell back to instructions for a person instead of an agent. That's a real step down from what I meant to ship, and I want it said plainly.
+
+### Next, in v1.1
+
+v1.1 is in the works. In the order I expect to land them:
+
+1. **llama.cpp presets.** A command that removes a model's section from `models.ini`, with a backup, in the same style as the JSON clean-up.
+2. **FastFlowLM and LM Studio.** Removal commands that run after a check confirms the model is really downloaded (`flm list`, `lms ls`).
+3. **YAML and TOML settings,** so Codex, Continue, Aider and Goose get cleaned like the JSON ones.
+4. **Lab scenarios with llama.cpp and LM Studio models,** so their steps get scored the way Ollama's are.
+
+If your setup is one of the by-hand cases, a [cleanup run report](https://github.com/gabrlknght/shuffllm/issues/new?template=cleanup-run.yml) tells me which to do first.
 
 ## How I built it
 
@@ -87,7 +116,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
   <tr>
     <td width="50%" valign="top">
       <h3>Clean up</h3>
-      <p><b>✦ Instructions</b> writes the commands that remove the models you dropped, from your model servers and your coding tools' settings, and leaves your keepers alone. Check first, then copy and run.</p>
+      <p><b>✦ Instructions</b> writes the commands that remove your dropped Ollama models and their entries in your coding tools' JSON settings, and leaves your keepers alone. Other runtimes get steps to follow by hand. Check first, then copy and run.</p>
       <h3>Light or dark, any screen</h3>
       <p>Both themes work on desktop, tablet and phone.</p>
     </td>
@@ -521,7 +550,7 @@ Icons under the quant show what a model can do: vision, thinking, coding and rea
 
 ## Cleanup instructions
 
-After a round, **✦ Instructions** glows. It writes the commands that remove the models you dropped, in two blocks, each with its own **Copy** button:
+After a round, **✦ Instructions** glows. It writes the commands that remove the models you dropped, in two blocks, each with its own **Copy** button. In v1 the commands cover Ollama models and JSON settings files. Everything else gets steps you follow by hand (see [Where v1 falls short](#what-v1-is-and-where-it-falls-short)).
 
 1. **Check** changes nothing. It lists your models (`ollama list`) and counts the entries in your coding tools' settings that name a dropped model.
 2. **Remove** runs `ollama rm` for each dropped model, cleans those entries out of the settings files, then lists your models again so you can see they're gone.
@@ -532,7 +561,7 @@ Paste each block into a terminal on the computer the models are on. The dialog:
 - cleans up the coding tools you tick. v1 offers the ones that have been through a real cleanup: Claude Code, Cline, OpenCode, Pi and Codex so far. Steps for others (Aider, Continue, Cursor, Goose, Zed and more) are drafted in `static/agents.json`. Open the app with `?untested=1` to try them, and tell us how it went
 - cleans settings with one `node` command, so it needs Node.js, which those tools need anyway. It only touches plain JSON files, backs up each file it changes to `<file>.shuffllm.bak`, removes only the entries that name a dropped model, and checks the file still parses. A file with comments, or a YAML or TOML file like Codex's `config.toml`, is listed for you to edit by hand
 - never touches a kept model. If a kept model's name would also match, say you drop `qwen3:4b` but keep `hf.co/me/qwen3:4b`, that name is left out of the clean-up and listed to do by hand
-- lists what a command can't safely reach, with the steps to do it yourself: LM Studio models, loose `.gguf` files, `models.ini` sections, the Hugging Face cache, and any model whose name or path has characters that aren't safe in a command
+- lists everything a v1 command doesn't reach, with the steps to do it yourself: LM Studio and FastFlowLM models, `models.ini` sections, loose `.gguf` files, the Hugging Face cache, models on vLLM, LocalAI, KoboldCpp and other OpenAI-compatible servers, cards added by hand, and any model whose name or path has characters that aren't safe in a command
 
 You can choose to delete the model files or only remove their config entries. The commands are built in your browser. They've been run for real in bash on Linux. On Windows 11, the same lines, pasted unchanged into PowerShell 5.1 and Git Bash, gave the same results on test copies of Pi, OpenCode and Zed settings ([TESTING.md](TESTING.md)). zsh on macOS and a real Windows cleanup are next.
 
@@ -823,7 +852,7 @@ The AI-guided cleanup continues in the lab, and it only gets better from what it
 
 ### What the testing needs next
 
-The AI-guided cleanup comes back once models clear a fixed bar across engines and apps, and then only for the setups that cleared it. The lab's results so far are solid but narrow: mostly one engine (llama.cpp), one GPU server, a handful of models, one quant each. The same model can act differently in another engine, so each new result moves that day closer. In order, the next runs are:
+The AI-guided cleanup comes back once models clear a fixed bar across engines and apps, and then only for the setups that cleared it. The lab's results so far are solid but narrow: mostly one engine (llama.cpp) serving the models under test, one GPU server, a handful of models, one quant each, and pretend computers that only ever hold Ollama models. The same model can act differently in another engine, so each new result moves that day closer. In order, the next runs are:
 
 1. **Other inference engines.** The same models in Ollama, LM Studio, vLLM and MLX. Each formats prompts and parses tool calls its own way, and Ollama's small default context has already broken real cleanups.
 2. **Smaller quants of the best model.** Qwen3.6 35B-A3B at Q4 and Q5, so people with 24 GB or less know what to expect.
