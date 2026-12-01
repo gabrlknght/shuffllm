@@ -26,6 +26,208 @@
   const bloomOn = () => level !== 'off' && awake();
   const codeOn = () => level === 'full' && awake();
 
+  // ── The skyline, drawn from a fixed seed so it is the same city every time.
+  // Two SVGs on the same 2400×520 grid, both full width and cropped from the
+  // middle on narrow screens: .neo-skyline holds everything that stays still
+  // (with its blur filters, so it is painted once), .neo-traffic the few
+  // things that move on Full effects (searchlights, beacons, flying cars).
+  function city() {
+    let seed = 0x5bd1e995;
+    const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const R = (a, b) => a + rnd() * (b - a), I = (a, b) => Math.floor(R(a, b + 1)), pick = a => a[Math.floor(rnd() * a.length)];
+    const f = n => Math.round(n * 10) / 10;
+    const W = 2400, H = 520;
+    const NEON = ['#3ef0ff', '#ff3ea5', '#ffb238', '#a78bfa', '#ff3ea5', '#3ef0ff', '#38f2b0', '#ff7a1a'];
+    let defs = '';
+    // Window grids: a few tiles with their own scatter of lit rooms
+    const WARM = ['#ffb24d', '#ffd08a', '#ff9a3c'], COOL = ['#3ef0ff', '#9fdcff', '#c9d6ff'], PINK = ['#ff6fbf', '#ffb24d', '#c9d6ff'];
+    // [colours, share lit, cell width, cell height, window width, window height]
+    const tiles = [[WARM, 0.34, 9, 12, 5, 6], [COOL, 0.3, 7, 10, 3, 5], [WARM, 0.22, 14, 9, 10, 4], [PINK, 0.28, 6, 14, 2, 9],
+      [COOL, 0.4, 9, 12, 5, 6], [WARM, 0.45, 5, 7, 3, 3], [COOL, 0.25, 16, 10, 12, 5], [WARM, 0.3, 6, 16, 3, 11]];
+    tiles.forEach(([cols, p, cw, ch, ww, wh], k) => {
+      const tw = cw * 8, th = ch * 8;
+      let cells = '';
+      for (let y = 0; y < th; y += ch) {
+        const floorLit = rnd() < 0.12; // now and then a whole floor is on
+        for (let x = 0; x < tw; x += cw) {
+          const on = floorLit ? rnd() < 0.85 : rnd() < p;
+          const wx = x + (cw - ww) / 2, wy = y + (ch - wh) / 2;
+          cells += on
+            ? `<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="${pick(cols)}" opacity="${f(R(0.3, 0.85))}"/>`
+            : rnd() < 0.6 ? `<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="#1a2546" opacity=".5"/>` : '';
+        }
+      }
+      defs += `<pattern id="neoW${k}" width="${tw}" height="${th}" patternUnits="userSpaceOnUse">${cells}</pattern>`;
+    });
+    // Far windows: small and faint
+    let farCells = '';
+    for (let y = 0; y < 60; y += 6) for (let x = 0; x < 60; x += 5) if (rnd() < 0.3) farCells += `<rect x="${x + 1}" y="${y + 2}" width="2" height="2" fill="${pick(['#7fb8ff', '#ffb24d', '#c9a8ff'])}" opacity="${f(R(0.3, 0.8))}"/>`;
+    defs += `<pattern id="neoWf" width="60" height="60" patternUnits="userSpaceOnUse">${farCells}</pattern>`;
+    defs += `<pattern id="neoScanP" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" opacity=".35"/></pattern>`;
+    defs += `<linearGradient id="neoFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2350"/><stop offset="1" stop-color="#0d1430"/></linearGradient>`;
+    defs += `<linearGradient id="neoMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101834"/><stop offset="1" stop-color="#070a16"/></linearGradient>`;
+    defs += `<linearGradient id="neoNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a16"/><stop offset="1" stop-color="#020308"/></linearGradient>`;
+    defs += `<linearGradient id="neoHorizon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b3cff" stop-opacity="0"/><stop offset=".35" stop-color="#ff3ea5" stop-opacity=".22"/><stop offset=".7" stop-color="#ff5a3c" stop-opacity=".32"/><stop offset="1" stop-color="#ffb238" stop-opacity=".22"/></linearGradient>`;
+    defs += `<linearGradient id="neoFog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aa6ff" stop-opacity="0"/><stop offset=".5" stop-color="#8aa6ff" stop-opacity=".15"/><stop offset="1" stop-color="#8aa6ff" stop-opacity="0"/></linearGradient>`;
+    defs += `<linearGradient id="neoStreet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a1a" stop-opacity="0"/><stop offset="1" stop-color="#ff9a3c" stop-opacity=".3"/></linearGradient>`;
+    defs += `<linearGradient id="neoAdA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ea5"/><stop offset="1" stop-color="#7b3cff"/></linearGradient>`;
+    defs += `<linearGradient id="neoAdB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ef0ff"/><stop offset="1" stop-color="#2b5bff"/></linearGradient>`;
+    defs += `<linearGradient id="neoAdC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb238"/><stop offset="1" stop-color="#ff3e6c"/></linearGradient>`;
+    // Bloom: the light itself plus a wide soft halo
+    defs += `<filter id="neoGlow" x="-400%" y="-60%" width="900%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    defs += `<filter id="neoGlowWide" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    defs += `<filter id="neoHaze"><feGaussianBlur stdDeviation="1.4"/></filter>`;
+    const beamG = `<linearGradient id="neoBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#cfefff" stop-opacity=".2"/><stop offset=".6" stop-color="#9fd8ff" stop-opacity=".06"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/></linearGradient>`;
+
+    // A neon sign: a dark box with a lit outline and glyph-like bars inside
+    const sign = (x, y, w, h, c, vertical) => {
+      let g = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="#05070f" stroke="${c}" stroke-width="1.4" rx="1"/>`;
+      if (vertical) {
+        for (let yy = y + 5; yy < y + h - 7; yy += R(9, 13)) {
+          const bw = w - 5, bx = x + 2.5;
+          const r = (rx, ry, rw, rh) => `<rect x="${f(bx + rx * bw)}" y="${f(yy + ry)}" width="${f(rw * bw || 1.6)}" height="${f(rh || 1.6)}" fill="${c}"/>`;
+          g += pick([
+            () => r(0, 0, 1) + r(0.42, 0, 0, 6),                       // T
+            () => r(0, 0, 0, 6) + r(0, 3, 1) + r(0.84, 0, 0, 6),       // H
+            () => r(0, 0, 1) + r(0, 0, 0, 6) + r(0, 5, 1) + r(0.84, 0, 0, 6), // box
+            () => r(0, 0, 0.6) + r(0.5, 0, 0, 6) + r(0.2, 5, 0.8),    // hook
+            () => r(0, 2, 1) + r(0.3, 0, 0, 7) + r(0.7, 0, 0, 7),      // gate
+          ])();
+        }
+      } else {
+        for (let xx = x + 4; xx < x + w - 6; xx += R(6, 9)) g += `<rect x="${f(xx)}" y="${f(y + 3)}" width="${f(R(2, 4.5))}" height="${f(h - 6)}" fill="${c}" opacity="${f(R(0.6, 1))}"/>`;
+      }
+      return `<g class="neo-sign" filter="url(#neoGlow)">${g}</g>`;
+    };
+
+    // ── Far: a dense, hazy wall of towers and two huge distant blocks
+    let far = '';
+    for (const [cx, w, h] of [[R(300, 500), 260, 430], [R(1500, 1750), 300, 470], [R(2050, 2200), 200, 380]]) {
+      const x = cx - w / 2, top = H - h;
+      far += `<path d="M${f(x)} ${H}V${f(top + 70)}L${f(x + w * 0.18)} ${f(top + 30)}H${f(x + w * 0.32)}V${top}H${f(x + w * 0.68)}V${f(top + 30)}H${f(x + w * 0.82)}L${f(x + w)} ${f(top + 70)}V${H}Z" fill="#0d1534" opacity=".8"/>`;
+      for (let yy = top + 50; yy < H - 20; yy += R(26, 40)) far += `<rect x="${f(x + 12)}" y="${f(yy)}" width="${f(w - 24)}" height="1.5" fill="${pick(['#ff3ea5', '#3ef0ff', '#ffb238'])}" opacity=".25"/>`;
+      far += `<rect x="${f(x + 10)}" y="${f(top + 40)}" width="${f(w - 20)}" height="${f(h - 40)}" fill="url(#neoWf)" opacity=".7"/>`;
+    }
+    for (let x = -30; x < W + 30;) {
+      const w = R(22, 64), h = R(90, 300);
+      far += `<rect x="${f(x)}" y="${f(H - h)}" width="${f(w)}" height="${f(h)}" fill="url(#neoFar)"/>`;
+      if (rnd() < 0.25) far += `<rect x="${f(x + w / 2 - 1)}" y="${f(H - h - R(14, 40))}" width="2" height="40" fill="#121a3c"/>`;
+      far += `<rect x="${f(x + 3)}" y="${f(H - h + 6)}" width="${f(w - 6)}" height="${f(h - 6)}" fill="url(#neoWf)" opacity=".55"/>`;
+      x += w + R(-6, 4);
+    }
+
+    // ── Mid: the main skyline, with setbacks, crowns, antennas, windows, signs
+    let mid = '', midLights = '', antennas = [];
+    let ads = '';
+    let adCount = 0;
+    for (let x = -20; x < W + 20;) {
+      const w = R(48, 132), h = R(150, 380), top = H - h;
+      mid += `<rect x="${f(x)}" y="${f(top)}" width="${f(w)}" height="${f(h)}" fill="url(#neoMid)"/>`;
+      mid += `<rect x="${f(x + 4)}" y="${f(top + 10)}" width="${f(w - 8)}" height="${f(h - 10)}" fill="url(#neoW${I(0, 7)})" opacity=".85"/>`;
+      let crown = top;
+      const kind = rnd();
+      if (kind < 0.35) { // setback tower
+        const w2 = w * R(0.45, 0.75), h2 = R(30, 90), x2 = x + (w - w2) / 2;
+        mid += `<rect x="${f(x2)}" y="${f(top - h2)}" width="${f(w2)}" height="${f(h2)}" fill="#0c1228"/>`;
+        mid += `<rect x="${f(x2 + 3)}" y="${f(top - h2 + 8)}" width="${f(w2 - 6)}" height="${f(h2 - 8)}" fill="url(#neoW${I(0, 7)})" opacity=".8"/>`;
+        crown = top - h2;
+        if (rnd() < 0.5) midLights += `<rect x="${f(x2)}" y="${f(crown)}" width="${f(w2)}" height="2" fill="${pick(NEON)}" filter="url(#neoGlow)" opacity=".9"/>`;
+        if (rnd() < 0.6) antennas.push([x2 + w2 / 2, crown, R(24, 70)]);
+      } else if (kind < 0.5) { // slanted crown
+        const up = R(26, 60), left = rnd() < 0.5;
+        mid += `<path d="M${f(x)} ${f(top)}L${f(left ? x : x + w)} ${f(top - up)}L${f(left ? x + w * 0.35 : x + w * 0.65)} ${f(top - up)}L${f(x + w)} ${f(top)}Z" fill="#0c1228"/>`;
+        midLights += `<path d="M${f(left ? x : x + w)} ${f(top - up)}L${f(x + (left ? w : 0))} ${f(top)}" stroke="${pick(NEON)}" stroke-width="1.6" filter="url(#neoGlow)" opacity=".8"/>`;
+        crown = top - up;
+      } else if (kind < 0.7) { // flat roof with a lit band and a mast
+        midLights += `<rect x="${f(x + 2)}" y="${f(top + 3)}" width="${f(w - 4)}" height="1.6" fill="${pick(NEON)}" filter="url(#neoGlow)" opacity=".75"/>`;
+        if (rnd() < 0.7) antennas.push([x + R(0.2, 0.8) * w, top, R(18, 55)]);
+      } else if (rnd() < 0.5) {
+        antennas.push([x + w * 0.3, top, R(14, 40)]); antennas.push([x + w * 0.7, top, R(24, 60)]);
+      }
+      // signs hung on the building
+      if (rnd() < 0.55 && h > 190) {
+        const sw = R(8, 12), sh = R(48, 120), left = rnd() < 0.5;
+        mid += sign(left ? x - sw * 0.4 : x + w - sw * 0.6, top + R(20, 60), sw, sh, pick(NEON), true);
+      }
+      if (rnd() < 0.3 && w > 70) mid += sign(x + R(6, w - 70), top + R(40, Math.max(50, h - 80)), R(40, 64), R(11, 15), pick(NEON), false);
+      // billboards: a few big lit panels
+      if (adCount < 11 && w > 80 && h > 210 && rnd() < 0.6) {
+        adCount++;
+        const aw = R(w * 0.7, w * 0.95), ah = R(46, 86), ax = x + (w - aw) / 2, ay = top + R(30, h - ah - 70);
+        const g = pick(['A', 'B', 'C']);
+        ads += `<g class="neo-sign" filter="url(#neoGlowWide)"><rect x="${f(ax)}" y="${f(ay)}" width="${f(aw)}" height="${f(ah)}" fill="url(#neoAd${g})" opacity=".6"/>`;
+        // something to read from a distance: a big shape and a few text lines
+        const sx = ax + aw * 0.22, sy = ay + ah / 2, r = ah * 0.28, ink = 'fill="none" stroke="#fff" stroke-width="2" opacity=".7"';
+        ads += pick([
+          () => `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r)}" ${ink}/><circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * 0.45)}" ${ink}/>`,
+          () => `<path d="M${f(sx)} ${f(sy - r)}L${f(sx + r)} ${f(sy + r)}H${f(sx - r)}Z" ${ink}/>`,
+          () => `<path d="M${f(sx - r)} ${f(sy - r)}L${f(sx)} ${f(sy)}L${f(sx - r)} ${f(sy + r)}M${f(sx)} ${f(sy - r)}L${f(sx + r)} ${f(sy)}L${f(sx)} ${f(sy + r)}" ${ink}/>`,
+          () => `<rect x="${f(sx - r)}" y="${f(sy - r)}" width="${f(r * 2)}" height="${f(r * 2)}" transform="rotate(45 ${f(sx)} ${f(sy)})" ${ink}/>`,
+          () => `<path d="M${f(sx - r)} ${f(sy + r)}V${f(sy)}M${f(sx - r / 3)} ${f(sy + r)}V${f(sy - r / 2)}M${f(sx + r / 3)} ${f(sy + r)}V${f(sy - r)}M${f(sx + r)} ${f(sy + r)}V${f(sy - r / 3)}" ${ink}/>`,
+        ])();
+        for (let l = 0; l < 3; l++) ads += `<rect x="${f(ax + aw * 0.45)}" y="${f(ay + ah * (0.28 + l * 0.2))}" width="${f(aw * R(0.25, 0.45))}" height="${l ? 2 : 4}" fill="#fff" opacity="${l ? 0.45 : 0.75}"/>`;
+        ads += `<rect x="${f(ax)}" y="${f(ay)}" width="${f(aw)}" height="${f(ah)}" fill="url(#neoScanP)"/><rect x="${f(ax)}" y="${f(ay)}" width="${f(aw)}" height="${f(ah)}" fill="none" stroke="#fff" stroke-opacity=".25"/></g>`;
+      }
+      x += w + R(-4, 10);
+    }
+    let masts = '';
+    for (const [ax, ay, ah] of antennas) masts += `<path d="M${f(ax)} ${f(ay)}V${f(ay - ah)}" stroke="#1a2444" stroke-width="2"/><path d="M${f(ax - 5)} ${f(ay - ah * 0.55)}H${f(ax + 5)}" stroke="#1a2444" stroke-width="1.4"/>`;
+
+    // ── Skyway: an elevated road across the city, its lamps and the traffic on it
+    const skyY = 418;
+    let skyway = `<rect x="0" y="${skyY}" width="${W}" height="9" fill="#05070f"/><rect x="0" y="${skyY}" width="${W}" height="1.4" fill="#3ef0ff" opacity=".55" filter="url(#neoGlow)"/>`;
+    for (let x = 30; x < W; x += 180) skyway += `<rect x="${x}" y="${skyY + 9}" width="10" height="${H - skyY}" fill="#04060c"/>`;
+    for (let x = 10; x < W; x += 36) skyway += `<circle cx="${x}" cy="${skyY - 3}" r="1.5" fill="#ffcf7a" filter="url(#neoGlow)"/>`;
+
+    // ── Near: big dark towers framing the view, rim-lit, with large signs
+    let near = '';
+    const nearSpots = [[-30, 130], [690, 70], [1640, 80], [2300, 130]];
+    for (const [x, w] of nearSpots) {
+      const h = R(260, 400), top = H - h, rim = pick(['#3ef0ff', '#ff3ea5', '#a78bfa']);
+      near += `<rect x="${f(x)}" y="${f(top)}" width="${w}" height="${f(h)}" fill="url(#neoNear)"/>`;
+      near += `<rect x="${f(x + 6)}" y="${f(top + 14)}" width="${w - 12}" height="${f(h - 14)}" fill="url(#neoW${I(0, 7)})" opacity=".5"/>`;
+      near += `<rect x="${f(rnd() < 0.5 ? x : x + w - 1.5)}" y="${f(top)}" width="1.5" height="${f(h)}" fill="${rim}" opacity=".55" filter="url(#neoGlow)"/>`;
+      if (rnd() < 0.8) near += sign(x + (rnd() < 0.5 ? 6 : w - 22), top + R(30, 90), R(13, 17), R(110, 190), pick(NEON), true);
+      if (rnd() < 0.5) { const ah = R(30, 70); antennas.push([x + w * 0.5, top, ah]); near += `<path d="M${f(x + w * 0.5)} ${f(top)}V${f(top - ah)}" stroke="#0d1226" stroke-width="3"/>`; }
+    }
+
+    // ── Moving parts (second SVG)
+    let beams = '';
+    for (const bx of [R(260, 420), R(980, 1160), R(1880, 2060)]) {
+      const lean = R(-140, 140), dur = R(14, 24).toFixed(1), del = (-R(0, 20)).toFixed(1);
+      beams += `<path class="neo-beam" style="--d:${dur}s;--dl:${del}s" d="M${f(bx - 5)} ${H - 40}L${f(bx + 5)} ${H - 40}L${f(bx + lean + 45)} -20L${f(bx + lean - 45)} -20Z" fill="url(#neoBeam)"/>`;
+    }
+    let beacons = '';
+    for (const [ax, ay, ah] of antennas) beacons += `<circle class="neo-beacon" style="--dl:${(-R(0, 3)).toFixed(2)}s" cx="${f(ax)}" cy="${f(ay - ah)}" r="2.2" fill="#ff3b4d"/>`;
+    let cars = '';
+    for (let i = 0; i < 9; i++) {
+      const y = f(pick([150, 175, 205, 240, 270]) + R(-6, 6)), dir = rnd() < 0.5 ? 1 : -1;
+      const head = dir > 0 ? '#e9f6ff' : '#ff4a5e';
+      const trail = dir > 0 ? `<rect x="-34" y="-0.6" width="34" height="1.2" fill="url(#neoTrailR)"/>` : `<rect x="0" y="-0.6" width="34" height="1.2" fill="url(#neoTrailL)"/>`;
+      cars += `<g class="neo-car ${dir > 0 ? 'neo-car-r' : 'neo-car-l'}" style="--d:${R(22, 48).toFixed(1)}s;--dl:${(-R(0, 48)).toFixed(1)}s"><g transform="translate(0 ${y})">${trail}<rect x="-3" y="-1.4" width="6" height="2.8" rx="1.2" fill="${head}"/><circle r="5" fill="${head}" opacity=".18"/></g></g>`;
+    }
+    const skywayCars = Array.from({ length: 7 }, () => {
+      const dir = rnd() < 0.5 ? 1 : -1;
+      return `<g class="neo-car ${dir > 0 ? 'neo-car-r' : 'neo-car-l'}" style="--d:${R(16, 30).toFixed(1)}s;--dl:${(-R(0, 30)).toFixed(1)}s"><rect x="-2.5" y="${skyY + (dir > 0 ? 2.5 : 5)}" width="5" height="1.6" fill="${dir > 0 ? '#fff3d6' : '#ff4a5e'}"/></g>`;
+    }).join('');
+    const trails = `<linearGradient id="neoTrailR"><stop offset="0" stop-color="#bfe6ff" stop-opacity="0"/><stop offset="1" stop-color="#bfe6ff" stop-opacity=".55"/></linearGradient><linearGradient id="neoTrailL"><stop offset="0" stop-color="#ff4a5e" stop-opacity=".55"/><stop offset="1" stop-color="#ff4a5e" stop-opacity="0"/></linearGradient>`;
+
+    // Light pollution: coloured glow hanging over the busiest blocks
+    defs += `<radialGradient id="neoSmogP"><stop offset="0" stop-color="#ff3ea5" stop-opacity=".35"/><stop offset="1" stop-color="#ff3ea5" stop-opacity="0"/></radialGradient><radialGradient id="neoSmogC"><stop offset="0" stop-color="#3ef0ff" stop-opacity=".22"/><stop offset="1" stop-color="#3ef0ff" stop-opacity="0"/></radialGradient><radialGradient id="neoSmogA"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".3"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>`;
+    let smog = '';
+    for (let x = R(0, 200); x < W; x += R(220, 380)) smog += `<ellipse cx="${f(x)}" cy="${f(R(250, 360))}" rx="${f(R(160, 300))}" ry="${f(R(70, 130))}" fill="url(#neoSmog${pick(['P', 'C', 'A', 'P'])})"/>`;
+    const box = `viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"`;
+    return `<svg class="neo-skyline" ${box}><defs>${defs}</defs>
+<rect x="0" y="${H * 0.2}" width="${W}" height="${H * 0.8}" fill="url(#neoHorizon)"/>${smog}
+<g filter="url(#neoHaze)" opacity=".85">${far}</g>
+<rect x="0" y="${H * 0.45}" width="${W}" height="${H * 0.4}" fill="url(#neoFog)"/>
+<g>${mid}${masts}</g>${midLights}${ads}
+<rect x="0" y="${H * 0.62}" width="${W}" height="${H * 0.3}" fill="url(#neoFog)"/>
+${skyway}<g>${near}</g>
+<rect x="0" y="${H - 70}" width="${W}" height="70" fill="url(#neoStreet)"/>
+</svg><svg class="neo-traffic" ${box}><defs>${beamG}${trails}</defs>${beams}${cars}${skywayCars}${beacons}</svg>`;
+  }
+
   // ── The city: sky, skyline, rain canvas, scanlines (hidden by CSS outside Neo Skyline)
   let built = false, rainCv, rainCx;
   function build() {
@@ -34,21 +236,14 @@
     const sky = document.createElement('div');
     sky.className = 'neo-sky';
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<svg class="neo-skyline" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
- <defs><linearGradient id="neoBld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#05070d"/></linearGradient>
- <pattern id="neoWin" width="14" height="18" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="5" height="7" fill="#ffb24d" opacity=".22"/></pattern>
- <pattern id="neoWin2" width="12" height="16" patternUnits="userSpaceOnUse"><rect x="2" y="3" width="4" height="6" fill="#3ef0ff" opacity=".18"/></pattern></defs>
- <g fill="url(#neoBld)"><rect x="0" y="210" width="90" height="190"/><rect x="95" y="140" width="70" height="260"/><rect x="170" y="230" width="110" height="170"/><rect x="290" y="90" width="60" height="310"/><rect x="355" y="180" width="120" height="220"/><rect x="480" y="60" width="80" height="340"/><rect x="565" y="160" width="100" height="240"/><rect x="670" y="110" width="70" height="290"/><rect x="745" y="220" width="130" height="180"/><rect x="880" y="70" width="90" height="330"/><rect x="975" y="170" width="110" height="230"/><rect x="1090" y="120" width="110" height="280"/></g>
- <g><rect x="95" y="150" width="70" height="250" fill="url(#neoWin)"/><rect x="290" y="100" width="60" height="300" fill="url(#neoWin2)"/><rect x="480" y="70" width="80" height="330" fill="url(#neoWin)"/><rect x="670" y="120" width="70" height="280" fill="url(#neoWin2)"/><rect x="880" y="80" width="90" height="320" fill="url(#neoWin)"/><rect x="1090" y="130" width="110" height="270" fill="url(#neoWin2)"/></g>
- <rect x="300" y="150" width="6" height="70" fill="#ff3ea5" class="neo-sign"/><rect x="890" y="120" width="70" height="8" fill="#3ef0ff" class="neo-sign"/><rect x="590" y="200" width="6" height="60" fill="#ffb238" class="neo-sign"/>
-</svg>`;
+    wrap.innerHTML = city();
     rainCv = document.createElement('canvas');
     rainCv.className = 'neo-rain';
     rainCv.setAttribute('aria-hidden', 'true');
     rainCx = rainCv.getContext('2d');
     const scan = document.createElement('div');
     scan.className = 'neo-scan';
-    document.body.prepend(sky, wrap.firstElementChild, rainCv, scan);
+    document.body.prepend(sky, ...wrap.children, rainCv, scan);
     rainSize();
     addEventListener('resize', () => { rainSize(); codes.forEach(c => { c.fit(); c.draw(false); }); });
   }

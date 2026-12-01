@@ -32,7 +32,7 @@
 :root[data-theme="neo"] #bgCards, :root[data-theme="neo"] #bgDial { display: none; }
 
 /* The city behind everything: haze, a far skyline, sodium light from below */
-.neo-sky, .neo-skyline, .neo-rain, .neo-scan { display: none; }
+.neo-sky, .neo-skyline, .neo-traffic, .neo-rain, .neo-scan { display: none; }
 :root[data-theme="neo"] .neo-sky {
   display: block; position: fixed; inset: 0; z-index: -3; pointer-events: none;
   background:
@@ -41,10 +41,28 @@
     radial-gradient(70% 35% at 50% 105%, rgba(255, 150, 40, 0.18), transparent 70%),
     linear-gradient(#060914, #04060c 60%, #07070c);
 }
-:root[data-theme="neo"] .neo-skyline {
-  display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 30vh; z-index: -2; pointer-events: none; opacity: 0.55;
-  -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%);
+/* width: 100% matters: an <svg> with only left and right set takes its width
+   from its height and viewBox, which left the city stopping two thirds across */
+:root[data-theme="neo"] .neo-skyline, :root[data-theme="neo"] .neo-traffic {
+  display: block; position: fixed; left: 0; bottom: 0; width: 100%; height: 46vh; z-index: -2; pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 38%); mask-image: linear-gradient(transparent, #000 38%);
 }
+:root[data-theme="neo"] .neo-skyline { opacity: 0.85; }
+/* The fine print sits over the city: give it a dark pane to stand on */
+:root[data-theme="neo"] .site-footer { background: rgba(4, 6, 12, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-radius: 10px 10px 0 0; }
+@media (max-width: 700px) { :root[data-theme="neo"] .neo-skyline, :root[data-theme="neo"] .neo-traffic { height: 38vh; } }
+/* What moves in the city, on Full effects only: searchlights sweep, beacons blink, cars cross */
+.neo-beam { transform-box: fill-box; transform-origin: 50% 100%; }
+.neo-beacon { opacity: 0.7; }
+:root[data-effects="full"] .neo-beam { animation: neo-sweep var(--d) ease-in-out var(--dl) infinite alternate; }
+:root[data-effects="full"] .neo-beacon { animation: neo-blink 2.6s steps(1) var(--dl) infinite; }
+:root[data-effects="full"] .neo-car-r { animation: neo-fly-r var(--d) linear var(--dl) infinite; }
+:root[data-effects="full"] .neo-car-l { animation: neo-fly-l var(--d) linear var(--dl) infinite; }
+:root:not([data-effects="full"]) .neo-car { display: none; }
+@keyframes neo-sweep { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes neo-blink { 0% { opacity: 1; } 12% { opacity: 0.15; } 100% { opacity: 0.15; } }
+@keyframes neo-fly-r { from { transform: translateX(-80px); } to { transform: translateX(2480px); } }
+@keyframes neo-fly-l { from { transform: translateX(2480px); } to { transform: translateX(-80px); } }
 :root[data-theme="neo"] .neo-rain { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; width: 100%; height: 100%; }
 :root[data-theme="neo"] .neo-scan {
   display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none;
