@@ -2,7 +2,7 @@
 
 ## The 0.9 cleanup: commands, not an AI prompt
 
-ShuffLLM was built to hand the cleanup to your AI assistant, with a prompt that told an agent how to remove each dropped model. Most of this page is the testing of that prompt: real cleanups on macOS, Linux and Windows, and over 1,000 scored runs in the [prompt lab](https://github.com/gabrlknght/shuffllm-lab). v1 ships something simpler instead: **✦ Instructions writes the commands themselves**, a check that changes nothing, then the removals and a settings clean-up. You read them and run them in a terminal.
+ShuffLLM was built to hand the cleanup to your AI assistant, with a prompt that told an agent how to remove each dropped model. Most of this page is the testing of that prompt: real cleanups on macOS, Linux and Windows, and over 1,000 scored runs in the [prompt lab](https://github.com/gabrlknght/shuffllm-lab). 0.9 ships something simpler instead: **✦ Instructions writes the commands themselves**, a check that changes nothing, then the removals and a settings clean-up. You read them and run them in a terminal. In this beta the commands reach Ollama models and the coding tools' JSON settings; other runtimes get steps to follow by hand (see [what the 0.9 beta is](README.md#what-the-09-beta-is-and-where-it-falls-short)).
 
 The reason is the final round below. Large models followed the prompt well. The small local models most people would run it with didn't, often enough. On a 32 GB laptop with Ollama (2026-11-29), Gemma 4 12B stalled halfway through the cleanup in Pi, and in OpenCode it rewrote a kept model's settings while removing another one. The lab hadn't caught either. Once the lab was made to match that laptop, it showed the same thing, so I set a bar in advance for one more round, and the prompt missed it.
 
@@ -24,7 +24,7 @@ rc30 is the 1.0 prompt rewritten short. rc31 goes further: it gives the AI one e
 | Qwen3.5 4B (FastFlowLM) | 2/12 | 0/12 | rc30 touched a kept model in 7 runs, rc31 in none |
 | Gemma 4 E4B (Ollama) | no result | | The server returned errors on all 12 runs |
 
-rc31 did better than rc30 for every model that ran both, and on rc31 none of the 4B to 12B models stalled. But only the 35B cleared the bar, and the 4B and 9B models were far from it. A cleanup that deletes files needs to work every time, so v1 ships the commands, the part of rc31 that never went wrong when a model ran it as written. Without the size line in its summary (since dropped, in rc32), Gemma 4 12B's rc31 runs would score 12 of 12. That's a re-scoring, not a new run, and it's where the lab picks up.
+rc31 did better than rc30 for every model that ran both, and on rc31 none of the 4B to 12B models stalled. But only the 35B cleared the bar, and the 4B and 9B models were far from it. A cleanup that deletes files needs to work every time, so 0.9 ships the commands, the part of rc31 that never went wrong when a model ran it as written. Without the size line in its summary (since dropped, in rc32), Gemma 4 12B's rc31 runs would score 12 of 12. That's a re-scoring, not a new run, and it's where the lab picks up.
 
 ### Testing the commands
 
