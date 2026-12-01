@@ -190,6 +190,10 @@ type ScoreModel struct {
 	Art      string   `json:"art"`
 	Score    int      `json:"score"`
 	Place    int      `json:"place,omitempty"` // 1 = best kept or worst dropped; 0 = not reviewed
+	// For the Frontier look: the card's reach as set, and whether Import
+	// made it (never where from), so the card applies the app's own rule
+	Reach    string `json:"reach,omitempty"`
+	Imported bool   `json:"imported,omitempty"`
 }
 
 type Scoreboard struct {
@@ -361,6 +365,7 @@ func buildScoreboard(db *sql.DB) (Scoreboard, error) {
 			ID: m.ID, Name: m.Name, Provider: publicProvider(m.Provider), Quant: m.Quant, SizeGB: m.SizeGB,
 			Rating: m.Rating, Approved: m.Approved, Notes: m.Notes, Category: m.Category,
 			Emoji: m.Emoji, Caps: m.Caps, Maker: m.Maker, Art: m.Art, Score: scoreOf(m.Approved, m.Rating),
+			Reach: m.Reach, Imported: m.SeedKey != "" || m.ModelPath != "",
 		})
 	}
 	if err := rows.Err(); err != nil {

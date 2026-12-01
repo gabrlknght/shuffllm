@@ -174,6 +174,39 @@ func TestScoreboard(t *testing.T) {
 	}
 }
 
+// The Home Assistant card draws Frontier cards with the app's rule: it gets
+// each card's reach and whether Import made it, but never where from.
+func TestScoreboardFrontierFields(t *testing.T) {
+	db := testDB(t)
+	api(t, db, "POST", "/api/models", `{"name":"Claude Opus 5.5","provider":"Claude Code","reach":"frontier","approved":true}`)
+	api(t, db, "POST", "/api/models", `{"name":"Claude Distill 8B","reach":"local"}`)
+	if _, err := db.Exec("INSERT INTO models(name, provider, seed_key, model_path) VALUES(?, ?, ?, ?)",
+		"qwen3:8b", "Ollama @ studio-box", "remote:studio-box:11434:qwen3:8b", "studio-box:11434:/models/qwen3"); err != nil {
+		t.Fatal(err)
+	}
+	body := api(t, db, "GET", "/api/scoreboard", "").Body.String()
+	var sb Scoreboard
+	if err := json.Unmarshal([]byte(body), &sb); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]ScoreModel{}
+	for _, m := range sb.Models {
+		got[m.Name] = m
+	}
+	if m := got["Claude Opus 5.5"]; m.Reach != "frontier" || m.Imported {
+		t.Errorf("frontier card: %+v", m)
+	}
+	if m := got["Claude Distill 8B"]; m.Reach != "local" || m.Imported {
+		t.Errorf("local card: %+v", m)
+	}
+	if m := got["qwen3:8b"]; !m.Imported || m.Reach != "" {
+		t.Errorf("imported card: %+v", m)
+	}
+	if strings.Contains(body, "studio-box") || strings.Contains(body, "seed_key") || strings.Contains(body, "model_path") {
+		t.Errorf("the scoreboard names a machine or a path: %s", body)
+	}
+}
+
 func TestDeckEvents(t *testing.T) {
 	t.Setenv("ALLOW_OPEN_NETWORK", "1")
 	withAccess(t, "0.0.0.0", "off")

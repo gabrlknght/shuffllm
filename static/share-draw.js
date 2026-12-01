@@ -16,7 +16,8 @@
 //   history()     optional: the scoreboard's "history" (Stats draws its
 //                 history panels from it; without it, only the numbers)
 //   frontier(m)   optional: true for a Frontier (cloud) card, which gets the
-//                 Frontier look; without it, cards saved as reach "frontier"
+//                 Frontier look; without it, the app's own rule (reach, then
+//                 a hand-added Claude, GPT or Gemini card)
 (function (root) {
   const REPO = 'github.com/gabrlknght/shuffllm';
   const REPO_URL = 'https://' + REPO;
@@ -78,7 +79,17 @@
       const emojiOf = m => m.emoji || categoryIcon(m.category);
       const starText = n => '★'.repeat(n || 0) + '☆'.repeat(5 - (n || 0));
       const makerName = m => (makers.makerOf(m) || {}).name || '';
-      const frontierOf = m => (env.frontier ? !!env.frontier(m) : m.reach === 'frontier');
+      // Frontier (cloud) cards: the page passes its own rule; without one (the
+      // Home Assistant card) this is the same rule as isFrontier in index.html.
+      // The scoreboard says "imported" where the page has seed_key/model_path.
+      const CLOUD = new Set(['anthropic', 'openai', 'gemini']);
+      const autoFrontier = m => {
+        if (m.imported || m.seed_key || m.model_path || /gpt-?oss/i.test(m.name)) return false;
+        if (/^(Ollama|FastFlowLM|LM Studio|llama\.?cpp|vLLM|Jan|local)\b/i.test(m.provider || '')) return false;
+        const mk = makers.makerOf(m);
+        return !!mk && CLOUD.has(mk.id);
+      };
+      const frontierOf = m => (env.frontier ? !!env.frontier(m) : m.reach === 'frontier' || (m.reach !== 'local' && autoFrontier(m)));
       const FRONTIER_HUES = ['#7dd3fc', '#a78bfa', '#f0abfc', '#fcd34d', '#5eead4', '#7dd3fc'];
       // The Frontier edge: the same sky-violet-pink-gold-teal sweep as the app's cards
       function frontierStroke(c, cx, cy) {
