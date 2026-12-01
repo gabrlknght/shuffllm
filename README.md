@@ -175,7 +175,7 @@ The [Home Assistant integration](https://github.com/gabrlknght/ha-shuffllm) puts
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/ha-dashboard-light.png" alt="The same Home Assistant dashboard in the light theme"><br><sub>Follow Home Assistant, light</sub></td>
-    <td width="50%"><img src="docs/screenshots/ha-themes.png" alt="Three cards in the ShuffLLM look: Ranks in the Clear theme on the dashboard's colours, a deck in Neo Skyline, and one card in Light"><br><sub>Clear, Dark and Light</sub></td>
+    <td width="50%"><img src="docs/screenshots/ha-themes.png" alt="Three cards in the ShuffLLM look: Ranks in the Clear theme on the dashboard's colours, a deck in Neo Skyline, and one card in Light"><br><sub>Clear, Neo Skyline and Light</sub></td>
   </tr>
 </table>
 
@@ -476,7 +476,7 @@ Ranks scores 50 points per keep plus 10 per star. Unreviewed models aren't ranke
 
 ### Themes
 
-The theme button steps through **Dark**, **Light** and **Neo Skyline**, a neon city at night: a dark logo with orange neon letters, cards lit in their status colour (green kept, amber new, red dropped), code rain in each card's art, a skyline and rain behind, and lights that swell and flicker now and then.
+The theme button steps through **Dark**, **Light** and **Neo Skyline**, a neon city at night: a dark logo with orange neon letters, cards lit in their status colour (green kept, amber new, red dropped), code rain in each card's art, and lights that swell and flicker now and then. Behind it all is a city at night, edge to edge: lit windows, neon signs and billboards, searchlights, an elevated road, rain, and a starry sky with satellites, drones and the odd fast flyer crossing it.
 
 <p align="center">
   <img src="docs/screenshots/neo-deck.png" width="860" alt="ShuffLLM in the Neo Skyline theme: the fanned deck in front of a night skyline, with orange neon logo letters and a top card lit green for kept">
@@ -486,11 +486,11 @@ Neo Skyline adds an effects button:
 
 | Effects | What moves |
 |---|---|
-| **Full** | Rain, code rain and flickering lights |
-| **Calm** | Flickering lights only. The code rain stays still |
+| **Full** | Rain, code rain, flickering lights, twinkling stars, and the city's traffic, searchlights and beacons |
+| **Calm** | Flickering lights only. The code rain, stars and city stay still |
 | **Off** | Nothing. A steady glow |
 
-It starts on Full, on Calm in Firefox-based browsers such as Zen and LibreWolf, which draw the moving rain less cheaply, and on Off if your system asks for reduced motion. Whatever you pick with the effects button is kept. Nothing runs while the tab is in the background, code rain runs only on the top card in the deck (at most 8 cards in Flow and Grid), and the background card grid is left out, since the skyline covers it. Share images and the Home Assistant card can use Neo Skyline too, as still pictures.
+It starts on Full, on Calm in Firefox-based browsers such as Zen and LibreWolf, which draw the moving rain less cheaply, and on Off if your system asks for reduced motion. Whatever you pick with the effects button is kept. Nothing runs while the tab is in the background, code rain runs only on the top card in the deck (at most 8 cards in Flow and Grid), and the background card grid is left out, since the skyline covers it. Share images and the Home Assistant card can use Neo Skyline too, as still pictures with the same stars and city.
 
 ### Sharing
 
