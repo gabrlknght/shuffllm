@@ -24,6 +24,7 @@
   const SIZES = { phone: [1080, 1920], square: [1080, 1080], desktop: [1920, 1080] };
   const MAX_PICKS = 12;
   const HASHTAGS = '#LocalLLM #homelab';
+  const SITE = 'shuffllm.app'; // the short address social posts end with
   const HI_MARK = 'M227.483,59.584L300.175,228.405L351.417,255.416L337.117,197.024L436.424,195.038L436.821,254.224L484.885,227.61L505.541,116.784L537.716,115.593L498.788,255.416L553.605,228.802L625.503,60.776L444.368,59.584L439.602,137.44L319.242,138.235L298.189,59.981L227.483,59.584Z';
   const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"';
   const INTER = `"Inter",system-ui,sans-serif,${EMOJI}`;
@@ -1088,11 +1089,17 @@
         return lines.join('\n');
       }
 
-      // A short post for social sites: title, the top three, tags, link.
+      // A post ends with a quiet credit and the tags; with branding off, just
+      // the tags, without #ShuffLLM
+      function postTail() {
+        return opts.brand === 'off' ? [HASHTAGS] : [`${t('share.madeWith')} · ${SITE}`, `#ShuffLLM ${HASHTAGS}`];
+      }
+
+      // A short post for social sites: title, the top three, credit, tags.
       function postText(limit) {
         if (opts.mode === 'trends') { // the sentences, rising first
           const ins = trendInsights(), body = [...ins.rising.map(i => `▲ ${i.text}`), ...ins.falling.map(i => `▼ ${i.text}`)];
-          const tail = [HASHTAGS]; if (opts.brand !== 'off') tail.push(`${t('share.madeWith')} ${REPO_URL}`);
+          const tail = postTail();
           for (let n = Math.min(4, body.length); n >= 0; n--) { const text = [title(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
           return title().slice(0, limit);
         }
@@ -1100,13 +1107,12 @@
           const s = deckStats(), best = makerRows().filter(r => r.mk && r.kept).sort((a, b) => b.kept - a.kept)[0];
           const body = [`${t('stats.cards')} ${models.length} · ${t('stats.kept')} ${s.kept} · ${t('stats.dropped')} ${s.dropped}`];
           if (best) body.push(t('stats.top', { name: best.mk.name, k: best.kept, n: best.n }));
-          const tail = [HASHTAGS]; if (opts.brand !== 'off') tail.push(`${t('share.madeWith')} ${REPO_URL}`);
+          const tail = postTail();
           for (let n = body.length; n >= 0; n--) { const text = [title(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
           return title().slice(0, limit);
         }
         const list = opts.mode === 'board' ? ranked(true).slice(0, opts.top) : opts.mode === 'card' ? [cardModel()].filter(Boolean) : picks();
-        const tail = [HASHTAGS];
-        if (opts.brand !== 'off') tail.push(`${t('share.madeWith')} ${REPO_URL}`);
+        const tail = postTail();
         for (let n = Math.min(3, list.length); n >= 0; n--) {
           const body = list.slice(0, n).map((m, i) => `${list.length > 1 ? i + 1 + '. ' : ''}${emojiOf(m)} ${m.name} ${'★'.repeat(m.rating || 0)}`.trim());
           const text = [title(), '', ...body, '', ...tail].join('\n');

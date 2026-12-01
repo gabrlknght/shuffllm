@@ -480,7 +480,7 @@ It starts on Full, on Calm in Firefox-based browsers such as Zen and LibreWolf, 
 
 Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and desktop (1920 × 1080), in the dark, light or Neo Skyline theme. Save it as JPG or PNG, or copy it. Under **As text**, the same list comes as plain text or Markdown, to copy or save.
 
-The X, Bluesky, Mastodon, Reddit, Threads and LinkedIn buttons copy the image, then open that site's post box with a short list filled in. Paste the image into the post. Sites don't accept images through a link.
+The X, Bluesky, Mastodon, Reddit, Threads and LinkedIn buttons open that site's post box with a short list filled in. It ends with "Made with ShuffLLM · shuffllm.app" and #ShuffLLM #LocalLLM #homelab; with branding off, just #LocalLLM #homelab. A link can't carry an image, so the button copies it first: paste it into the post. Browsers only copy images on `https` or `localhost`, so when you open the deck over your network on plain `http`, the button saves the image as a JPG instead, to attach to the post. A note under the buttons says which one happens.
 
 Branding along the bottom has three settings. **Large** shows the logo, the GitHub link and the Made by Harbinger badge. **Small** is one line. **Off** removes it from both the image and the text. Provider details and deck totals can be switched off, and notes stay out unless you tick them. The image is drawn in the app and goes nowhere until you save, copy or post it.
 
