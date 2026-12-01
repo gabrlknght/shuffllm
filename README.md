@@ -51,9 +51,9 @@
 
 Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.
 
-So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it writes the commands that remove the rest.**
+So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it helps you remove the rest.**
 
-ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your drops into cleanup commands for your model servers and coding tools, with steps for anything a command can't safely reach. Run them on your own setup, and your AI lab stays lean as your collection grows.
+ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your drops into cleanup commands for Ollama and your coding tools' JSON settings, and steps to follow by hand for other runtimes. The commands don't reach every runtime yet, and that's what I'm working on for 1.0.
 
 ## What the 0.9 beta is, and where it falls short
 
@@ -362,7 +362,7 @@ No. Your deck is one file on your own computer. The app only contacts the model 
 <details>
 <summary><b>Does it delete my models?</b></summary>
 
-No. It writes the commands that remove the models you dropped, starting with a check that changes nothing, and you run them yourself. Nothing is deleted unless you run them.
+No. It writes the commands that remove the Ollama models you dropped, and steps for other runtimes, starting with a check that changes nothing. You run them yourself. Nothing is deleted unless you run them.
 
 </details>
 
