@@ -307,7 +307,7 @@
  "about.audit": "Al terminar, <strong>✦ Instrucciones</strong> escribe los comandos que eliminan los modelos que descartaste. <strong>Comprobar</strong> muestra lo que hay y no cambia nada. <strong>Eliminar</strong> borra cada modelo y lo quita de los ajustes de tus herramientas de programación, sin tocar los que conservaste. Acabas con un sistema ordenado en lugar de un disco lleno de modelos que no usas.",
  "about.title": "Acerca de",
  "about.lede": "ShuffLLM convierte los modelos de lenguaje de tu equipo en una baraja de cartas que deslizas, valoras y ordenas.",
- "about.say": "Piensa en tus LLM favoritos como cartas. Ahora, Shuffle 'em. Así se pronuncia.",
+ "about.say": "Piensa en tus LLM favoritos como cartas. Ahora, Shuffle 'em.",
  "about.summary": "Se ejecuta en tu equipo y guarda tu baraja en un archivo allí. No hay cuentas, rastreo ni analíticas. Tus modelos, notas, valoraciones y claves nunca van a Harbinger Industries ni a nadie más.",
  "about.badgeK": "telemetría",
  "about.badgeV": "ninguna",
@@ -726,5 +726,14 @@
  "update.failed": "Comprobado {when}, pero GitHub no envió ninguna versión. ShuffLLM lo intentará de nuevo en un día.",
  "update.checking": "Comprobando…",
  "update.recent": "Comprobaste hace menos de un minuto, así que este es ese resultado.",
- "update.checkedNewer": "Comprobado {when}: ya salió {latest}."
+ "update.checkedNewer": "Comprobado {when}: ya salió {latest}.",
+ "about.badgeLicense": "licencia",
+ "about.badgeLicenseTip": "GPLv3: libre y de código abierto",
+ "about.badgeGoTip": "Hecho con Go 1.26 o posterior",
+ "about.badgePlatforms": "plataformas",
+ "about.badgePlatformsTip": "Funciona en Linux, macOS y Windows, y en un panel de Home Assistant",
+ "about.badgeData": "datos",
+ "about.badgeDataV": "se quedan en tu equipo",
+ "about.badgeDataTip": "Tu mazo es un archivo en tu computadora",
+ "about.badgeGo": "go"
 }

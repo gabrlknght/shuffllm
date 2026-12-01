@@ -307,7 +307,7 @@
  "about.audit": "Une fois terminé, <strong>✦ Instructions</strong> rédige les commandes qui suppriment les modèles écartés. <strong>Vérifier</strong> montre ce qui est là sans rien changer. <strong>Supprimer</strong> efface chaque modèle et le retire des réglages de vos outils de code, sans toucher à ceux que vous gardez. Vous obtenez une installation propre plutôt qu’un disque plein de modèles inutilisés.",
  "about.title": "À propos",
  "about.lede": "ShuffLLM transforme les modèles de langage de votre machine en un paquet de cartes à faire glisser, noter et trier.",
- "about.say": "Imaginez vos LLM préférés comme des cartes. Maintenant, Shuffle 'em. C'est comme ça que ça se prononce.",
+ "about.say": "Imaginez vos LLM préférés comme des cartes. Maintenant, Shuffle 'em.",
  "about.summary": "Il tourne sur votre ordinateur et garde votre paquet dans un fichier sur place. Aucun compte, aucun suivi, aucune analyse. Vos modèles, notes, évaluations et clés ne vont jamais à Harbinger Industries ni à personne d’autre.",
  "about.badgeK": "télémétrie",
  "about.badgeV": "aucune",
@@ -726,5 +726,14 @@
  "update.failed": "Vérifié le {when}, mais GitHub n'a renvoyé aucune version. ShuffLLM réessaiera dans un jour.",
  "update.checking": "Vérification…",
  "update.recent": "Vous avez vérifié il y a moins d'une minute : voici ce résultat.",
- "update.checkedNewer": "Vérifié le {when} : {latest} est sorti."
+ "update.checkedNewer": "Vérifié le {when} : {latest} est sorti.",
+ "about.badgeLicense": "licence",
+ "about.badgeLicenseTip": "GPLv3 : libre et open source",
+ "about.badgeGoTip": "Conçu avec Go 1.26 ou plus récent",
+ "about.badgePlatforms": "plateformes",
+ "about.badgePlatformsTip": "Fonctionne sous Linux, macOS et Windows, et sur un tableau de bord Home Assistant",
+ "about.badgeData": "données",
+ "about.badgeDataV": "restent sur votre machine",
+ "about.badgeDataTip": "Votre deck est un fichier sur votre ordinateur",
+ "about.badgeGo": "go"
 }

@@ -290,7 +290,7 @@
  "about.audit": "评完之后，<strong>✦ 清理说明</strong> 会写出删除被淘汰模型的命令。<strong>检查</strong> 只显示现状，不做任何更改。<strong>删除</strong> 会删掉每个模型，并把它从编程工具的设置中清除，不动你保留的模型。最后你得到的是整洁的环境，而不是塞满闲置模型的硬盘。",
  "about.title": "关于",
  "about.lede": "ShuffLLM 把你电脑上的语言模型变成一副可以滑动、评分和整理的卡牌。",
- "about.say": "把你最喜欢的 LLM 当成一张张卡牌。现在，Shuffle 'em。名字就是这么读的。",
+ "about.say": "把你最喜欢的 LLM 当成一张张卡牌。现在，Shuffle 'em。",
  "about.summary": "它在你的电脑上运行，牌组保存在本机的一个文件里。没有账户、跟踪或统计分析。你的模型、备注、评分和密钥绝不会发送给 Harbinger Industries 或任何人。",
  "about.badgeK": "遥测",
  "about.badgeV": "无",
@@ -705,5 +705,14 @@
  "update.failed": "{when} 已检查，但 GitHub 没有返回版本。ShuffLLM 会在一天后再试。",
  "update.checking": "正在检查…",
  "update.recent": "你不到一分钟前刚检查过，这是那次的结果。",
- "update.checkedNewer": "{when} 已检查：{latest} 已发布。"
+ "update.checkedNewer": "{when} 已检查：{latest} 已发布。",
+ "about.badgeLicense": "许可证",
+ "about.badgeLicenseTip": "GPLv3：自由开源",
+ "about.badgeGoTip": "使用 Go 1.26 或更高版本构建",
+ "about.badgePlatforms": "平台",
+ "about.badgePlatformsTip": "可在 Linux、macOS 和 Windows 上运行，也能显示在 Home Assistant 仪表板上",
+ "about.badgeData": "数据",
+ "about.badgeDataV": "留在你的电脑上",
+ "about.badgeDataTip": "你的卡组是你电脑上的一个文件",
+ "about.badgeGo": "go"
 }

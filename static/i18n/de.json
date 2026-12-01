@@ -307,7 +307,7 @@
  "about.audit": "Wenn du fertig bist, schreibt <strong>✦ Anleitung</strong> die Befehle, die deine aussortierten Modelle entfernen. <strong>Prüfen</strong> zeigt, was da ist, und ändert nichts. <strong>Entfernen</strong> löscht jedes Modell und räumt es aus den Einstellungen deiner Coding-Tools, die behaltenen bleiben unberührt. Am Ende hast du ein aufgeräumtes System statt einer Festplatte voller ungenutzter Modelle.",
  "about.title": "Über",
  "about.lede": "ShuffLLM macht aus den Sprachmodellen auf deinem Rechner einen Kartenstapel zum Wischen, Bewerten und Sortieren.",
- "about.say": "Stell dir deine Lieblings-LLMs als Karten vor. Und jetzt: Shuffle 'em. So spricht man es aus.",
+ "about.say": "Stell dir deine Lieblings-LLMs als Karten vor. Und jetzt: Shuffle 'em.",
  "about.summary": "Es läuft auf deinem Computer und speichert deinen Stapel dort in einer Datei. Keine Konten, kein Tracking, keine Analysen. Deine Modelle, Notizen, Bewertungen und Schlüssel gehen nie an Harbinger Industries oder sonst jemanden.",
  "about.badgeK": "Telemetrie",
  "about.badgeV": "keine",
@@ -726,5 +726,14 @@
  "update.failed": "Geprüft {when}, aber GitHub hat keine Version geschickt. ShuffLLM versucht es in einem Tag erneut.",
  "update.checking": "Wird geprüft …",
  "update.recent": "Du hast vor weniger als einer Minute geprüft, das ist also dieses Ergebnis.",
- "update.checkedNewer": "Geprüft {when}: {latest} ist da."
+ "update.checkedNewer": "Geprüft {when}: {latest} ist da.",
+ "about.badgeLicense": "Lizenz",
+ "about.badgeLicenseTip": "GPLv3: frei und quelloffen",
+ "about.badgeGoTip": "Gebaut mit Go 1.26 oder neuer",
+ "about.badgePlatforms": "Plattformen",
+ "about.badgePlatformsTip": "Läuft unter Linux, macOS und Windows und auf einem Home-Assistant-Dashboard",
+ "about.badgeData": "Daten",
+ "about.badgeDataV": "bleiben auf deinem Rechner",
+ "about.badgeDataTip": "Dein Deck ist eine Datei auf deinem Computer",
+ "about.badgeGo": "go"
 }

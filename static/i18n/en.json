@@ -307,7 +307,7 @@
  "about.audit": "When you're done, <strong>✦ Instructions</strong> writes the commands that remove the models you dropped. <strong>Check</strong> shows what's there and changes nothing. <strong>Remove</strong> deletes each model and cleans it out of your coding tools' settings, leaving the ones you kept alone. You end up with a tidy setup instead of a disk full of models you never use.",
  "about.title": "About",
  "about.lede": "ShuffLLM turns the language models on your machine into a deck of cards you swipe, rate and sort.",
- "about.say": "Think of your favorite LLMs like cards. Now Shuffle 'em. That's how you say it.",
+ "about.say": "Think of your favorite LLMs like cards. Now Shuffle 'em.",
  "about.summary": "It runs on your computer and keeps your deck in a file there. There are no accounts, tracking or analytics. Your models, notes, ratings and keys never go to Harbinger Industries or anyone else.",
  "about.badgeK": "telemetry",
  "about.badgeV": "none",
@@ -726,5 +726,14 @@
  "update.failed": "Checked {when}, but GitHub sent no version. ShuffLLM tries again in a day.",
  "update.checking": "Checking…",
  "update.recent": "You checked less than a minute ago, so this is that result.",
- "update.checkedNewer": "Checked {when}: {latest} is out."
+ "update.checkedNewer": "Checked {when}: {latest} is out.",
+ "about.badgeLicense": "license",
+ "about.badgeLicenseTip": "GPLv3: free and open source",
+ "about.badgeGoTip": "Built with Go 1.26 or later",
+ "about.badgePlatforms": "platforms",
+ "about.badgePlatformsTip": "Runs on Linux, macOS and Windows, and on a Home Assistant dashboard",
+ "about.badgeData": "data",
+ "about.badgeDataV": "stays on your machine",
+ "about.badgeDataTip": "Your deck is one file on your computer",
+ "about.badgeGo": "go"
 }

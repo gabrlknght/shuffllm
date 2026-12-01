@@ -290,7 +290,7 @@
  "about.audit": "評価が終わったら、<strong>✦ 手順</strong> がドロップしたモデルを削除するコマンドを書きます。<strong>確認</strong> は何も変更せずに現状を示します。<strong>削除</strong> は各モデルを削除し、コーディングツールの設定からも取り除きます。キープしたモデルには触れません。使わないモデルでディスクが埋まる代わりに、整った環境が残ります。",
  "about.title": "概要",
  "about.lede": "ShuffLLM は、あなたのマシンにある言語モデルを、スワイプ・評価・整理できるカードのデッキにします。",
- "about.say": "お気に入りの LLM をカードだと思ってください。さあ、「Shuffle 'em」（シャッフル・エム）。それがこの名前の読み方です。",
+ "about.say": "お気に入りの LLM をカードだと思ってください。さあ、「Shuffle 'em」（シャッフル・エム）。",
  "about.summary": "あなたのコンピューター上で動き、デッキはそこのファイルに保存されます。アカウントも追跡も分析もありません。モデル、メモ、評価、キーが Harbinger Industries やほかの誰かに送られることはありません。",
  "about.badgeK": "テレメトリー",
  "about.badgeV": "なし",
@@ -705,5 +705,14 @@
  "update.failed": "{when} に確認しましたが、GitHub からバージョンが返ってきませんでした。1 日後にもう一度確認します。",
  "update.checking": "確認中…",
  "update.recent": "1 分以内に確認したばかりなので、その結果を表示しています。",
- "update.checkedNewer": "{when} に確認：{latest} が出ています。"
+ "update.checkedNewer": "{when} に確認：{latest} が出ています。",
+ "about.badgeLicense": "ライセンス",
+ "about.badgeLicenseTip": "GPLv3：自由でオープンソース",
+ "about.badgeGoTip": "Go 1.26 以降で構築",
+ "about.badgePlatforms": "対応環境",
+ "about.badgePlatformsTip": "Linux、macOS、Windows で動作し、Home Assistant のダッシュボードにも表示できます",
+ "about.badgeData": "データ",
+ "about.badgeDataV": "手元のマシンに保存",
+ "about.badgeDataTip": "デッキはあなたのコンピューター上の 1 つのファイルです",
+ "about.badgeGo": "go"
 }
