@@ -115,6 +115,18 @@
   // Ties on Ranks: the order of the card's Tiers row (placed cards first), then the name
   const ladderCmp = (a, b) => { const x = a.ladder_pos || 0, y = b.ladder_pos || 0; return x === y ? 0 : !x ? 1 : !y ? -1 : x - y; };
   const scoreWith = (m, g) => Math.round(gradeOf(m, g).points + (m.approved ? 50 : 0));
+  // ── Contrast (WCAG 2.x) ──
+  // Text on a coloured row is chosen by measured contrast, not by guessing
+  // from brightness: dark ink or light ink, whichever contrasts more with
+  // the real background (the row colour mixed into the surface).
+  const INK_DARK = '#10141b', INK_LIGHT = '#f8f9fa';
+  const rgbOf = hex => { const h = String(hex).replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, x => x + x) : h, 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const hexOf = rgb => '#' + rgb.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  // a% of colour a over b (like CSS color-mix(in srgb, a a%, b))
+  const mix = (a, b, pct) => { const x = rgbOf(a), y = rgbOf(b), k = pct / 100; return hexOf(x.map((v, i) => v * k + y[i] * (1 - k))); };
+  const luminance = hex => { const [r, g, b] = rgbOf(hex).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const bestInk = bg => (contrast(INK_DARK, bg) >= contrast(INK_LIGHT, bg) ? INK_DARK : INK_LIGHT);
   // A Tiers row's colour: the person's own, or the rank colour
   function rowColor(g, set, row) {
     const own = ((gradingOf(g).row_colors || {})[set] || {})[row];
@@ -126,6 +138,7 @@
   const api = {
     SIZES, MAX_PICKS, REPO, REPO_URL, PALETTES,
     TIERS, TIER_COLORS, STAR_ROW_TIER, gradeOf, scoreWith, rowColor, tierStep, tierPoints, ladderCmp,
+    mix, contrast, bestInk, INK_DARK, INK_LIGHT,
     // Each renderer has its own options; set them before drawing.
     renderer(env) {
       const makers = env.makers, t = env.t;

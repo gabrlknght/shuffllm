@@ -1545,9 +1545,13 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .stars-run .off { color: var(--star-empty); }
 .half, .star.half { background: linear-gradient(90deg, var(--gold) 50%, var(--star-empty) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .stars-run.derived, .stars.derived .star { opacity: 0.6; }
+:root[data-theme="light"] .stars-run.derived, :root[data-theme="light"] .stars.derived .star { opacity: 0.8; } /* keeps translated stars at 3:1 (WCAG non-text) */
 .tier-chip { display: inline-grid; place-items: center; min-width: 1.45em; height: 1.45em; padding: 0 0.2em; border-radius: 0.35em; font: 900 0.78rem/1 'Orbitron', monospace; letter-spacing: 0;
   color: color-mix(in srgb, var(--c) 60%, var(--text)); background: color-mix(in srgb, var(--c) 26%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent); vertical-align: middle; }
-.tier-chip.derived { opacity: 0.65; }
+.tier-chip.derived { background: transparent; box-shadow: none; outline: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); outline-offset: -1px; } /* a translated grade: a lighter fill, never fainter text */
+/* Light look: more ink in the letter, so it clears WCAG 4.5:1 on every rank colour */
+:root[data-theme="light"] .tier-chip { color: color-mix(in srgb, var(--c) 40%, var(--text)); }
+:root[data-theme="light"] .rank-badge b { color: color-mix(in srgb, var(--c) 40%, var(--text)); }
 .stars .tier-chip { margin-left: 8px; font-size: 0.82rem; }
 /* Edit sheet: tier picker */
 .tier-picker { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -1572,8 +1576,9 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .tier-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; border-radius: 12px; transition: background 0.12s; }
 .tier-row.over { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .tier-label { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 64px; border-radius: 10px; border: 0; padding: 0; cursor: pointer;
-  background: var(--rc); color: var(--ink, #10141b); font: 900 1.7rem/1 'Orbitron', monospace; isolation: isolate; }
-.tier-label small { display: block; font: 700 0.7rem 'Inter', sans-serif; opacity: 0.75; margin-top: -2px; }
+  background: var(--rc); color: var(--ink, #10141b); font: 900 1.7rem/1 'Orbitron', monospace; isolation: isolate;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent); } /* an edge, so a near-black or near-white row colour still reads as a label */
+.tier-label small { display: block; font: 700 0.7rem 'Inter', sans-serif; margin-top: -2px; }
 .tier-label.unranked { background: var(--surface2); color: var(--text-dim); font: 700 0.82rem 'Inter', sans-serif; box-shadow: inset 0 0 0 1px var(--border); }
 /* The sheen: a band of light sweeps across a row's letter under the pointer */
 .tier-label::after { content: ""; position: absolute; inset: -20% auto -20% 0; width: 55%; z-index: 1; pointer-events: none;
@@ -1589,7 +1594,8 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .view-only .tier-swatch { display: none; }
 .tier-slots { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-height: 64px; padding: 5px; border-radius: 10px; background: var(--surface2); box-shadow: inset 0 0 0 1px var(--border); }
 .tier-slots.tinted { background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 34%, var(--surface2)), color-mix(in srgb, var(--rc) 12%, var(--surface2))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 50%, transparent); }
-.tier-empty { align-self: center; padding: 0 8px; font-size: 0.78rem; color: var(--text-dim); opacity: 0.7; }
+.tier-empty { align-self: center; padding: 0 8px; font-size: 0.78rem; color: var(--text-dim); }
+.tier-slots.tinted .tier-empty { color: var(--slot-ink); font-weight: 600; }
 .tchip { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px 9px; align-items: center; width: 236px; padding: 6px 8px; border-radius: 10px;
   background: var(--surface); border: 1px solid var(--border); color: var(--text); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .view-only .tchip { cursor: pointer; touch-action: auto; }
@@ -1613,7 +1619,8 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .rank-badge b, .rank-badge span { position: relative; z-index: 1; }
 .rank-badge b { font: 900 18px/0.78 'Orbitron', monospace; color: color-mix(in srgb, var(--c) 55%, var(--text)); }
 .rank-badge span { font: 900 10.5px/0.8 'Orbitron', monospace; margin-top: 4px; padding-top: 4px; width: 24px; text-align: center; border-top: 1px solid color-mix(in srgb, var(--c) 50%, transparent); font-variant-numeric: tabular-nums; }
-.rank-badge.derived { opacity: 0.7; }
+.rank-badge.derived { background: color-mix(in srgb, var(--c) 22%, transparent); }
+.rank-badge.derived::before { opacity: 0.45; } /* a translated grade: the fill fades, the text keeps full contrast */
 .rank-badge.none { --c: #8a94a3; opacity: 0.6; }
 .tchip:hover .rank-badge::after { animation: badge-sheen 0.7s ease-out; }
 @keyframes badge-sheen { from { transform: translateY(-110%); } to { transform: translateY(0); } }
@@ -2840,15 +2847,18 @@ function renderLeaderboard(container, opts = {}) {
 // then S–F (or 1–5), N for unranked, ← → to reorder, Enter to open it.
 // Rank colours (the badge) are fixed: ShareDraw.TIER_COLORS. Row colours
 // are the person's own (grading.row_colors) and shade the row once set.
-const ROW_SWATCHES = ['#ff6b81', '#ff9f43', '#ffd43b', '#5fd38a', '#4dabf7', '#9b87f5', '#8a94a3', '#e64980', '#f76707', '#94d82d', '#15aabf', '#5c7cfa', '#be4bdb', '#f8f9fa', '#495057', '#1b2230', '#c9a227', '#2b8a3e'];
+const ROW_SWATCHES = ['#ff6b81', '#ff9f43', '#ffd43b', '#5fd38a', '#4dabf7', '#9b87f5', '#8a94a3', '#e64980', '#f76707', '#94d82d', '#15aabf', '#5c7cfa', '#be4bdb', '#f8f9fa', '#495057', '#1b2230', '#c9a227', '#237032'];
 let tierSel = null, tierPop = null;
 const tierSet = () => (grading.grading === 'stars' ? 'stars' : 'tiers');
 const tierRows = () => (tierSet() === 'stars' ? ['5', '4', '3', '2', '1'] : ShareDraw.TIERS);
 const rowOfCard = m => (tierSet() === 'stars' ? (m.rating > 0 ? String(m.rating) : '') : (ShareDraw.tierStep(m.tier) ? m.tier : ''));
 const ownRowColor = r => ((grading.row_colors || {})[tierSet()] || {})[r] || '';
 const rowColor = r => ShareDraw.rowColor(grading, tierSet(), r);
-// Dark text on light colours, light on dark
-const inkOn = hex => { const n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? '#10141b' : '#f8f9fa'; };
+// Text on a coloured row: dark or light ink, whichever has the higher WCAG
+// contrast with the colour it really sits on (every swatch clears 4.5:1)
+const inkOn = hex => ShareDraw.bestInk(hex);
+// A tinted row's left end: the row colour 34% into the look's surface2 (as in the CSS)
+const slotInk = c => inkOn(ShareDraw.mix(c, getComputedStyle(document.documentElement).getPropertyValue('--surface2').trim() || '#1f2733', 34));
 // A row's cards, left to right: placed by hand first, then best score, then name
 function rowCards(r) {
   return models.filter(m => rowOfCard(m) === r)
@@ -2873,7 +2883,7 @@ function renderTiers(container) {
     return `<div class="tier-row" data-row="${r}" style="--rc:${c}">
       <button type="button" class="tier-label" data-to="${r}" style="--ink:${inkOn(c)}" aria-label="${esc(t('tier.moveTo', { row: name }))}">${set === 'stars' ? `${r}<small>★</small>` : r}
         <span class="tier-swatch" role="button" tabindex="0" data-swatch="${r}" aria-label="${esc(t('tier.rowColor', { row: name }))}" title="${esc(t('tier.rowColorTip'))}"></span></button>
-      <div class="tier-slots${own ? ' tinted' : ''}">${cards.map(tierChipCard).join('') || `<span class="tier-empty">${esc(t('tier.emptyRow'))}</span>`}</div>
+      <div class="tier-slots${own ? ' tinted' : ''}"${own ? ` style="--slot-ink:${slotInk(c)}"` : ''}>${cards.map(tierChipCard).join('') || `<span class="tier-empty">${esc(t('tier.emptyRow'))}</span>`}</div>
     </div>`;
   });
   const loose = models.filter(m => !rowOfCard(m)).sort((a, b) => ShareDraw.ladderCmp(a, b) || a.name.localeCompare(b.name));
@@ -6188,6 +6198,7 @@ function toggleTheme() {
   try { localStorage.setItem('theme', next); } catch (e) {}
   applyThemeButton();
   if (window.cardBackdrop) cardBackdrop.refresh();
+  if (currentView === 'tiers') render(); // row text ink depends on the look's surface
 }
 applyThemeButton();
 
