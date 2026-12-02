@@ -23,6 +23,7 @@
 <script src="alive.js"></script>
 <script src="sound.js"></script>
 <script src="makers.js"></script>
+<script src="share-draw.js"></script>
 <script src="prompt-safety.js"></script>
 <link rel="stylesheet" href="footer.css">
 <style>
@@ -1181,9 +1182,9 @@ kbd.search-key {
 .search-box:focus-within kbd.search-key { display: none; }
 
 /* Each view's toolbar shows only what it uses: the filters and the card size
-   work on Deck, Flow and Grid; Ranks has search; Stats and Trends always
+   work on Deck, Flow and Grid; Ranks and Tiers have search; Stats and Trends always
    cover the whole deck. A hidden filter keeps its choice for when it's back. */
-body:is([data-view="board"], [data-view="stats"], [data-view="trends"]) .hud-bar :is(.filter-tabs, .size-control),
+body:is([data-view="board"], [data-view="tiers"], [data-view="stats"], [data-view="trends"]) .hud-bar :is(.filter-tabs, .size-control),
 body:is([data-view="stats"], [data-view="trends"]) .hud-bar .search-box { display: none; }
 
 :root { --card-zoom: 1; }
@@ -1222,7 +1223,7 @@ body:is([data-view="stats"], [data-view="trends"]) .hud-bar .search-box { displa
    fit-wrap   the toolbar takes two lines (as at 1179px and below)  */
 .hud.fit-icons .hud-actions .btn .lbl, .hud.fit-views .view-toggle .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hud.fit-icons .hud-actions .btn { padding: 0; width: 32px; height: 32px; justify-content: center; }
-.hud.fit-views .view-toggle button { padding: 0.42rem 0.56rem; } /* six icons still leave the search its 220px */
+.hud.fit-views .view-toggle button { padding: 0.42rem 0.5rem; } /* seven icons still leave the search its 220px */
 .hud.fit-wrap .hud-bar { flex-wrap: wrap; }
 .hud.fit-wrap .hud-bar .view-toggle { flex: 1 1 auto; }
 .hud.fit-wrap .hud-bar .view-toggle button { flex: 1; }
@@ -1539,6 +1540,120 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .lb-meta { display: block; font-size: 0.72rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-stars { color: var(--gold); font-size: 0.82rem; letter-spacing: 1px; white-space: nowrap; }
 .lb-stars .off { color: var(--star-empty); }
+.lb-stars { display: inline-flex; align-items: center; gap: 6px; }
+/* Half stars (a tier translated to stars), translated grades, the tier chip */
+.stars-run .off { color: var(--star-empty); }
+.half, .star.half { background: linear-gradient(90deg, var(--gold) 50%, var(--star-empty) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stars-run.derived, .stars.derived .star { opacity: 0.6; }
+.tier-chip { display: inline-grid; place-items: center; min-width: 1.45em; height: 1.45em; padding: 0 0.2em; border-radius: 0.35em; font: 900 0.78rem/1 'Orbitron', monospace; letter-spacing: 0;
+  color: color-mix(in srgb, var(--c) 60%, var(--text)); background: color-mix(in srgb, var(--c) 26%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent); vertical-align: middle; }
+.tier-chip.derived { opacity: 0.65; }
+.stars .tier-chip { margin-left: 8px; font-size: 0.82rem; }
+/* Edit sheet: tier picker */
+.tier-picker { display: flex; flex-wrap: wrap; gap: 5px; }
+.tier-picker button { min-width: 36px; height: 38px; border-radius: 9px; cursor: pointer; font: 900 1rem 'Orbitron', monospace;
+  color: color-mix(in srgb, var(--c, var(--text-dim)) 60%, var(--text)); background: color-mix(in srgb, var(--c, var(--text-dim)) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c, var(--text-dim)) 45%, var(--border)); transition: background 0.15s, transform 0.12s; }
+.tier-picker button:hover { background: color-mix(in srgb, var(--c, var(--text-dim)) 26%, var(--surface)); }
+.tier-picker button.active { background: color-mix(in srgb, var(--c, var(--text-dim)) 45%, var(--surface)); box-shadow: 0 0 0 2px var(--c, var(--accent)); transform: translateY(-1px); }
+.tier-picker button.none { font: 600 0.8rem 'Inter', sans-serif; padding: 0 10px; }
+/* ── Tiers view: drag cards into S–F rows (or 5★–1★ in stars mode) ──
+   Rank colours (the badge on each card) are fixed; row colours are the
+   person's own and shade the row's cards area once they set one. */
+.tiers-view { max-width: 1240px; margin: 14px auto 0; padding: 0 16px 40px; }
+.tiers-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 12px; margin-bottom: 10px; }
+.tiers-bar .seg button { min-height: 36px; }
+.tiers-bar .seg button[aria-pressed="true"] { background: var(--surface2); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+.tiers-blend { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-dim); }
+.tiers-blend input { width: 130px; accent-color: var(--accent); }
+.tiers-blend b { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tiers-hint { margin-left: auto; font-size: 0.78rem; color: var(--text-dim); }
+.ladder { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.tier-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; border-radius: 12px; transition: background 0.12s; }
+.tier-row.over { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tier-label { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 64px; border-radius: 10px; border: 0; padding: 0; cursor: pointer;
+  background: var(--rc); color: var(--ink, #10141b); font: 900 1.7rem/1 'Orbitron', monospace; isolation: isolate; }
+.tier-label small { display: block; font: 700 0.7rem 'Inter', sans-serif; opacity: 0.75; margin-top: -2px; }
+.tier-label.unranked { background: var(--surface2); color: var(--text-dim); font: 700 0.82rem 'Inter', sans-serif; box-shadow: inset 0 0 0 1px var(--border); }
+/* The sheen: a band of light sweeps across a row's letter under the pointer */
+.tier-label::after { content: ""; position: absolute; inset: -20% auto -20% 0; width: 55%; z-index: 1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, 0.65) 50%, rgba(255, 255, 255, 0) 80%, transparent 100%);
+  transform: translateX(-140%) skewX(-12deg); }
+.tier-label:hover::after, .tier-label:focus-visible::after { animation: tier-sheen 0.75s ease-out; }
+.tier-label:hover { filter: brightness(1.06) saturate(1.08); }
+@keyframes tier-sheen { to { transform: translateX(260%) skewX(-12deg); } }
+.tier-swatch { position: absolute; right: 3px; bottom: 3px; z-index: 2; width: 20px; height: 20px; padding: 0; border-radius: 6px; cursor: pointer;
+  border: 1.5px solid rgba(0, 0, 0, 0.35); background: conic-gradient(#ff6b81, #ffd43b, #5fd38a, #4dabf7, #9b87f5, #ff6b81); opacity: 0; transition: opacity 0.15s; }
+.tier-row:hover .tier-swatch, .tier-swatch:focus-visible, .tier-row:focus-within .tier-swatch { opacity: 1; }
+@media (hover: none) { .tier-swatch { opacity: 1; } }
+.view-only .tier-swatch { display: none; }
+.tier-slots { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-height: 64px; padding: 5px; border-radius: 10px; background: var(--surface2); box-shadow: inset 0 0 0 1px var(--border); }
+.tier-slots.tinted { background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 34%, var(--surface2)), color-mix(in srgb, var(--rc) 12%, var(--surface2))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 50%, transparent); }
+.tier-empty { align-self: center; padding: 0 8px; font-size: 0.78rem; color: var(--text-dim); opacity: 0.7; }
+.tchip { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px 9px; align-items: center; width: 236px; padding: 6px 8px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.view-only .tchip { cursor: pointer; touch-action: auto; }
+.tchip:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.tchip:focus-visible, .tchip.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tchip.lift { opacity: 0.3; }
+.tchip.dim { opacity: 0.35; }
+.tchip .tc-art { grid-row: span 2; width: 36px; height: 36px; display: grid; place-items: center; font-size: 1.3rem; }
+.tchip .tc-art.maker-disc { width: 36px; height: 36px; }
+.tchip .tc-name { font-weight: 600; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tchip .tc-sub { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--gold); white-space: nowrap; overflow: hidden; }
+.tchip .tc-keep { border: 0; background: none; padding: 0 2px; cursor: pointer; font: 600 0.7rem 'Inter', sans-serif; color: var(--text-dim); display: inline-flex; align-items: center; gap: 4px; min-height: 20px; }
+.tchip .tc-keep::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+.view-only .tchip .tc-keep { pointer-events: none; }
+.tchip-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: rotate(-3deg); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); margin: 0; }
+/* The rank badge: the tier letter with the score under it, in the fixed rank colour */
+.rank-badge { grid-row: span 2; position: relative; width: 38px; height: 44px; margin-block: -1px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 5px;
+  color: var(--text); --notch: polygon(0 0, 100% 0, 100% 89%, 50% 100%, 0 89%); clip-path: var(--notch); background: color-mix(in srgb, var(--c) 45%, transparent); }
+.rank-badge::before { content: ""; position: absolute; inset: 1.5px; clip-path: var(--notch); background: linear-gradient(170deg, color-mix(in srgb, var(--c) 38%, var(--surface)) 0, color-mix(in srgb, var(--c) 22%, var(--surface)) 100%); }
+.rank-badge::after { content: ""; position: absolute; left: 1.5px; right: 1.5px; top: 1.5px; height: 40%; background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0)); clip-path: polygon(0 0, 100% 0, 100% 60%, 0 100%); transition: transform 0.5s; }
+.rank-badge b, .rank-badge span { position: relative; z-index: 1; }
+.rank-badge b { font: 900 18px/0.78 'Orbitron', monospace; color: color-mix(in srgb, var(--c) 55%, var(--text)); }
+.rank-badge span { font: 900 10.5px/0.8 'Orbitron', monospace; margin-top: 4px; padding-top: 4px; width: 24px; text-align: center; border-top: 1px solid color-mix(in srgb, var(--c) 50%, transparent); font-variant-numeric: tabular-nums; }
+.rank-badge.derived { opacity: 0.7; }
+.rank-badge.none { --c: #8a94a3; opacity: 0.6; }
+.tchip:hover .rank-badge::after { animation: badge-sheen 0.7s ease-out; }
+@keyframes badge-sheen { from { transform: translateY(-110%); } to { transform: translateY(0); } }
+/* A move: the card glides to its new place, glows in its new rank colour,
+   and a ▲/▼ tag floats off it with the change in points */
+.tchip.moved { animation: chip-glow 1.1s ease-out; }
+@keyframes chip-glow { 0% { box-shadow: 0 0 0 0 var(--glow); } 25% { box-shadow: 0 0 0 4px var(--glow), 0 0 22px var(--glow); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.tchip.moved .rank-badge { animation: badge-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+@keyframes badge-pop { 0% { transform: scale(0.6) rotate(-10deg); } 100% { transform: none; } }
+.move-tag { position: absolute; z-index: 5; right: 6px; top: -8px; padding: 2px 7px; border-radius: 999px; font: 800 0.72rem 'Orbitron', monospace; white-space: nowrap; pointer-events: none;
+  color: #fff; background: var(--tag); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); animation: tag-up 1.3s ease-out forwards; }
+.move-tag.down { animation-name: tag-down; }
+@keyframes tag-up { 0% { opacity: 0; transform: translateY(8px) scale(0.8); } 15% { opacity: 1; transform: translateY(0) scale(1.08); } 70% { opacity: 1; transform: translateY(-10px); } 100% { opacity: 0; transform: translateY(-22px); } }
+@keyframes tag-down { 0% { opacity: 0; transform: translateY(-8px) scale(0.8); } 15% { opacity: 1; transform: translateY(0) scale(1.08); } 70% { opacity: 1; transform: translateY(10px); } 100% { opacity: 0; transform: translateY(22px); } }
+.tier-label.pulse { animation: label-pulse 0.6s ease-out; }
+@keyframes label-pulse { 0% { transform: scale(1); } 30% { transform: scale(1.08); filter: brightness(1.25); } 100% { transform: scale(1); } }
+.tier-label.pulse::after { animation: tier-sheen 0.75s ease-out; }
+/* Row colours */
+.row-pop { position: absolute; z-index: 30; width: 240px; padding: 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+.row-pop p { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-dim); }
+.row-pop .sw-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.row-pop .sw-grid button { aspect-ratio: 1; min-height: 28px; border-radius: 7px; border: 1px solid rgba(0, 0, 0, 0.2); cursor: pointer; }
+.row-pop .sw-grid button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.row-pop .sw-more { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.8rem; }
+.row-pop input[type="color"] { width: 40px; height: 32px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: none; }
+.row-pop .btn { margin-left: auto; }
+@media (max-width: 640px) {
+  .tchip { width: 100%; }
+  .tier-row { grid-template-columns: 50px minmax(0, 1fr); }
+  .tier-label { font-size: 1.3rem; }
+  .tiers-hint { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tier-label:hover::after, .tier-label:focus-visible::after, .tier-label.pulse::after, .tchip:hover .rank-badge::after { animation: none; }
+  .tier-label.pulse, .tchip.moved, .tchip.moved .rank-badge { animation: none; }
+  .move-tag, .move-tag.down { animation: tag-fade 1.4s ease-out forwards; }
+  @keyframes tag-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 .lb-place .flap { width: 1.25rem; height: 1.75rem; font-size: 1.1rem; }
 .lb-score .flap { width: 0.95rem; height: 1.35rem; font-size: 0.82rem; color: #e6ebf2; }
 .winners .lb-place .flap { color: #34d399; text-shadow: 0 0 8px rgba(52,211,153,0.45); }
@@ -1815,6 +1930,7 @@ html, body { overflow-x: hidden; overflow-x: clip; }
       <button onclick="setView('flow', this)" title="Browse the whole deck" data-i18n-attr="title:view.flowTip"><span class="ico" aria-hidden="true">🌀</span><span class="lbl" data-i18n="view.flow">Flow</span></button>
       <button onclick="setView('grid', this)" title="See every card at once" data-i18n-attr="title:view.gridTip"><span class="ico" aria-hidden="true">📋</span><span class="lbl" data-i18n="view.grid">Grid</span></button>
       <button onclick="setView('board', this)" title="Ranks: your winners and losers" data-i18n-attr="title:view.boardTip"><span class="ico" aria-hidden="true">🏆</span><span class="lbl" data-i18n="view.board">Ranks</span></button>
+      <button onclick="setView('tiers', this)" title="Tiers: drag your cards into S to F" data-i18n-attr="title:view.tiersTip"><span class="ico" aria-hidden="true">🪜</span><span class="lbl" data-i18n="view.tiers">Tiers</span></button>
       <button onclick="setView('stats', this)" title="Stats: your makers, your choices over time, and the cards you changed your mind on" data-i18n-attr="title:view.statsTip"><span class="ico" aria-hidden="true">📊</span><span class="lbl" data-i18n="view.stats">Stats</span></button>
       <button onclick="setView('trends', this)" title="Trends: what rose and what fell in the last 30 days" data-i18n-attr="title:view.trendsTip"><span class="ico" aria-hidden="true">📈</span><span class="lbl" data-i18n="view.trends">Trends</span></button>
     </div>
@@ -1945,6 +2061,12 @@ html, body { overflow-x: hidden; overflow-x: clip; }
           <span class="star" data-v="3" role="radio" aria-label="3 stars">★</span>
           <span class="star" data-v="4" role="radio" aria-label="4 stars">★</span>
           <span class="star" data-v="5" role="radio" aria-label="5 stars">★</span>
+        </div>
+      </div>
+      <div class="form-group" id="tierGroup">
+        <label id="tierLabel" data-i18n="edit.tier">Tier</label>
+        <div class="tier-picker" id="tierPicker" role="radiogroup" aria-labelledby="tierLabel">
+          <button type="button" data-t="S" role="radio" style="--c:#ff6b81">S</button><button type="button" data-t="A" role="radio" style="--c:#ff9f43">A</button><button type="button" data-t="B" role="radio" style="--c:#ffd43b">B</button><button type="button" data-t="C" role="radio" style="--c:#5fd38a">C</button><button type="button" data-t="D" role="radio" style="--c:#4dabf7">D</button><button type="button" data-t="E" role="radio" style="--c:#9b87f5">E</button><button type="button" data-t="F" role="radio" style="--c:#8a94a3">F</button><button type="button" data-t="" role="radio" class="none" data-i18n="edit.tierNone">None</button>
         </div>
       </div>
       <div class="form-group">
@@ -2321,6 +2443,10 @@ let currentView = 'deck';
 document.body.dataset.view = currentView;
 let currentIndex = 0;
 let selectedRating = 0;
+let selectedTier = ''; // the edit sheet's tier, S–F or '' for none
+// The deck's grading (/api/settings): stars, tiers or both, the blend, and
+// the Tiers view's row colours. Scores follow it everywhere (share-draw.js gradeOf).
+let grading = { grading: 'stars', blend: 50, row_colors: {} };
 let dragState = null;
 
 const API = '/api';
@@ -2376,9 +2502,12 @@ async function init() {
 }
 
 async function fetchModels() {
-  const r = await fetch(`${API}/models`);
+  const [r, s] = await Promise.all([fetch(`${API}/models`), fetch(`${API}/settings`).catch(() => null)]);
   const data = await r.json();
   models = Array.isArray(data) ? data : [];
+  const g = s && s.ok ? await s.json().catch(() => null) : null;
+  if (g && g.grading) grading = g;
+  document.body.dataset.grading = grading.grading;
   applyFilter();
 }
 
@@ -2435,6 +2564,8 @@ function render(opts = {}) {
     renderFlow(app, opts);
   } else if (currentView === 'board') {
     renderLeaderboard(app, opts);
+  } else if (currentView === 'tiers') {
+    renderTiers(app, opts);
   } else if (currentView === 'stats') {
     renderStatsView(app);
   } else if (currentView === 'trends') {
@@ -2632,11 +2763,30 @@ function bindFlow() {
 }
 
 // ── Leaderboard: winners and losers ──
-// Score: 50 for a keep + 10 per star, so kept models score 50–100 and
-// dropped ones 0–50. Winners: kept, highest first. Losers: dropped, lowest
-// first. Ties alphabetical; unreviewed models aren't ranked.
+// Score: 50 for a keep + the grade's 0–50 points (10 per star, or the tier's
+// points: share-draw.js gradeOf), so kept models score 50–100 and dropped
+// ones 0–50. Winners: kept, highest first. Losers: dropped, lowest first.
+// Ties by their order on the Tiers view, then alphabetical; unreviewed
+// models aren't ranked.
 const LB_MAX = 10;
-const scoreOf = m => (m.approved ? 50 : 0) + (m.rating || 0) * 10;
+const scoreOf = m => ShareDraw.scoreWith(m, grading);
+const gradeOfCard = m => ShareDraw.gradeOf(m, grading);
+// Stars as HTML, with a half star when a tier translates to one (4½★ for A)
+function starsHTML(n, cls = '') {
+  const full = Math.floor(n || 0), half = (n || 0) - full >= 0.5 ? 1 : 0;
+  return `<span class="stars-run ${cls}">${'★'.repeat(full)}${half ? '<span class="half">★</span>' : ''}<span class="off">${'★'.repeat(5 - full - half)}</span></span>`;
+}
+// A small tier letter in its rank colour (faded when it's only a translation of stars)
+function tierChipHTML(g) {
+  if (!g.tier) return '';
+  return `<span class="tier-chip${g.ownTier ? '' : ' derived'}" style="--c:${ShareDraw.TIER_COLORS[g.tier]}" title="${esc(t(g.ownTier ? 'tier.tip' : 'tier.tipFrom', { t: g.tier }))}">${g.tier}</span>`;
+}
+// What the grading shows beside a card's name: stars, a tier, or both
+function gradeMarksHTML(m) {
+  const g = gradeOfCard(m), mode = grading.grading;
+  const stars = mode === 'tiers' ? '' : starsHTML(g.stars, g.ownStars ? '' : 'derived');
+  return stars + (mode === 'stars' ? '' : tierChipHTML(g));
+}
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 
 function flapTiles(text, delayMs) {
@@ -2648,16 +2798,16 @@ function boardColumn(kind, list, enter) {
   const title = t(winners ? 'lb.winners' : 'lb.losers');
   const empty = t(winners ? 'lb.emptyWinners' : 'lb.emptyLosers');
   const rows = list.map((m, i) => {
-    const place = i + 1, score = scoreOf(m), stars = m.rating || 0;
+    const place = i + 1, score = scoreOf(m), g = gradeOfCard(m);
     const meta = [m.provider, m.quant].filter(Boolean).map(esc).join(' · ');
-    const starHTML = '★'.repeat(stars) + `<span class="off">${'★'.repeat(5 - stars)}</span>`;
-    const label = t('lb.row', { place, name: m.name, stars: t('stars', { n: stars }), score });
+    const grade = grading.grading === 'tiers' ? t('tier.name', { t: g.tier || '–' }) : t('stars', { n: g.stars });
+    const label = t('lb.row', { place, name: m.name, stars: grade, score });
     return `<li>
       <button class="lb-row place-${place}" onclick="openEditModal(${m.id})" aria-label="${esc(label)}">
         <span class="lb-place sb-digits" aria-hidden="true">${flapTiles(String(place).padStart(2, '0'), enter ? i * 70 : -1)}</span>
         ${makerMark(m, 'lb-emoji')}
         <span class="lb-main"><span class="lb-name">${esc(m.name)}</span>${meta ? `<span class="lb-meta">${meta}</span>` : ''}</span>
-        <span class="lb-stars" aria-hidden="true">${starHTML}</span>
+        <span class="lb-stars" aria-hidden="true">${gradeMarksHTML(m)}</span>
         <span class="lb-score sb-digits" aria-hidden="true">${flapTiles(String(score).padStart(3, '0'), enter ? i * 70 + 120 : -1)}</span>
       </button>
     </li>`;
@@ -2671,17 +2821,303 @@ function boardColumn(kind, list, enter) {
 function renderLeaderboard(container, opts = {}) {
   const pool = models.filter(matchesSearch);
   const winners = pool.filter(m => m.approved === true)
-    .sort((a, b) => scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name)).slice(0, LB_MAX);
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || ShareDraw.ladderCmp(a, b) || a.name.localeCompare(b.name)).slice(0, LB_MAX);
   const losers = pool.filter(m => m.approved === false)
-    .sort((a, b) => scoreOf(a) - scoreOf(b) || a.name.localeCompare(b.name)).slice(0, LB_MAX);
+    .sort((a, b) => scoreOf(a) - scoreOf(b) || ShareDraw.ladderCmp(b, a) || a.name.localeCompare(b.name)).slice(0, LB_MAX);
   const enter = opts.shuffle && !reducedMotion.matches;
   container.innerHTML = `
-    <div class="lb-head"><p class="stats-hint">${esc(t('lb.note'))}${searchQuery ? ' ' + esc(t('lb.filtered')) : ''}</p></div>
+    <div class="lb-head"><p class="stats-hint">${esc(t({ tiers: 'lb.noteTiers', both: 'lb.noteBoth' }[grading.grading] || 'lb.note'))}${searchQuery ? ' ' + esc(t('lb.filtered')) : ''}</p></div>
     <div class="board ${enter ? 'lb-enter' : ''}">
       ${boardColumn('winners', winners, enter)}
       ${boardColumn('losers', losers, enter)}
     </div>`;
 }
+
+// ── Tiers view: S–F rows (5★–1★ in stars mode) that cards are dragged into ──
+// Dragging a card to a row sets its tier (or its stars) through the usual
+// PUT, so undo, the battle record and Trends all see it; its place in the
+// row goes to /api/ladder and breaks ties on Ranks. Keyboard: select a card,
+// then S–F (or 1–5), N for unranked, ← → to reorder, Enter to open it.
+// Rank colours (the badge) are fixed: ShareDraw.TIER_COLORS. Row colours
+// are the person's own (grading.row_colors) and shade the row once set.
+const ROW_SWATCHES = ['#ff6b81', '#ff9f43', '#ffd43b', '#5fd38a', '#4dabf7', '#9b87f5', '#8a94a3', '#e64980', '#f76707', '#94d82d', '#15aabf', '#5c7cfa', '#be4bdb', '#f8f9fa', '#495057', '#1b2230', '#c9a227', '#2b8a3e'];
+let tierSel = null, tierPop = null;
+const tierSet = () => (grading.grading === 'stars' ? 'stars' : 'tiers');
+const tierRows = () => (tierSet() === 'stars' ? ['5', '4', '3', '2', '1'] : ShareDraw.TIERS);
+const rowOfCard = m => (tierSet() === 'stars' ? (m.rating > 0 ? String(m.rating) : '') : (ShareDraw.tierStep(m.tier) ? m.tier : ''));
+const ownRowColor = r => ((grading.row_colors || {})[tierSet()] || {})[r] || '';
+const rowColor = r => ShareDraw.rowColor(grading, tierSet(), r);
+// Dark text on light colours, light on dark
+const inkOn = hex => { const n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? '#10141b' : '#f8f9fa'; };
+// A row's cards, left to right: placed by hand first, then best score, then name
+function rowCards(r) {
+  return models.filter(m => rowOfCard(m) === r)
+    .sort((a, b) => ShareDraw.ladderCmp(a, b) || scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name));
+}
+function tierChipCard(m) {
+  const g = gradeOfCard(m), score = scoreOf(m), mode = grading.grading;
+  const keep = m.approved === true ? ['filter.kept', 'var(--green)'] : m.approved === false ? ['filter.dropped', 'var(--red)'] : ['filter.unseen', 'var(--gold)'];
+  const badgeTip = g.tier ? t(g.ownTier ? 'tier.tip' : 'tier.tipFrom', { t: g.tier }) : t('tier.none');
+  const label = t('tier.card', { name: m.name, tier: g.tier || '–', score });
+  return `<div class="tchip${tierSel === m.id ? ' sel' : ''}${matchesSearch(m) ? '' : ' dim'}" tabindex="0" role="button" data-id="${m.id}" aria-label="${esc(label)}">
+    ${makerMark(m, 'tc-art')}<span class="tc-name">${esc(m.name)}</span>
+    <span class="rank-badge${!g.tier ? ' none' : g.ownTier ? '' : ' derived'}" style="--c:${g.tier ? ShareDraw.TIER_COLORS[g.tier] : '#8a94a3'}" title="${esc(badgeTip)}" aria-hidden="true"><b>${g.tier || '–'}</b><span>${score}</span></span>
+    <span class="tc-sub">${mode === 'tiers' ? '' : starsHTML(g.stars, g.ownStars ? '' : 'derived')}<button type="button" class="tc-keep" data-keep="${m.id}" style="--k:${keep[1]}" title="${esc(t('tier.keepTip'))}">${esc(t(keep[0]))}</button></span>
+  </div>`;
+}
+function renderTiers(container) {
+  const mode = grading.grading, set = tierSet();
+  const rows = tierRows().map(r => {
+    const own = ownRowColor(r), c = rowColor(r), cards = rowCards(r);
+    const name = set === 'stars' ? t('stars', { n: +r }) : t('tier.name', { t: r });
+    return `<div class="tier-row" data-row="${r}" style="--rc:${c}">
+      <button type="button" class="tier-label" data-to="${r}" style="--ink:${inkOn(c)}" aria-label="${esc(t('tier.moveTo', { row: name }))}">${set === 'stars' ? `${r}<small>★</small>` : r}
+        <span class="tier-swatch" role="button" tabindex="0" data-swatch="${r}" aria-label="${esc(t('tier.rowColor', { row: name }))}" title="${esc(t('tier.rowColorTip'))}"></span></button>
+      <div class="tier-slots${own ? ' tinted' : ''}">${cards.map(tierChipCard).join('') || `<span class="tier-empty">${esc(t('tier.emptyRow'))}</span>`}</div>
+    </div>`;
+  });
+  const loose = models.filter(m => !rowOfCard(m)).sort((a, b) => ShareDraw.ladderCmp(a, b) || a.name.localeCompare(b.name));
+  rows.push(`<div class="tier-row" data-row="">
+    <button type="button" class="tier-label unranked" data-to="" aria-label="${esc(t('tier.moveTo', { row: t('tier.unranked') }))}">${esc(t('tier.unranked'))}</button>
+    <div class="tier-slots">${loose.map(tierChipCard).join('') || `<span class="tier-empty">${esc(t('tier.allGraded'))}</span>`}</div></div>`);
+  const seg = ['stars', 'both', 'tiers'].map(k => `<button type="button" data-grading="${k}" class="${mode === k ? 'active' : ''}" aria-pressed="${mode === k}">${esc(t('tier.mode.' + k))}</button>`).join('');
+  const blend = grading.blend == null ? 50 : grading.blend;
+  container.innerHTML = models.length ? `<div class="tiers-view">
+    <div class="tiers-bar panel">
+      <div class="seg" role="group" aria-label="${esc(t('tier.gradingLabel'))}" title="${esc(t('tier.gradingTip'))}">${seg}</div>
+      <label class="tiers-blend"${mode === 'both' ? '' : ' hidden'} title="${esc(t('tier.blendTip'))}">${esc(t('tier.mode.stars'))} <input type="range" id="tierBlend" min="0" max="100" step="10" value="${blend}"> ${esc(t('tier.mode.tiers'))} <b id="tierBlendOut">${100 - blend} : ${blend}</b></label>
+      <span class="tiers-hint">${esc(t(viewOnly ? 'tier.hintView' : set === 'stars' ? 'tier.hintStars' : 'tier.hint'))}</span>
+    </div>
+    <div class="ladder" id="ladder">${rows.join('')}</div>
+    <p class="visually-hidden" id="tierLive" aria-live="polite"></p>
+  </div>` : emptyStateHTML();
+}
+
+// ── Moving a card ──
+// Every chip's spot before a change, so the redraw can glide each to its new one
+function chipRects() {
+  const out = new Map();
+  document.querySelectorAll('#ladder .tchip').forEach(el => out.set(+el.dataset.id, el.getBoundingClientRect()));
+  return out;
+}
+function glideChips(before) {
+  if (reducedMotion.matches) return;
+  document.querySelectorAll('#ladder .tchip').forEach(el => {
+    const r0 = before.get(+el.dataset.id);
+    if (!r0) return;
+    const r1 = el.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  });
+}
+// The effect on the card that moved: a glow in its new rank colour, a ▲/▼
+// tag with the change in points (or places), the row's letter pulsing, a tone
+function celebrateMove(id, dir, delta, placeDelta) {
+  const el = document.querySelector(`#ladder .tchip[data-id="${id}"]`);
+  if (!el) return;
+  const m = models.find(x => x.id === id), g = m ? gradeOfCard(m) : {};
+  el.style.setProperty('--glow', (g.tier ? ShareDraw.TIER_COLORS[g.tier] : '#8a94a3') + 'aa');
+  el.classList.remove('moved'); void el.offsetWidth; el.classList.add('moved');
+  if (dir) {
+    const tag = document.createElement('span');
+    tag.className = 'move-tag' + (dir < 0 ? ' down' : '');
+    tag.style.setProperty('--tag', dir > 0 ? 'var(--green)' : 'var(--red)');
+    tag.textContent = (dir > 0 ? '▲ ' : '▼ ') + (delta ? (delta > 0 ? '+' : '−') + Math.abs(delta) : t('tier.places', { n: Math.abs(placeDelta) || 1 }));
+    el.appendChild(tag);
+    setTimeout(() => tag.remove(), 1500);
+    sfx.tone && sfx.tone(dir > 0 ? 'up' : 'down');
+  }
+  const label = el.closest('.tier-row') && el.closest('.tier-row').querySelector('.tier-label');
+  if (label) { label.classList.remove('pulse'); void label.offsetWidth; label.classList.add('pulse'); }
+  if (m) document.getElementById('tierLive').textContent = t('tier.moved', { name: m.name, tier: g.tier || '–', score: scoreOf(m) });
+}
+// Put card `id` in row `r` (a tier, a star count, or '' for unranked), before
+// card `beforeId` or at the row's end
+async function moveToRow(id, r, beforeId) {
+  const m = models.find(x => x.id === id);
+  if (!m || viewOnly) return;
+  const set = tierSet(), fromRow = rowOfCard(m), oldScore = scoreOf(m);
+  const oldIndex = rowCards(fromRow).findIndex(x => x.id === id);
+  // the row's new order, left to right
+  const order = rowCards(r).filter(x => x.id !== id).map(x => x.id);
+  let at = beforeId != null ? order.indexOf(beforeId) : -1;
+  if (at < 0) at = order.length;
+  order.splice(at, 0, id);
+  const before = snapshot(m), rects = chipRects();
+  if (set === 'stars') m.rating = r ? +r : 0; else m.tier = r;
+  order.forEach((x, i) => { const c = models.find(y => y.id === x); if (c) c.ladder_pos = i + 1; });
+  const changedRow = fromRow !== r, after = snapshot(m), newScore = scoreOf(m);
+  render(); glideChips(rects);
+  const dir = changedRow ? Math.sign(newScore - oldScore) || (r ? 1 : -1) : Math.sign(oldIndex - at);
+  celebrateMove(id, dir, changedRow ? newScore - oldScore : 0, changedRow ? 0 : oldIndex - at);
+  try {
+    if (changedRow) {
+      await putCard(id, after);
+      record({ kind: 'edit', id, name: m.name, before, after });
+    }
+    const res = await fetch(`${API}/ladder`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+  } catch (e) {
+    showToast(t('toast.saveFailed', { error: e.message }));
+    await fetchModels(); render();
+  }
+}
+async function cycleKeep(id) {
+  const m = models.find(x => x.id === id);
+  if (!m || viewOnly) return;
+  const before = snapshot(m);
+  m.approved = m.approved === true ? false : m.approved === false ? null : true;
+  const after = snapshot(m);
+  render();
+  try { await putCard(id, after); record({ kind: 'edit', id, name: m.name, before, after }); sfx.play(m.approved === true ? 'like' : m.approved === false ? 'nope' : 'add'); }
+  catch (e) { showToast(t('toast.saveFailed', { error: e.message })); await fetchModels(); render(); }
+}
+async function saveGrading(change) {
+  const old = grading;
+  grading = { ...grading, ...change };
+  document.body.dataset.grading = grading.grading;
+  render();
+  try {
+    const res = await fetch(`${API}/settings`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+    grading = await res.json();
+  } catch (e) {
+    grading = old; showToast(t('toast.saveFailed', { error: e.message }));
+  }
+  document.body.dataset.grading = grading.grading;
+  render();
+}
+
+// ── Row colours ──
+function closeRowPop() { if (tierPop) { tierPop.remove(); tierPop = null; } }
+function openRowPop(sw) {
+  closeRowPop();
+  const r = sw.dataset.swatch, set = tierSet(), cur = rowColor(r);
+  const name = set === 'stars' ? t('stars', { n: +r }) : t('tier.name', { t: r });
+  const pop = document.createElement('div');
+  pop.className = 'row-pop'; pop.dataset.for = r; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', t('tier.rowColor', { row: name }));
+  pop.innerHTML = `<p>${esc(t('tier.rowColorFor', { row: name }))}</p>
+    <div class="sw-grid">${ROW_SWATCHES.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${c === cur}"></button>`).join('')}</div>
+    <div class="sw-more"><input type="color" value="${cur}" aria-label="${esc(t('tier.anyColor'))}"> ${esc(t('tier.anyColor'))} <button type="button" class="btn" data-c="">${esc(t('tier.rankColor'))}</button></div>`;
+  const ladder = document.getElementById('ladder'), b = sw.getBoundingClientRect(), host = ladder.getBoundingClientRect();
+  pop.style.left = Math.max(0, Math.min(b.left - host.left, host.width - 250)) + 'px';
+  pop.style.top = (b.bottom - host.top + 6) + 'px';
+  const setColor = c => {
+    const rc = JSON.parse(JSON.stringify(grading.row_colors || {}));
+    rc[set] = rc[set] || {};
+    if (c) rc[set][r] = c; else delete rc[set][r];
+    saveGrading({ row_colors: rc });
+  };
+  pop.addEventListener('click', e => { const x = e.target.closest('[data-c]'); if (x) { setColor(x.dataset.c); closeRowPop(); } });
+  let pick; // the colour picker saves once it settles
+  pop.querySelector('input').addEventListener('input', e => { clearTimeout(pick); const v = e.target.value; pick = setTimeout(() => setColor(v), 250); });
+  ladder.appendChild(pop);
+  tierPop = pop;
+  (pop.querySelector('[aria-pressed="true"]') || pop.querySelector('button')).focus();
+}
+document.addEventListener('pointerdown', e => { if (tierPop && !e.target.closest('.row-pop') && !e.target.closest('.tier-swatch')) closeRowPop(); });
+
+// ── Pointer, click and keys on the ladder (one set of listeners on #app) ──
+(() => {
+  const app = document.getElementById('app');
+  let drag = null;
+  app.addEventListener('pointerdown', e => {
+    if (currentView !== 'tiers' || e.button !== 0) return;
+    const c = e.target.closest('.tchip');
+    if (!c || e.target.closest('.tc-keep')) return;
+    drag = { id: +c.dataset.id, el: c, x: e.clientX, y: e.clientY, on: false, pid: e.pointerId };
+  });
+  app.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pid || viewOnly) return;
+    if (!drag.on) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      drag.on = true;
+      drag.el.setPointerCapture(e.pointerId);
+      const r = drag.el.getBoundingClientRect();
+      drag.g = drag.el.cloneNode(true); drag.g.classList.add('tchip-ghost'); drag.g.classList.remove('sel');
+      drag.g.style.width = r.width + 'px'; drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+      document.body.appendChild(drag.g); drag.el.classList.add('lift'); closeRowPop();
+    }
+    drag.g.style.left = (e.clientX - drag.dx) + 'px'; drag.g.style.top = (e.clientY - drag.dy) + 'px';
+    const row = document.elementFromPoint(e.clientX, e.clientY);
+    const over = row && row.closest('.tier-row');
+    document.querySelectorAll('#ladder .tier-row.over').forEach(x => x !== over && x.classList.remove('over'));
+    if (over) over.classList.add('over');
+    // near the window's top or bottom edge, scroll
+    const edge = 60;
+    if (e.clientY < edge) scrollBy(0, -12); else if (e.clientY > innerHeight - edge) scrollBy(0, 12);
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const d = drag; drag = null;
+    if (!d.on) return; // a tap: the click handler below selects
+    d.g.remove(); d.el.classList.remove('lift');
+    document.querySelectorAll('#ladder .tier-row.over').forEach(x => x.classList.remove('over'));
+    if (e.type === 'pointercancel') return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY), row = hit && hit.closest('.tier-row');
+    d.justDragged = true; app.dataset.dragged = '1'; setTimeout(() => delete app.dataset.dragged, 0);
+    if (!row) return;
+    let beforeId = null;
+    for (const c of row.querySelectorAll('.tchip')) {
+      if (+c.dataset.id === d.id) continue;
+      const r = c.getBoundingClientRect();
+      if (e.clientY < r.top || (e.clientY < r.bottom && e.clientX < r.left + r.width / 2)) { beforeId = +c.dataset.id; break; }
+    }
+    tierSel = d.id;
+    moveToRow(d.id, row.dataset.row, beforeId);
+  };
+  app.addEventListener('pointerup', end);
+  app.addEventListener('pointercancel', end);
+  app.addEventListener('click', e => {
+    if (currentView !== 'tiers' || app.dataset.dragged) return;
+    const g = e.target.closest('.tiers-bar button[data-grading]');
+    if (g) { if (g.dataset.grading !== grading.grading) saveGrading({ grading: g.dataset.grading }); return; }
+    const sw = e.target.closest('.tier-swatch');
+    if (sw) { e.stopPropagation(); tierPop && tierPop.dataset.for === sw.dataset.swatch ? closeRowPop() : openRowPop(sw); return; }
+    const k = e.target.closest('.tc-keep');
+    if (k) { cycleKeep(+k.dataset.keep); return; }
+    const label = e.target.closest('.tier-label');
+    if (label) { if (tierSel != null) moveToRow(tierSel, label.dataset.to, null); return; }
+    const c = e.target.closest('.tchip');
+    if (c) {
+      const id = +c.dataset.id;
+      if (viewOnly || isDoubleTap(id)) { openEditModal(id, null); return; }
+      tierSel = tierSel === id ? null : id;
+      document.querySelectorAll('#ladder .tchip').forEach(x => x.classList.toggle('sel', +x.dataset.id === tierSel));
+    }
+  });
+  app.addEventListener('input', e => {
+    if (e.target.id !== 'tierBlend') return;
+    const v = +e.target.value;
+    document.getElementById('tierBlendOut').textContent = `${100 - v} : ${v}`;
+    clearTimeout(app._blend);
+    app._blend = setTimeout(() => saveGrading({ blend: v }), 250);
+  });
+  app.addEventListener('keydown', e => {
+    if (currentView !== 'tiers') return;
+    const sw = e.target.closest && e.target.closest('.tier-swatch');
+    if (sw && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); openRowPop(sw); return; }
+    if (e.key === 'Escape' && tierPop) { const r = tierPop.dataset.for; closeRowPop(); const s = document.querySelector(`.tier-swatch[data-swatch="${r}"]`); if (s) s.focus(); return; }
+    const c = e.target.closest && e.target.closest('.tchip');
+    if (!c || e.altKey || e.ctrlKey || e.metaKey) return;
+    const id = +c.dataset.id, m = models.find(x => x.id === id), key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    const refocus = () => requestAnimationFrame(() => { const el = document.querySelector(`#ladder .tchip[data-id="${id}"]`); if (el) el.focus({ preventScroll: false }); });
+    tierSel = id;
+    if (e.key === 'Enter') { e.preventDefault(); openEditModal(id, null); return; }
+    if (e.key === ' ') { e.preventDefault(); c.classList.toggle('sel'); return; }
+    if (viewOnly) return;
+    if (tierSet() === 'tiers' && ShareDraw.TIERS.includes(key)) { e.preventDefault(); e.stopPropagation(); moveToRow(id, key, null); refocus(); }
+    else if (tierSet() === 'stars' && /^[1-5]$/.test(key)) { e.preventDefault(); e.stopPropagation(); moveToRow(id, key, null); refocus(); }
+    else if (key === 'N' || key === '0') { e.preventDefault(); e.stopPropagation(); moveToRow(id, '', null); refocus(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault(); e.stopPropagation();
+      const row = rowOfCard(m), list = rowCards(row), i = list.findIndex(x => x.id === id), j = i + (e.key === 'ArrowLeft' ? -1 : 1);
+      if (j < 0 || j >= list.length) return;
+      moveToRow(id, row, e.key === 'ArrowLeft' ? list[j].id : (list[j + 1] ? list[j + 1].id : null));
+      refocus();
+    }
+  }, true);
+})();
 
 // ── Stats view: makers, choices over time, changes of mind, recent activity ──
 // Covers the whole deck (search and filters don't apply). Reads the battle
@@ -3105,13 +3541,14 @@ document.addEventListener('click', e => {
 });
 
 function buildCardHTML(m, interactive) {
-  const stars = Array.from({length:5}, (_,i) => {
-    if (m.rating > i) return '<span class="star filled">★</span>';
-    return '<span class="star">★</span>';
-  }).join('');
-
-  const ratingPct = m.rating ? (m.rating / 5 * 100) : 0;
-  const barColor = m.rating <= 2 ? 'var(--red)' : m.rating <= 3 ? 'var(--gold)' : 'var(--green)';
+  // The grade by the deck's grading: stars (half stars when a tier
+  // translates to them), the tier chip, and a bar for the 0–50 points
+  const g = gradeOfCard(m), mode = grading.grading;
+  const full = Math.floor(g.stars), half = g.stars - full >= 0.5;
+  const stars = mode === 'tiers' && !g.stars ? '' : Array.from({length:5}, (_,i) =>
+    i < full ? '<span class="star filled">★</span>' : i === full && half ? '<span class="star half">★</span>' : '<span class="star">★</span>').join('');
+  const ratingPct = g.points / 50 * 100;
+  const barColor = g.points <= 20 ? 'var(--red)' : g.points <= 30 ? 'var(--gold)' : 'var(--green)';
   const emoji = m.emoji || categoryIcon(m.category);
   const mk = makers.makerOf(m), logo = makers.showsLogo(m);
   
@@ -3145,8 +3582,8 @@ function buildCardHTML(m, interactive) {
           </div>
         </div>
         <div class="model-provider">${mk ? `<span class="maker-name">${esc(mk.name)}</span> · ` : ''}${esc(m.provider || t('card.local'))}</div>
-        ${m.rating > 0 ? `
-          <div class="stars">${stars}</div>
+        ${g.points > 0 ? `
+          <div class="stars${g.ownStars || mode === 'stars' ? '' : ' derived'}">${mode === 'tiers' ? '' : stars}${mode === 'stars' ? '' : tierChipHTML(g)}</div>
           <div class="rating-bar-container">
             <div class="rating-bar" style="width:${ratingPct}%;background:${barColor}"></div>
           </div>
@@ -3573,6 +4010,10 @@ function recordText(e) {
     const [from, to] = String(e.detail).split('>').map(Number);
     return esc(from > 0 ? t('rec.ev.rated', { from: starsText(from), to: starsText(to) }) : t('rec.ev.ratedFirst', { to: starsText(to) }));
   }
+  if (e.kind === 'tiered') { // "B>A"; an empty side means no tier
+    const [from, to] = String(e.detail).split('>');
+    return esc(!to ? t('rec.ev.untiered') : from ? t('rec.ev.tiered', { from, to }) : t('rec.ev.tieredFirst', { to }));
+  }
   const text = esc(t('rec.ev.' + (['kept', 'dropped', 'cleared', 'deleted'].includes(e.kind) ? e.kind : 'added')));
   return e.detail === 'first' ? `${text} <span class="first">${esc(t('rec.first'))}</span>` : text;
 }
@@ -3614,6 +4055,8 @@ function openAddModal() {
   document.getElementById('modelForm').reset();
   selectedRating = 0;
   updateStars();
+  selectedTier = '';
+  updateTierPicker();
   setFormStatus('unseen');
   setFormCaps([]);
   setEmoji(categoryIcon('general'), true);
@@ -3645,6 +4088,8 @@ function openEditModal(id, sourceEl) {
   document.getElementById('fSize').value = m.size_gb || '';
   selectedRating = m.rating || 0;
   updateStars();
+  selectedTier = m.tier || '';
+  updateTierPicker();
   document.getElementById('fNotes').value = m.notes || '';
   disarmDelete();
   document.getElementById('deleteBtn').hidden = false;
@@ -3911,6 +4356,7 @@ async function saveModel(e) {
     quant: document.getElementById('fQuant').value,
     size_gb: parseFloat(document.getElementById('fSize').value) || 0,
     rating: selectedRating,
+    tier: selectedTier,
     notes: document.getElementById('fNotes').value,
     approved: approvedOf(formStatus),
     caps: formCaps(),
@@ -4435,6 +4881,38 @@ document.getElementById('starPicker').addEventListener('keydown', e => {
   } else return;
   updateStars();
   document.querySelector(`#starPicker .star[data-v="${selectedRating}"]`).focus();
+});
+
+// ── Tier picker (edit sheet) ──
+// Shown when the deck grades in tiers or both; the star picker hides in tiers-only.
+function updateTierPicker() {
+  const mode = grading.grading;
+  document.getElementById('tierGroup').hidden = mode === 'stars';
+  document.getElementById('starPicker').closest('.form-group').hidden = mode === 'tiers';
+  document.querySelectorAll('#tierPicker button').forEach(b => {
+    const on = b.dataset.t === selectedTier;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on || (!selectedTier && b.dataset.t === 'S') ? 0 : -1;
+    if (b.dataset.t) b.setAttribute('aria-label', t('tier.name', { t: b.dataset.t }));
+  });
+}
+document.getElementById('tierPicker').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  selectedTier = b.dataset.t === selectedTier ? '' : b.dataset.t; // a second click clears it
+  updateTierPicker();
+});
+document.getElementById('tierPicker').addEventListener('keydown', e => {
+  const list = ['S', 'A', 'B', 'C', 'D', 'E', 'F', ''];
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  const key = e.key.length === 1 ? e.key.toUpperCase() : '';
+  if (step) selectedTier = list[Math.max(0, Math.min(list.length - 1, list.indexOf(selectedTier) + step))];
+  else if (list.includes(key) && key) selectedTier = key;
+  else return;
+  e.preventDefault(); e.stopPropagation();
+  updateTierPicker();
+  document.querySelector(`#tierPicker button[data-t="${selectedTier}"]`).focus();
 });
 
 // ── Filters & View ──
@@ -5358,7 +5836,7 @@ function downloadInstructions() {
 // Every change made in this session (keep/drop, edits, deletes, cards added
 // by hand) can be stepped back and forth. Imports aren't recorded.
 const hist = { past: [], future: [], busy: false };
-const EDITABLE = ['name', 'provider', 'category', 'emoji', 'quant', 'size_gb', 'rating', 'notes', 'approved', 'caps', 'reach'];
+const EDITABLE = ['name', 'provider', 'category', 'emoji', 'quant', 'size_gb', 'rating', 'tier', 'notes', 'approved', 'caps', 'reach'];
 const snapshot = m => Object.fromEntries(EDITABLE.map(k => [k, m[k]]));
 const fullCopy = m => JSON.parse(JSON.stringify(m));
 
@@ -5915,7 +6393,6 @@ refit();
 init();
 </script>
 <script src="neo-city.js"></script>
-<script src="share-draw.js"></script>
 <script src="share.js"></script>
 <script src="neo.js"></script>
 <script src="tour.js"></script>

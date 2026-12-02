@@ -53,7 +53,25 @@
     if (on) { unlock(); setTimeout(() => play('like'), 60); }
   }
 
-  window.sfx = { play, toggle, enabled: () => on };
+  // A card moving on the Tiers view: two soft notes, rising or falling.
+  // Made on the spot (no file), so it starts with no delay.
+  function tone(dir) {
+    if (!on || !ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const notes = dir === 'up' ? [523.25, 783.99] : [587.33, 392.0], t0 = ctx.currentTime;
+    notes.forEach((f, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), at = t0 + i * 0.075;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.12, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(at); osc.stop(at + 0.18);
+    });
+  }
+
+  window.sfx = { play, tone, toggle, enabled: () => on };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', sync) : sync();
   // Again once the translations are in (sync above may run first), and on each change
   if (window.i18n) { i18n.ready.then(sync); i18n.onChange(sync); }

@@ -20,6 +20,8 @@
 //   frontier(m)   optional: true for a Frontier (cloud) card, which gets the
 //                 Frontier look; without it, the app's own rule (reach, then
 //                 a hand-added Claude, GPT or Gemini card)
+//   grading()     optional: the deck's grading ({grading, blend, row_colors},
+//                 as /api/settings and the scoreboard give it); without it, stars
 (function (root) {
   const REPO = 'github.com/gabrlknght/shuffllm';
   const REPO_URL = 'https://' + REPO;
@@ -77,10 +79,53 @@
   };
   const PODIUM = ['#fbbf24', '#d6dde8', '#e09a5b'];
 
+  // ── Grading: stars, tiers (S–F) or both, on one 0–50 points scale ──
+  // The same rules as grading.go: stars give 10 each; a tier gives
+  // step × 50 ÷ 7 (F = 1 … S = 7); with both set, `blend`% comes from the
+  // tier. Keeping adds 50. No grade at all is 0, so F still beats unrated.
+  const TIERS = ['S', 'A', 'B', 'C', 'D', 'E', 'F'];
+  // The standard rank colours: the same everywhere a grade shows, whatever
+  // colours someone gives their own Tiers rows
+  const TIER_COLORS = { S: '#ff6b81', A: '#ff9f43', B: '#ffd43b', C: '#5fd38a', D: '#4dabf7', E: '#9b87f5', F: '#8a94a3' };
+  const STAR_ROW_TIER = { 5: 'S', 4: 'A', 3: 'B', 2: 'C', 1: 'F' }; // a 5★–1★ row's default colour
+  const DEFAULT_GRADING = { grading: 'stars', blend: 50, row_colors: {} };
+  const tierStep = t => { const i = TIERS.indexOf(t); return i < 0 ? 0 : 7 - i; };
+  const tierPoints = t => tierStep(t) * 50 / 7;
+  const half = x => Math.round(x * 2) / 2;
+  const tierFromPoints = p => (p > 0 ? TIERS[7 - Math.max(1, Math.min(7, Math.round(p * 7 / 50)))] : '');
+  const gradingOf = g => (g && ['stars', 'tiers', 'both'].includes(g.grading) ? g : DEFAULT_GRADING);
+  // What a card shows and scores under a grading: points (0–50), the stars
+  // and the tier to show, and whether each of those is the card's own or a
+  // translation of the other (a 4★ card shows as ≈A).
+  function gradeOf(m, g) {
+    g = gradingOf(g);
+    const rating = m.rating || 0, tier = tierStep(m.tier) ? m.tier : '';
+    const stars = rating * 10;
+    let points;
+    if (g.grading === 'tiers') points = tierPoints(tier);
+    else if (g.grading === 'both' && tier && rating) { const w = (g.blend == null ? 50 : g.blend) / 100; points = w * tierPoints(tier) + (1 - w) * stars; }
+    else if (g.grading === 'both' && tier) points = tierPoints(tier);
+    else points = stars;
+    const showStars = g.grading === 'tiers' ? half(points / 10) : rating || (g.grading === 'both' ? half(points / 10) : 0);
+    const ownStars = g.grading !== 'tiers' && rating > 0;
+    const showTier = g.grading === 'stars' ? tierFromPoints(points) : tier || tierFromPoints(points);
+    const ownTier = g.grading !== 'stars' && !!tier;
+    return { points, stars: showStars, ownStars, tier: showTier, ownTier };
+  }
+  // Ties on Ranks: the order of the card's Tiers row (placed cards first), then the name
+  const ladderCmp = (a, b) => { const x = a.ladder_pos || 0, y = b.ladder_pos || 0; return x === y ? 0 : !x ? 1 : !y ? -1 : x - y; };
+  const scoreWith = (m, g) => Math.round(gradeOf(m, g).points + (m.approved ? 50 : 0));
+  // A Tiers row's colour: the person's own, or the rank colour
+  function rowColor(g, set, row) {
+    const own = ((gradingOf(g).row_colors || {})[set] || {})[row];
+    return own || TIER_COLORS[set === 'stars' ? STAR_ROW_TIER[row] : row] || TIER_COLORS.F;
+  }
+
   // Post buttons. {text} is URL-encoded; limit is the site's post length.
 
   const api = {
     SIZES, MAX_PICKS, REPO, REPO_URL, PALETTES,
+    TIERS, TIER_COLORS, STAR_ROW_TIER, gradeOf, scoreWith, rowColor, tierStep, tierPoints, ladderCmp,
     // Each renderer has its own options; set them before drawing.
     renderer(env) {
       const makers = env.makers, t = env.t;
@@ -88,10 +133,12 @@
       const CATEGORIES = ['general', 'coder', 'reasoning', 'chat', 'creative'];
       const safeCat = c => (CATEGORIES.includes(c) ? c : 'general');
       const categoryIcon = cat => ({ coder: '💻', reasoning: '🧠', chat: '💬', creative: '🎨' })[cat] || '🤖';
-      const scoreOf = m => (m.approved ? 50 : 0) + (m.rating || 0) * 10; // same as the page's and the API's
+      const grading = () => (env.grading ? env.grading() : null);
+      const scoreOf = m => scoreWith(m, grading()); // same as the page's and the API's
+      const gradeFor = m => gradeOf(m, grading());
       const use = o => { opts = o; models = env.models() || []; };
       const ranked = (kept) => models.filter(m => m.approved === kept)
-        .sort((a, b) => kept ? scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name) : scoreOf(a) - scoreOf(b) || a.name.localeCompare(b.name));
+        .sort((a, b) => kept ? scoreOf(b) - scoreOf(a) || ladderCmp(a, b) || a.name.localeCompare(b.name) : scoreOf(a) - scoreOf(b) || ladderCmp(b, a) || a.name.localeCompare(b.name));
       const byId = id => models.find(m => m.id === id);
       const emojiOf = m => m.emoji || categoryIcon(m.category);
       const starText = n => '★'.repeat(n || 0) + '☆'.repeat(5 - (n || 0));
@@ -872,13 +919,17 @@
           const to = Number(String(e.detail).split('>')[1]);
           return t('rec.ev.ratedFirst', { to: stars(to) }); // the new rating only: rows are narrow
         }
+        if (e.kind === 'tiered') {
+          const to = String(e.detail).split('>')[1];
+          return to ? t('rec.ev.tieredFirst', { to }) : t('rec.ev.untiered');
+        }
         return t(REC[e.kind] || 'rec.ev.added');
       }
       function drawRecent(c, b, P, u) {
         const box = panel(c, b, P, u, 'stats.recent'), h = hist();
         if (!h) return;
         const when = at => { const d = new Date(at); return d.toLocaleDateString(env.lang(), { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(env.lang(), { hour: '2-digit', minute: '2-digit' }); };
-        const col = { kept: P.green, dropped: P.red, rated: P.gold };
+        const col = { kept: P.green, dropped: P.red, rated: P.gold, tiered: P.gold };
         cardRows(c, box, P, u, (h.recent || []).map(e => {
           const m = byId(e.model_id) || { name: e.name };
           return { m, name: m.name, sub: when(e.at), note: recText(e), noteColor: col[e.kind] || P.dim };
@@ -907,8 +958,11 @@
         for (const id of tr.kept_ids || []) { const m = byId(id), mk = m && makers.makerOf(m); if (mk) { const r = tally.get(mk.id) || { mk, m, n: 0 }; r.n++; tally.set(mk.id, r); } }
         const top = [...tally.values()].sort((a, b) => b.n - a.n)[0];
         let maker = top && top.n >= 2 ? { text: t('trends.s.maker', { name: top.mk.name, n: top.n }), name: top.mk.name, m: top.m } : null;
-        for (const it of tr.items) {
-          const [a, b] = stars(it.detail);
+        // A tier change reads like a re-rating: "re-rated it D → S"
+        const grade = it => it.why === 'tiered' ? String(it.detail || '').split('>').map(x => x || '–') : stars(it.detail);
+        for (let it of tr.items) {
+          const [a, b] = grade(it);
+          if (it.why === 'tiered') it = { ...it, why: 'rated' };
           switch (it.kind) {
             case 'held': say(rising, 'trends.s.held', it); if (maker) { rising.push(maker); maker = null; } break;
             case 'new': say(rising, 'trends.s.new', it); break;
