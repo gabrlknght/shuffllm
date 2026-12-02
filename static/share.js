@@ -39,7 +39,7 @@
   ];
 
   // ── Options (remembered in this browser) ──
-  const DEFAULTS = { mode: 'board', size: 'phone', theme: '', brand: 'large', top: 5, insights: 3, losers: false, meta: true, notes: false, stats: true, title: '', subtitle: '', picks: [], card: null, text: 'plain' };
+  const DEFAULTS = { mode: 'board', size: 'phone', theme: '', brand: 'small', top: 5, insights: 3, losers: false, meta: true, notes: false, stats: true, title: '', subtitle: '', picks: [], card: null, text: 'plain' };
   let opts = { ...DEFAULTS };
   try { Object.assign(opts, JSON.parse(localStorage.getItem('shareOpts') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('shareOpts', JSON.stringify(opts)); } catch (e) {} };

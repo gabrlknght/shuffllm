@@ -127,6 +127,22 @@
   const luminance = hex => { const [r, g, b] = rgbOf(hex).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const bestInk = bg => (contrast(INK_DARK, bg) >= contrast(INK_LIGHT, bg) ? INK_DARK : INK_LIGHT);
+  // A tinted Tiers row: the row colour mixed into the surface, a% at the left
+  // fading to b% at the right. A light row colour (dark ink ≥ 7:1 on it: yellow,
+  // orange, green, lime, sky blue, gold, white) keeps its names in black: on a
+  // dark surface its tint is made strong enough that black text clears 4.5:1
+  // across the whole row. Other colours keep the soft tint and whichever ink
+  // contrasts more. at(fx) is the colour at fx (0 left … 1 right).
+  function rowTint(c, surface, a = 32, b = 10) {
+    let light = contrast(INK_DARK, c) >= 7, lo = b;
+    if (light) {
+      lo = 0; while (lo < 100 && contrast(INK_DARK, mix(c, surface, lo)) < 5) lo++;
+      if (lo >= 100) light = false;
+    }
+    const L = light ? Math.max(lo, b) : b, A = light ? Math.min(100, Math.max(a, L + 10)) : a;
+    const at = fx => mix(c, surface, A - (A - L) * fx);
+    return { a: A, b: L, light, at, ink: light ? INK_DARK : bestInk(at(0)) };
+  }
   // A Tiers row's colour: the person's own, or the rank colour
   function rowColor(g, set, row) {
     const own = ((gradingOf(g).row_colors || {})[set] || {})[row];
@@ -138,7 +154,7 @@
   const api = {
     SIZES, MAX_PICKS, REPO, REPO_URL, PALETTES,
     TIERS, TIER_COLORS, STAR_ROW_TIER, gradeOf, scoreWith, rowColor, tierStep, tierPoints, ladderCmp,
-    mix, contrast, bestInk, INK_DARK, INK_LIGHT,
+    mix, contrast, bestInk, rowTint, INK_DARK, INK_LIGHT,
     // Each renderer has its own options; set them before drawing.
     renderer(env) {
       const makers = env.makers, t = env.t;
@@ -405,7 +421,7 @@
         if (opts.bare) return headHeight(u);
         const y = pad + 10 * u, logo = 96 * u;
         let x = pad;
-        if (img.logo) { c.drawImage(img.logo, x, y, logo, logo); x += logo + 26 * u; }
+        if (img.logo && opts.brand !== 'off') { c.drawImage(img.logo, x, y, logo, logo); x += logo + 26 * u; } // Branding off: no logo by the title either
         const max = W - x - pad;
         c.fillStyle = P.text; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
         const date = new Date().toLocaleDateString(env.lang(), { year: 'numeric', month: 'long' });
@@ -884,7 +900,9 @@
           // the cells: opaque, tinted when the row has its own colour (fading left to right)
           rr(c, cx0, y, cellW, rowH, 14 * u);
           c.fillStyle = P.surface; c.fill();
-          const tintAt = fx => (row.own ? mix(col, P.surface, 32 - 22 * fx) : P.surface); // fx: 0 at the left edge, 1 at the right
+          const tint = row.own ? rowTint(col, P.surface) : null;
+          const tintAt = fx => (tint ? tint.at(fx) : P.surface); // fx: 0 at the left edge, 1 at the right
+          const inkAt = fx => (tint && tint.light ? INK_DARK : bestInk(tintAt(fx))); // light rows: names in black
           if (row.own) {
             const g = c.createLinearGradient(cx0, 0, cx0 + cellW, 0);
             g.addColorStop(0, tintAt(0)); g.addColorStop(1, tintAt(1));
@@ -904,14 +922,13 @@
               c.font = `400 ${Math.round(f.d * 0.56)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = P.text; c.fillText(emojiOf(m), mx, my + f.d * 0.04);
             }
             if (f.kind === 'side') {
-              const nx = x + f.d + 10 * u, bg = tintAt((nx - cx0) / cellW);
+              const nx = x + f.d + 10 * u;
               c.font = `600 ${Math.round(f.fs)}px ${SANS}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-              c.fillStyle = row.own ? bestInk(bg) : P.text;
+              c.fillStyle = row.own ? inkAt((nx - cx0) / cellW) : P.text;
               c.fillText(fit(c, m.name, f.cw - f.d - 10 * u), nx, my + 1 * u);
             } else if (f.names) {
-              const bg = tintAt((mx - cx0) / cellW);
               c.font = `600 ${Math.round(f.fs)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-              c.fillStyle = row.own ? bestInk(bg) : P.text;
+              c.fillStyle = row.own ? inkAt((mx - cx0) / cellW) : P.text;
               c.fillText(fit(c, m.name, f.cw - 2 * u), mx, my + f.d / 2 + f.fs * 0.85);
             }
             shown++;
@@ -919,12 +936,12 @@
           if (f.clip && row.list.length > list.length) {
             const x = cx0 + f.pad + list.length * (f.cw + f.gap) + f.cw / 2;
             c.font = `700 ${Math.round(f.d * 0.42)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillStyle = row.own ? bestInk(tintAt((x - cx0) / cellW)) : P.text;
+            c.fillStyle = row.own ? inkAt((x - cx0) / cellW) : P.text;
             c.fillText('+' + (row.list.length - list.length), x, top + f.d / 2);
           }
           if (!row.list.length) {
             c.font = `500 ${Math.round(Math.min(22 * u, rowH * 0.3))}px ${SANS}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-            c.fillStyle = row.own ? bestInk(tintAt(0.05)) : P.dim;
+            c.fillStyle = row.own ? inkAt(0.05) : P.dim;
             c.globalAlpha = row.own ? 0.8 : 1; c.fillText('—', cx0 + 20 * u, y + rowH / 2); c.globalAlpha = 1;
           }
         });
