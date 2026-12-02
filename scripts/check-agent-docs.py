@@ -8,7 +8,8 @@
 Two lists are checked:
 
   static/agents.json           coding tools: the official pages each tool's
-                               cleanup steps came from (whole readable page)
+                               cleanup steps came from (whole readable page;
+                               for a Discourse forum thread, only its posts)
   scripts/browser-sources.json browser flags and prefs the app window relies
                                on: only the listed 'match' lines of each source
                                file, so unrelated edits don't raise an alarm
@@ -21,7 +22,7 @@ whose listed line is gone is reported as "missing". Standard library only.
 Exit status: 0 nothing changed, 1 something changed or failed (details printed,
 plus a Markdown report in $GITHUB_STEP_SUMMARY when run in GitHub Actions).
 """
-import hashlib, html, json, os, pathlib, re, sys, urllib.request
+import hashlib, html, json, os, pathlib, re, sys, time, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 AGENTS = ROOT / "static" / "agents.json"
@@ -42,10 +43,23 @@ def readable_text(raw):
     return re.sub(r"\s+", " ", t).strip()
 
 
+RETRY_STATUS = (429, 503)  # rate limited (GitHub sends both when throttling)
+RETRY_WAITS = (5, 10, 20)  # seconds, unless the server says how long; 4 attempts in all
+
+
 def fetch(url):
     req = urllib.request.Request(source_url(url), headers={"User-Agent": "shuffllm-docs-check"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+    for attempt in range(len(RETRY_WAITS) + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY_STATUS or attempt == len(RETRY_WAITS):
+                raise
+            after = (e.headers or {}).get("Retry-After", "")
+            wait = min(int(after), 60) if after.isdigit() else RETRY_WAITS[attempt]
+            print(f"  HTTP {e.code} from {req.full_url}, retrying in {wait} s", file=sys.stderr)
+            time.sleep(wait)
 
 
 def matched_lines(body, needles):
@@ -74,7 +88,23 @@ def entries():
             yield "Browser", src["name"], src["url"], src["match"]
 
 
+def discourse_posts(url):
+    """A Discourse thread's posts only, or None if url isn't a thread.
+
+    The thread page itself carries view counts and related topics that change
+    without any new reply, so read the thread's JSON instead."""
+    m = re.match(r"(https://[^/]+/t/(?:[^/?#]+/)?\d+)/?$", url)
+    if not m:
+        return None
+    data = json.loads(fetch(m[1] + ".json?print=true"))
+    posts = data["post_stream"]["posts"]
+    return "\n".join(f"#{p['post_number']} {p['created_at']} {readable_text(p['cooked'])}" for p in posts)
+
+
 def fingerprint(url, match):
+    posts = None if match else discourse_posts(url)
+    if posts is not None:
+        return hashlib.sha256(posts.encode()).hexdigest()
     body = fetch(url)
     text = matched_lines(body, match) if match else readable_text(body)
     return hashlib.sha256(text.encode()).hexdigest()
