@@ -194,6 +194,9 @@ type ScoreModel struct {
 	// made it (never where from), so the card applies the app's own rule
 	Reach    string `json:"reach,omitempty"`
 	Imported bool   `json:"imported,omitempty"`
+	// The Tiers view: the card's tier (S–F, "" for none) and its place in its row
+	Tier      string `json:"tier,omitempty"`
+	LadderPos int    `json:"ladder_pos,omitempty"`
 }
 
 type Scoreboard struct {
@@ -201,6 +204,7 @@ type Scoreboard struct {
 	Version  string       `json:"version"`
 	Revision string       `json:"revision"` // changes whenever anything below does
 	Stats    ScoreStats   `json:"stats"`
+	Grading  Grading      `json:"grading"` // stars, tiers or both, and the Tiers view's row colours (grading.go)
 	Models   []ScoreModel `json:"models"`
 	History  ScoreHistory `json:"history"`
 }
@@ -239,7 +243,7 @@ const (
 
 // buildScoreHistory sums the history table the way the Stats view does
 // (index.html: statsTime, statsMind, statsRecent, recordTally).
-func buildScoreHistory(db *sql.DB, models []ScoreModel, now time.Time) (ScoreHistory, error) {
+func buildScoreHistory(db *sql.DB, models []ScoreModel, now time.Time, g Grading) (ScoreHistory, error) {
 	h := ScoreHistory{Days: []HistoryDay{}, Mind: []HistoryMind{}, Recent: []HistoryEntry{}}
 	rows, err := db.Query(`SELECT id, model_id, name, kind, detail, at FROM history ORDER BY at, id`)
 	if err != nil {
@@ -329,7 +333,7 @@ func buildScoreHistory(db *sql.DB, models []ScoreModel, now time.Time) (ScoreHis
 	for i := len(all) - 1; i >= 0 && len(h.Recent) < historyRecent; i-- {
 		h.Recent = append(h.Recent, all[i])
 	}
-	h.Trends = buildTrends(models, all, now)
+	h.Trends = buildTrends(models, all, now, g)
 	return h, nil
 }
 
@@ -340,17 +344,8 @@ type ScoreStats struct {
 	Left    int `json:"left"`
 }
 
-// scoreOf matches the page's scoreOf (index.html): keep with 50, plus 10 a star.
-func scoreOf(approved *bool, rating int) int {
-	s := rating * 10
-	if approved != nil && *approved {
-		s += 50
-	}
-	return s
-}
-
 func buildScoreboard(db *sql.DB) (Scoreboard, error) {
-	sb := Scoreboard{App: "shuffllm", Version: version, Models: []ScoreModel{}}
+	sb := Scoreboard{App: "shuffllm", Version: version, Models: []ScoreModel{}, Grading: loadGrading(db)}
 	rows, err := db.Query("SELECT " + modelColumns + " FROM models")
 	if err != nil {
 		return sb, err
@@ -364,15 +359,16 @@ func buildScoreboard(db *sql.DB) (Scoreboard, error) {
 		sb.Models = append(sb.Models, ScoreModel{
 			ID: m.ID, Name: m.Name, Provider: publicProvider(m.Provider), Quant: m.Quant, SizeGB: m.SizeGB,
 			Rating: m.Rating, Approved: m.Approved, Notes: m.Notes, Category: m.Category,
-			Emoji: m.Emoji, Caps: m.Caps, Maker: m.Maker, Art: m.Art, Score: scoreOf(m.Approved, m.Rating),
-			Reach: m.Reach, Imported: m.SeedKey != "" || m.ModelPath != "",
+			Emoji: m.Emoji, Caps: m.Caps, Maker: m.Maker, Art: m.Art, Score: scoreOf(m.Approved, m.Rating, m.Tier, sb.Grading),
+			Reach: m.Reach, Imported: m.SeedKey != "" || m.ModelPath != "", Tier: m.Tier, LadderPos: m.LadderPos,
 		})
 	}
 	if err := rows.Err(); err != nil {
 		return sb, err
 	}
 	// Same order as the Ranks view: kept best first, dropped worst first,
-	// ties by name. Unreviewed cards follow, by name.
+	// ties by their order on the Tiers view, then by name. Unreviewed cards
+	// follow, by name.
 	group := func(m ScoreModel) int {
 		switch {
 		case m.Approved == nil:
@@ -393,6 +389,11 @@ func buildScoreboard(db *sql.DB) (Scoreboard, error) {
 			}
 			return a.Score < b.Score
 		}
+		if group(a) != 2 {
+			if c := ladderCmp(a.LadderPos, b.LadderPos); c != 0 {
+				return (c < 0) == (group(a) == 0) // kept: left of the row first; dropped: worst first
+			}
+		}
 		return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 	})
 	kept, dropped := 0, 0
@@ -408,14 +409,15 @@ func buildScoreboard(db *sql.DB) (Scoreboard, error) {
 		}
 	}
 	sb.Stats = ScoreStats{Total: len(sb.Models), Kept: kept, Dropped: dropped, Left: len(sb.Models) - kept - dropped}
-	if sb.History, err = buildScoreHistory(db, sb.Models, time.Now()); err != nil {
+	if sb.History, err = buildScoreHistory(db, sb.Models, time.Now(), sb.Grading); err != nil {
 		return sb, err
 	}
 	body, _ := json.Marshal(struct {
 		S ScoreStats
+		G Grading
 		M []ScoreModel
 		H ScoreHistory
-	}{sb.Stats, sb.Models, sb.History})
+	}{sb.Stats, sb.Grading, sb.Models, sb.History})
 	sum := sha256.Sum256(body)
 	sb.Revision = hex.EncodeToString(sum[:8])
 	return sb, nil

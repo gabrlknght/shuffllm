@@ -47,7 +47,7 @@ func TestTrends(t *testing.T) {
 		{ID: 7, Name: "golf", Rating: 0, Approved: &yes, Place: 6},
 		{ID: 5, Name: "foxtrot", Rating: 1, Approved: &no, Place: 1},
 	}
-	tr := buildTrends(models, es, now)
+	tr := buildTrends(models, es, now, defaultGrading())
 	d := recent.Format("2006-01-02")
 	want := []TrendItem{
 		{Kind: "held", ID: 2, Name: "bravo", To: 1},
@@ -70,7 +70,7 @@ func TestTrends(t *testing.T) {
 	}
 
 	// A quiet month: nothing in the window, the #1 held
-	quiet := buildTrends(models[:1], es[2:5], now) // bravo's entries only
+	quiet := buildTrends(models[:1], es[2:5], now, defaultGrading()) // bravo's entries only
 	if len(quiet.Items) != 1 || quiet.Items[0].Kind != "held" || quiet.Added+quiet.Kept+quiet.Dropped+quiet.Rated != 0 {
 		t.Errorf("quiet: %+v", quiet)
 	}

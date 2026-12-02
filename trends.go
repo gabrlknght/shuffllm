@@ -42,8 +42,8 @@ type Trends struct {
 //	dropped  dropped in the window (From: its place then, 0 if it wasn't kept)
 //	mind     changed your mind Flips times in the window
 //
-// Why says what moved it: "rated" (Detail "3>5"), "kept", or "passed"
-// (other cards moved around it). Date is the day of that change.
+// Why says what moved it: "rated" (Detail "3>5"), "tiered" (Detail "B>A"),
+// "kept", or "passed" (other cards moved around it). Date is the day of that change.
 type TrendItem struct {
 	Kind   string `json:"kind"`
 	ID     int64  `json:"id"`
@@ -58,7 +58,7 @@ type TrendItem struct {
 
 // buildTrends compares the board now (models, in Ranks order with places)
 // with the board rebuilt from history at now - 30 days. entries are oldest first.
-func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time) Trends {
+func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time, g Grading) Trends {
 	t0 := now.AddDate(0, 0, -trendDays)
 	tr := Trends{Since: t0.Local().Format("2006-01-02"), Days: trendDays, Items: []TrendItem{}, KeptIDs: []int64{}}
 	if len(entries) > 0 {
@@ -71,13 +71,17 @@ func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time) Tre
 		approved *bool
 		rating   int
 		rated    bool // a rating is known from history at or before t0
+		tier     string
+		tiered   bool // a tier is known from history at or before t0
 		name     string
 	}
 	past := map[int64]*then{}
-	firstAfter := map[int64]string{} // the first "rated" detail after t0
+	firstAfter := map[int64]string{}     // the first "rated" detail after t0
+	firstTierAfter := map[int64]string{} // the first "tiered" detail after t0
 	type recent struct {
 		added, kept, dropped string // the latest day of each in the window
 		rated, ratedDay      string
+		tiered, tieredDay    string
 		flips                int
 		last                 string // kept or dropped, to count flips
 	}
@@ -99,6 +103,11 @@ func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time) Tre
 				p.exists = true
 				if _, b, ok := ratedPair(e.Detail); ok {
 					p.rating, p.rated = b, true
+				}
+			case "tiered":
+				p.exists = true
+				if _, b, ok := strings.Cut(e.Detail, ">"); ok {
+					p.tier, p.tiered = b, true
 				}
 			case "kept":
 				p.exists, p.approved = true, boolPtr(true)
@@ -143,6 +152,12 @@ func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time) Tre
 			}
 			r.rated, r.ratedDay = e.Detail, d
 			tr.Rated++
+		case "tiered":
+			if _, ok := firstTierAfter[e.ModelID]; !ok {
+				firstTierAfter[e.ModelID] = e.Detail
+			}
+			r.tiered, r.tieredDay = e.Detail, d
+			tr.Rated++
 		}
 	}
 
@@ -170,7 +185,15 @@ func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time) Tre
 				rating = m.Rating
 			}
 		}
-		board = append(board, row{id, p.name, scoreOf(p.approved, rating)})
+		tier := p.tier
+		if !p.tiered {
+			if a, _, ok := strings.Cut(firstTierAfter[id], ">"); ok {
+				tier = a
+			} else if m, ok := current[id]; ok {
+				tier = m.Tier
+			}
+		}
+		board = append(board, row{id, p.name, scoreOf(p.approved, rating, tier, g)})
 	}
 	sort.Slice(board, func(i, j int) bool {
 		if board[i].score != board[j].score {
@@ -197,7 +220,12 @@ func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time) Tre
 		if r == nil {
 			return "passed", "", ""
 		}
-		if r.rated != "" && r.ratedDay >= r.kept {
+		// the latest grade change, if it came after the keep (a tier, if both on one day)
+		// (only what counts in the deck's grading: no tiers in stars mode, no stars in tiers mode)
+		if g.Mode != "stars" && r.tiered != "" && r.tieredDay >= r.kept && (r.tieredDay >= r.ratedDay || g.Mode == "tiers") {
+			return "tiered", r.tiered, r.tieredDay
+		}
+		if g.Mode != "tiers" && r.rated != "" && r.ratedDay >= r.kept {
 			return "rated", r.rated, r.ratedDay
 		}
 		if r.kept != "" {
@@ -217,6 +245,9 @@ func buildTrends(models []ScoreModel, entries []HistoryEntry, now time.Time) Tre
 		w, detail, date := why(r)
 		// A rating explains a move only in its own direction
 		if a, b, ok := ratedPair(detail); ok && w == "rated" && from != 0 && (to < from) != (b > a) {
+			w, detail, date = "passed", "", ""
+		}
+		if a, b, ok := strings.Cut(detail, ">"); ok && w == "tiered" && from != 0 && (to < from) != (tierStep(b) > tierStep(a)) {
 			w, detail, date = "passed", "", ""
 		}
 		switch {

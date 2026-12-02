@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -18,8 +19,8 @@ type HistoryEntry struct {
 	ID      int64     `json:"id"`
 	ModelID int64     `json:"model_id"`
 	Name    string    `json:"name"`
-	Kind    string    `json:"kind"`   // added, kept, dropped, cleared, rated, deleted
-	Detail  string    `json:"detail"` // rated: "3>5"; added: "import" for Import; kept/dropped: "first" when backfilled
+	Kind    string    `json:"kind"`   // added, kept, dropped, cleared, rated, tiered, deleted
+	Detail  string    `json:"detail"` // rated: "3>5"; tiered: "B>A" (an empty side: no tier); added: "import" for Import; kept/dropped: "first" when backfilled
 	At      time.Time `json:"at"`
 }
 
@@ -71,17 +72,41 @@ func verdictKind(before, after *bool) string {
 	}
 }
 
-// logChanges records what an edit changed: the verdict and the rating.
+// logChanges records what an edit changed: the verdict, the rating and the tier.
 // Changes made within a minute of the last one fold into it: an undo (or a
 // swipe straight back) cancels the entry it reverses, and a few star clicks
 // in a row become one "rated" entry. The record shows changes of mind, not slips.
-func logChanges(db *sql.DB, id int64, name string, beforeApproved *bool, beforeRating int, afterApproved *bool, afterRating int) {
+func logChanges(db *sql.DB, id int64, name string, beforeApproved *bool, beforeRating int, beforeTier string, afterApproved *bool, afterRating int, afterTier string) {
 	if k := verdictKind(beforeApproved, afterApproved); k != "" && !foldVerdict(db, id, afterApproved) {
 		logHistory(db, id, name, k, "")
 	}
 	if beforeRating != afterRating && !foldRating(db, id, afterRating) {
 		logHistory(db, id, name, "rated", fmt.Sprintf("%d>%d", beforeRating, afterRating))
 	}
+	if beforeTier != afterTier && !foldTier(db, id, afterTier) {
+		logHistory(db, id, name, "tiered", beforeTier+">"+afterTier)
+	}
+}
+
+// foldTier: a re-grade under a minute after the last one updates it, like foldRating.
+func foldTier(db *sql.DB, id int64, after string) bool {
+	var hid int64
+	var detail string
+	err := db.QueryRow(`SELECT id, detail FROM history WHERE model_id=? AND id=(SELECT MAX(id) FROM history WHERE model_id=?)
+		AND kind='tiered' AND at >= datetime('now', ?)`, id, id, foldWindow).Scan(&hid, &detail)
+	if err != nil {
+		return false
+	}
+	from, _, ok := strings.Cut(detail, ">")
+	if !ok {
+		return false
+	}
+	if from == after {
+		db.Exec(`DELETE FROM history WHERE id=?`, hid)
+	} else {
+		db.Exec(`UPDATE history SET detail=?, at=CURRENT_TIMESTAMP WHERE id=?`, from+">"+after, hid)
+	}
+	return true
 }
 
 const foldWindow = "-60 seconds"
