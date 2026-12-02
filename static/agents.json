@@ -104,7 +104,7 @@
    "name": "OpenCode",
    "mono": "Oc",
    "hue": 0,
-   "verified": "2026-11-30",
+   "verified": "2026-12-02",
    "tested": {"date": "2026-11-24", "with": "Gemma 4 12B, macOS"},
    "docs": [
     "https://opencode.ai/docs/config/",
@@ -145,7 +145,7 @@
    "name": "Codex CLI",
    "mono": "Cx",
    "hue": 180,
-   "verified": "2026-11-30",
+   "verified": "2026-12-02",
    "tested": {"date": "2026-11-24", "with": "Codex default model, macOS"},
    "docs": [
     "https://learn.chatgpt.com/docs/config-file/config-advanced",
@@ -153,7 +153,7 @@
    ],
    "steps": [
     "`~/.codex/config.toml` (or `$CODEX_HOME/config.toml`), profile files `~/.codex/<name>.config.toml`, a trusted project's `.codex/config.toml`, and any system-wide config your install uses. If `model` names a removed model, clear or change it. Remove a `[model_providers.<id>]` table only if nothing else uses it.",
-    "Also check the other keys that name a model: `review_model`, `agents.default_subagent_model`, `memories.consolidation_model` and `memories.extract_model`. Entries under `tui.model_availability_nux` are keyed by model name and can be removed with it.",
+    "Also check the other keys that name a model: `review_model`, `agents.default_subagent_model`, `memories.consolidation_model` and `memories.extract_model`. Entries under `tui.model_availability_nux` are keyed by model name and can be removed with it. If `model_catalog_json` points to a catalog file, remove the model from that file too.",
     "Older files may still contain `[profiles.<name>]` tables, which Codex 0.134 and later ignore.",
     "Models run with `codex --oss` (the `oss_provider` setting or `--local-provider`) belong to Ollama or LM Studio, so remove them there.",
     "Codex's default sandbox blocks network access, and `ollama` reaches its server over the network, even on this computer. If an `ollama` command fails with \"operation not permitted\", don't work around it: tell me to restart Codex with `codex --sandbox workspace-write -c sandbox_workspace_write.network_access=true` (the network setting only works in workspace-write mode), or give me the commands to run myself."
@@ -167,15 +167,16 @@
    "name": "Goose",
    "mono": "Go",
    "hue": 95,
-   "verified": "2026-11-30",
+   "verified": "2026-12-02",
    "docs": [
     "https://github.com/aaif-goose/goose/blob/main/documentation/docs/guides/config-files.md",
-    "https://github.com/aaif-goose/goose/blob/main/documentation/docs/getting-started/providers.md"
+    "https://github.com/aaif-goose/goose/blob/main/documentation/docs/getting-started/providers.md",
+    "https://github.com/aaif-goose/goose/blob/main/crates/oi-kit-local-inference/README.md"
    ],
    "steps": [
-    "`~/.config/goose/config.yaml` (Windows: `%APPDATA%\\Block\\goose\\config\\config.yaml`). Check `providers.<id>.model`, `active_provider`, and the older `GOOSE_MODEL` and `GOOSE_PROVIDER` keys.",
+    "`~/.config/goose/config.yaml` (Windows: `%APPDATA%\\Block\\goose\\config\\config.yaml`). Check `providers.<id>.model`, `active_provider`, and the older `GOOSE_MODEL` and `GOOSE_PROVIDER` keys. `GOOSE_TOOLSHIM_OLLAMA_MODEL` names an Ollama model too.",
     "Custom providers are JSON files in `custom_providers/` next to it. Remove the model from a file's `models` list, or delete the file if it only served removed models.",
-    "Goose's built-in Local provider downloads GGUF files into the shared Hugging Face cache (`~/.cache/huggingface/hub` by default). Delete one only if it's a model to remove and no kept model uses it."
+    "Goose's built-in Local provider downloads GGUF files into the shared Hugging Face cache (`~/.cache/huggingface/hub` by default). Delete one only if it's a model to remove and no kept model uses it. If `LOCAL_LLM_MODEL` is a path to a `.gguf` file or MLX folder instead, that file belongs to me, not the cache: ask me before deleting it."
    ],
    "icon": "tool-icons/goose.svg",
    "icon_source": "https://github.com/aaif-goose/goose/blob/main/documentation/static/img/goose.svg",
@@ -187,7 +188,7 @@
    "mono": "Cu",
    "hue": 0,
    "sat": 0,
-   "verified": "2026-11-30",
+   "verified": "2026-12-02",
    "docs": [
     "https://docs.grok.com/build/agents-window/help/models-and-usage/api-keys",
     "https://forum.cursor.com/t/connecting-local-ai-server-to-cursor-does-not-work/152940"
@@ -225,10 +226,11 @@
    "name": "Claude Code",
    "mono": "CC",
    "hue": 18,
-   "verified": "2026-11-30",
+   "verified": "2026-12-02",
    "tested": {"date": "2026-11-25", "with": "Sonnet 5.5, Linux"},
    "docs": [
     "https://code.claude.com/docs/en/settings.md",
+    "https://code.claude.com/docs/en/managed-settings.md",
     "https://code.claude.com/docs/en/env-vars.md",
     "https://code.claude.com/docs/en/model-config.md",
     "https://code.claude.com/docs/en/sub-agents.md",
@@ -236,7 +238,7 @@
    ],
    "steps": [
     "Settings files: `~/.claude/settings.json` (`CLAUDE_CONFIG_DIR` moves `~/.claude`), and in each project `.claude/settings.json` and `.claude/settings.local.json`. Managed settings win over all of them: `/etc/claude-code/managed-settings.json` on Linux, `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `C:\\Program Files\\ClaudeCode\\managed-settings.json` on Windows. Managed settings may need an admin, so list any change there instead of making it. Remove the `model` line if it names a removed model, and check `fallbackModel`, `modelOverrides`, `modelSettings`, `modelPicker`, `advisorModel`, `availableModels` and `deniedModels` for it too.",
-    "The `env` block of each settings file: `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_CUSTOM_MODEL_OPTION`, `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_AUTO_MODE_MODEL` and the deprecated `ANTHROPIC_SMALL_FAST_MODEL`. Remove `ANTHROPIC_BASE_URL`, and `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY` or `apiKeyHelper`, only if they existed just for the local server or gateway. Shell profiles (`~/.bashrc`, `~/.zshrc`, `~/.profile`; on Windows `$PROFILE`) can set the same variables: read them, but don't edit them. If one sets these for a removed model, tell me which lines to change.",
+    "The `env` block of each settings file: `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_CUSTOM_MODEL_OPTION`, `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_AUTO_MODE_MODEL` and the deprecated `ANTHROPIC_SMALL_FAST_MODEL`. When you remove `ANTHROPIC_CUSTOM_MODEL_OPTION` or an `ANTHROPIC_DEFAULT_*_MODEL`, remove its `_NAME`, `_DESCRIPTION` and `_SUPPORTED_CAPABILITIES` companions too. Remove `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY`, and `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY` or `apiKeyHelper`, only if they existed just for the local server or gateway. Shell profiles (`~/.bashrc`, `~/.zshrc`, `~/.profile`; on Windows `$PROFILE`) can set the same variables: read them, but don't edit them. If one sets these for a removed model, tell me which lines to change.",
     "Subagents (`~/.claude/agents/*.md`, `.claude/agents/*.md`) and skills or commands (`SKILL.md`, `commands/*.md`) can set `model:` in their frontmatter. Change a removed model to `inherit` or an alias such as `sonnet`.",
     "A removed model isn't rejected at startup; the first request fails. `/status` shows which settings file sets the model. Anthropic doesn't support routing Claude Code to non-Claude models, so a local-model setup came through a gateway or an Anthropic-compatible server; the steps above undo it."
    ],
