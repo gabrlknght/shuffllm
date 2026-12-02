@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/Z8P22B24DK"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ShuffLLM on Ko-fi"></a>
+  <a href="https://ko-fi.com/sevendaysin"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ShuffLLM on Ko-fi"></a>
 </p>
 
 <p align="center">
@@ -428,7 +428,7 @@ No, on purpose. Benchmarks rank models in general. This is for deciding which mo
 <details>
 <summary><b>Will it stay free?</b></summary>
 
-Yes. It's GPLv3 with no paid tier. Tips on [Ko-fi](https://ko-fi.com/Z8P22B24DK) are welcome and never required.
+Yes. It's GPLv3 with no paid tier. Tips on [Ko-fi](https://ko-fi.com/sevendaysin) are welcome and never required.
 
 </details>
 
@@ -896,7 +896,7 @@ ShuffLLM is free and open source, and it stays that way: no paid tier, no locked
 
 If it keeps your homelab tidy or makes trying models more fun, you can support it on Ko-fi, once or monthly. Tips go mostly toward [the testing above](#what-the-testing-needs-next): more engines, quants and models in the lab, and more real cleanups. The rest keeps the app maintained, translated and up to date with new runtimes and coding tools. Tips never decide which models come out on top or what gets published.
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z8P22B24DK)
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sevendaysin)
 
 ## License
 
@@ -929,7 +929,7 @@ Most of these sounds are by **MiraclEI**. Thank you! Find more of their work at 
 ---
 
 <p align="center">
-  <a href="https://ko-fi.com/Z8P22B24DK"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ShuffLLM on Ko-fi"></a>
+  <a href="https://ko-fi.com/sevendaysin"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ShuffLLM on Ko-fi"></a>
 </p>
 
 <p align="center">
