@@ -54,9 +54,9 @@
 
 ## Why I made this
 
-Every week brings new models, each with benchmark charts declaring it the best. The charts packed in more data than I could take in, and they never told me what a model was worth until I tried it myself. I'm also wary that some models are tuned to score well on benchmarks, which wins the labs good press more than it gives us better models.
+Every week brings new models, each with benchmarks declaring it "the best at x or y" on metrics I'd never heard of. They're informative, but I found it easier to try a quant myself and see what it can do. I'm also wary that some models are tuned to score well on benchmarks, which over time seems to win good press more than it gives us better models.
 
-So I tested them myself. A few were great. Most weren't. They piled up, and I lost track of which ones to keep. **So I built ShuffLLM to rate every model I run and keep my best. When it's time to clean up, it helps you remove the rest.**
+After testing them myself? A few were solid. Most totally weren't. But they piled up, and I lost track of which ones to keep. ShuffLLM started as a personal tool to keep my LLM collection tidy, since those files are HUGE, too! Right now it handles part of the cleanup, but it overachieves at tracking stats and usage, and I'm very happy to share that with everyone in the 0.9.1 public release.
 
 ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide what stays. Once you've sorted your deck, ✦ Instructions turns your drops into cleanup commands for Ollama and your coding tools' JSON settings, and steps to follow by hand for other runtimes. The commands don't reach every runtime yet, and that's what I'm working on for 1.0.
 
