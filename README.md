@@ -59,7 +59,7 @@ ShuffLLM keeps it hands-on. Your own experience and your own verdicts decide wha
 
 I set out to build a tool that cleans up after your models: rate them, drop the losers, and have your AI assistant clear them out of every runtime and app on your machine. This beta doesn't do all of that yet, which is why it's 0.9 and not 1.0. I'd rather you read it here than find out halfway through a cleanup.
 
-What the beta does well is everything before the cleanup. You rate models by using them, Stats, Trends and Ranks show how they compare over time, and the share images and the Home Assistant card put your results where other people can see them. If you want a scoreboard for your local models, that part is ready.
+What the beta does well is everything before the cleanup. You rate models by using them, Stats, Trends, Ranks and the tier list show how they compare over time, and the share images and the Home Assistant card put your results where other people can see them. If you want a scoreboard for your local models, that part is ready.
 
 The cleanup reaches less than the original plan:
 
@@ -137,6 +137,12 @@ The whole app is open source under the GPLv3, so you can read every line and jud
 
 </details>
 
+### Tier list
+
+**🪜 Tiers** lines your cards up in rows S to F. Drag a card into a row, or select it and press a tier letter. The order inside a row is your ladder, and it breaks ties on Ranks. Grade with stars, with tiers, or with both: in Both, a slider sets how much each counts when a card has a star rating and a tier. Each row can take its own colour, and the card's rank badge keeps the standard colour for its tier, so a shared image reads the same from any deck. A moved card glows, shows how far it climbed or fell, and plays a rising or falling tone.
+
+<p align="center"><img src="docs/screenshots/tiers-dark.png" width="860" alt="The Tiers view in the dark theme: rows S to F with coloured labels, cards with a notched rank badge showing the tier and score, grading set to Both with a 50:50 slider, and two unplaced cards in the New row"></p>
+
 ### Stats and battle records
 
 **📊 Stats** shows your deck by maker: Qwen, Gemma, Llama, Mistral, DeepSeek, Liquid AI and 19 more, recognised from each model's name and shown as the card's art. It also charts what you added, kept and dropped each week, lists the models you changed your mind on most, and shows recent activity. Every card keeps a **battle record** on its back: when it was added, kept, dropped and re-rated. A swipe you undo straight away doesn't count.
@@ -154,7 +160,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
 
 ### Share what you found
 
-**⤴ Share** turns your Ranks, a hand-picked deck or a single card into an image for a phone, a square post or a desktop, or into a plain-text or Markdown list. Post it straight to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn.
+**⤴ Share** turns your Ranks, your tier list, a hand-picked deck or a single card into an image for a phone, a square post or a desktop, or into a plain-text or Markdown list. Post it straight to X, Bluesky, Mastodon, Reddit, Threads or LinkedIn.
 
 <p align="center"><img src="docs/screenshots/share-dark.png" width="860" alt="The Share dialog: options for what to share, size, theme and branding on the left, a live preview of a phone-sized Ranks image on the right, with save, copy and post buttons"></p>
 
@@ -164,11 +170,15 @@ The whole app is open source under the GPLv3, so you can read every line and jud
     <td width="36%" align="center"><img src="docs/screenshots/share-deck-square.png" alt="A square share image: six kept models laid out as trading cards in the light theme"><br><sub>Square · deck</sub></td>
     <td width="36%" align="center"><img src="docs/screenshots/share-card-desktop.png" alt="A desktop-sized share image: one card with its rank, score, details and note beside it"><br><sub>Desktop · one card</sub></td>
   </tr>
+  <tr>
+    <td width="28%" align="center"><img src="docs/screenshots/share-tiers-phone.png" alt="A phone-sized tier list in Neo Skyline: neon S to F labels, each card's logo and name in its row, the city along the bottom"><br><sub>Phone · tier list, Neo Skyline</sub></td>
+    <td width="72%" colspan="2" align="center"><img src="docs/screenshots/share-tiers-square.png" width="420" alt="A square tier list in the light theme: coloured S to F labels, names beside the logos, tinted rows for the rows given their own colour"><br><sub>Square · tier list, light</sub></td>
+  </tr>
 </table>
 
 ### On your Home Assistant dashboard
 
-The [Home Assistant integration](https://github.com/gabrlknght/ha-shuffllm) puts your Ranks, Stats and Trends on a dashboard card that updates within a second of every swipe. Left on **Follow Home Assistant**, it looks like a built-in card in your light or dark theme. Tabs switch between your view, Stats and Trends.
+The [Home Assistant integration](https://github.com/gabrlknght/ha-shuffllm) puts your Ranks, tier list, Stats and Trends on a dashboard card that updates within a second of every swipe. Left on **Follow Home Assistant**, it looks like a built-in card in your light or dark theme. Tabs switch between your view, Stats and Trends.
 
 <p align="center"><img src="docs/screenshots/ha-dashboard-dark.png" width="860" alt="A Home Assistant dashboard in the dark theme with three ShuffLLM cards drawn like built-in cards, each with Ranks, Stats and Trends tabs: My LLM rankings, My LLM stats with tiles, makers and a chart, and My LLM trends with the last 30 days' changes"></p>
 
@@ -470,9 +480,25 @@ Each server's **Name** shows on its cards ("Ollama @ rig") and in the cleanup di
 | 🌀 **Flow** | Scrolling through everything, with ✕ and ✓ on each card |
 | 📋 **Grid** | Comparing, editing and tidying up: hold ✕ to delete a card, or ☑ Select several (Shift+click for a range, Ctrl/⌘+A for all) |
 | 🏆 **Ranks** | Your 10 best and 10 worst |
+| 🪜 **Tiers** | Dragging cards into rows S to F, and ordering them within a row |
 | 📊 **Stats** | Your deck by maker, your choices week by week, and the models you changed your mind on |
+| 📈 **Trends** | What rose and fell in the last 30 days, and why |
 
-Ranks scores 50 points per keep plus 10 per star. Unreviewed models aren't ranked.
+Ranks scores 50 points per keep plus up to 50 for the grade, so every score is 0 to 100. How the grade counts depends on the deck's grading, which you set at the top of the Tiers view:
+
+| Grading | The grade's points |
+|---|---|
+| **Stars** (the default) | 10 per star |
+| **Tiers** | S 50, A 43, B 36, C 29, D 21, E 14, F 7 (even steps of 50 ÷ 7) |
+| **Both** | Whichever the card has; with both, the slider's mix (50:50 to start) |
+
+A card with no grade scores 0 for it, so even an F ranks above an ungraded card. Ties go to the card further left in its Tiers row. Unreviewed models aren't ranked. The grading lives with your deck, so other devices, share images and the Home Assistant card all score the same way.
+
+#### Tiers
+
+Drag a card into a row, on a touch screen too. Or click a card and press <kbd>S</kbd> <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> <kbd>E</kbd> <kbd>F</kbd> (<kbd>1</kbd> to <kbd>5</kbd> when grading in stars, where the rows are 5★ to 1★), <kbd>N</kbd> to send it back to New, and <kbd>←</kbd> <kbd>→</kbd> to move it along its row. A card's keep status changes with one click on its label. Every move can be undone.
+
+Hover over a row's letter and its swatch sets the row's colour. A coloured row is tinted all the way across, in the app and in share images. Text on a coloured row is dark or light, whichever has the higher contrast (WCAG 4.5:1 or better), and light colours keep their names in black. The rank badge on each card keeps the standard colour for its tier: S rose, A orange, B yellow, C green, D blue, E violet, F grey. A badge for a grade worked out from the other scale (≈ A for a 4.5★ card) has a lighter fill.
 
 ### Themes
 
@@ -502,6 +528,7 @@ It starts on Full, on Calm in Firefox-based browsers such as Zen and LibreWolf, 
 | Share | Image |
 |---|---|
 | 🏆 **Ranks** | Your top 3, 5 or 10, with the losers if you like |
+| 🪜 **Tiers** | Your tier list, in your row colours |
 | 🃏 **Deck** | Up to 12 cards you pick, laid out as trading cards |
 | 🂠 **One card** | A single card, with its rank and score |
 | 📊 **Stats** | Your numbers, makers, swipes over time and changes of mind |
@@ -511,7 +538,7 @@ Each comes in three sizes: phone (1080 × 1920), square (1080 × 1080) and deskt
 
 The X, Bluesky, Mastodon, Reddit, Threads and LinkedIn buttons open that site's post box with a short list filled in, headed with the day you share it. It ends with "Made with ShuffLLM · shuffllm.app" and #ShuffLLM #LocalLLM #homelab; with branding off, just #LocalLLM #homelab. A link can't carry an image, so the button copies it first: paste it into the post. Browsers only copy images on `https` or `localhost`, so when you open the deck over your network on plain `http`, the button saves the image as a JPG instead, to attach to the post. A note under the buttons says which one happens.
 
-Branding along the bottom has three settings. **Large** shows the logo, the GitHub link and the Made by Harbinger badge. **Small** is one line. **Off** removes it from both the image and the text. Provider details and deck totals can be switched off, and notes stay out unless you tick them. The image is drawn in the app and goes nowhere until you save, copy or post it.
+Branding has three settings. **Large** shows the logo, the GitHub link and the Made by Harbinger badge along the bottom. **Small**, the default, is one line. **Off** removes it from both the image and the text, along with the logo beside the title. When the deck grades in tiers or both, Ranks rows end in each card's rank badge and a shared card carries it as a stamp. Provider details and deck totals can be switched off, and notes stay out unless you tick them. The image is drawn in the app and goes nowhere until you save, copy or post it.
 
 </details>
 
@@ -710,7 +737,7 @@ Containers can't reach Ollama or LM Studio on `127.0.0.1`. Start Ollama with `OL
 - Apart from that, it makes no outside requests, since fonts and everything else are built in. It only contacts model servers you add or scan, and only on your computer and network (loopback, private, link-local and 100.64/10 addresses), checked on each connection after DNS. `ALLOW_PUBLIC_SOURCES=1` allows others. It never connects to cloud metadata addresses.
 - It only reads model lists. Removing a model happens when you run the cleanup commands yourself, in your own terminal. For a model on another machine, the dialog gives you the commands to run there. ShuffLLM never connects to it to delete anything.
 - Model names and paths go into a command only when they're safe in a shell. A model whose name or path holds shell characters gets no command, only "check it by hand". The settings clean-up backs up each file it changes and never removes a kept model's entries.
-- `VIEW_KEY` gives people a view-only key: they see the deck, Ranks, Stats and Trends, without servers, paths, machine names or the controls to change anything.
+- `VIEW_KEY` gives people a view-only key: they see the deck, Ranks, the tier list, Stats and Trends, without servers, paths, machine names or the controls to change anything.
 - `SCAN=off`, `SOURCES_LOCKED=1` and `READ_ONLY=1` take abilities away: no network scan, a fixed list of servers, or no changes at all.
 - `audit.log` in the data folder (owner-only) records sign-ins, network scans and changes to the networks to scan, saved servers added, changed or removed, the Home Assistant token, and cleanup commands copied. Never keys or the commands' text.
 - A saved server's API key is only ever sent to that server's own address.

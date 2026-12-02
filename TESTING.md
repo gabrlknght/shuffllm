@@ -250,9 +250,10 @@ A real run takes an evening and covers one app, one model and one OS. The lab co
 
 | What | How | Result for 0.9 |
 |---|---|---|
-| The app | 67 Go tests and a fuzz test across 19 files, the cleanup's name check in JavaScript, the settings clean-up command run through bash, `go vet` and `govulncheck` on every release build | All pass |
+| The app | 83 Go tests and a fuzz test across 22 files, the cleanup's name check in JavaScript, the settings clean-up command run through bash, `go vet` and `govulncheck` on every release build | All pass |
 | Release archives | CI unpacks and smoke-tests the real archive on Linux x86-64 and ARM64, macOS Apple silicon and Intel, and Windows | Publishes only if all five pass |
-| Home Assistant | The integration and card run in a real Home Assistant container, in its light and dark themes | Works with the stable release |
+| Tier Ladder | Go tests for the grading math, settings, ladder order, tier history and Trends. In headless Chromium: dragging and keyboard grading, undo, row colours, the 15-second row hint, and the tier list image in all three looks and sizes. A contrast check of every row colour against every look's background | All pass. Every text on a coloured row is 4.5:1 or better |
+| Home Assistant | The integration and card run in a real Home Assistant container, in its light and dark themes | Works with the stable release. The card's Tiers view was checked in a stand-in dashboard page, not yet in a real Home Assistant |
 
 ## What isn't covered
 
