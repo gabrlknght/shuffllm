@@ -1596,6 +1596,10 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .tier-slots.tinted { background: linear-gradient(90deg, var(--tint-a, color-mix(in srgb, var(--rc) 34%, var(--surface2))), var(--tint-b, color-mix(in srgb, var(--rc) 12%, var(--surface2)))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 50%, transparent); }
 .tier-empty { align-self: center; padding: 0 8px; font-size: 0.78rem; color: var(--text-dim); }
 .tier-slots.tinted .tier-empty { color: var(--slot-ink); font-weight: 600; }
+/* "Drag a card here" stays hidden; it fades in, faint, only after 15 seconds with nothing happening on the page */
+.drop-hint { opacity: 0; transition: opacity 0.2s; }
+body.tiers-idle .drop-hint { opacity: 0.5; transition: opacity 1.2s; }
+@media (prefers-reduced-motion: reduce) { .drop-hint, body.tiers-idle .drop-hint { transition: none; } }
 .tchip { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px 9px; align-items: center; width: 236px; padding: 6px 8px; border-radius: 10px;
   background: var(--surface); border: 1px solid var(--border); color: var(--text); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .view-only .tchip { cursor: pointer; touch-action: auto; }
@@ -2880,7 +2884,17 @@ function tierChipCard(m) {
     <span class="tc-sub">${mode === 'tiers' ? '' : starsHTML(g.stars, g.ownStars ? '' : 'derived')}<button type="button" class="tc-keep" data-keep="${m.id}" style="--k:${keep[1]}" title="${esc(t('tier.keepTip'))}">${esc(t(keep[0]))}</button></span>
   </div>`;
 }
+// The empty rows' hint shows only after 15 s of no input on the page; any input hides it again
+const TIER_HINT_IDLE = 15000;
+let tierIdleTimer = 0;
+function tierIdleReset() {
+  document.body.classList.remove('tiers-idle');
+  clearTimeout(tierIdleTimer);
+  if (currentView === 'tiers') tierIdleTimer = setTimeout(() => document.body.classList.add('tiers-idle'), TIER_HINT_IDLE);
+}
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, tierIdleReset, { passive: true, capture: true }));
 function renderTiers(container) {
+  tierIdleReset(); // the hint's 15 s start when the view is drawn
   const mode = grading.grading, set = tierSet();
   const rows = tierRows().map(r => {
     const own = ownRowColor(r), c = rowColor(r), cards = rowCards(r);
@@ -2888,7 +2902,7 @@ function renderTiers(container) {
     return `<div class="tier-row" data-row="${r}" style="--rc:${c}">
       <button type="button" class="tier-label" data-to="${r}" style="--ink:${inkOn(c)}" aria-label="${esc(t('tier.moveTo', { row: name }))}">${set === 'stars' ? `${r}<small>★</small>` : r}
         <span class="tier-swatch" role="button" tabindex="0" data-swatch="${r}" aria-label="${esc(t('tier.rowColor', { row: name }))}" title="${esc(t('tier.rowColorTip'))}"></span></button>
-      <div class="tier-slots${own ? ' tinted' : ''}"${own ? ` style="${slotStyle(c)}"` : ''}>${cards.map(tierChipCard).join('') || `<span class="tier-empty">${esc(t('tier.emptyRow'))}</span>`}</div>
+      <div class="tier-slots${own ? ' tinted' : ''}"${own ? ` style="${slotStyle(c)}"` : ''}>${cards.map(tierChipCard).join('') || `<span class="tier-empty drop-hint">${esc(t('tier.emptyRow'))}</span>`}</div>
     </div>`;
   });
   const loose = models.filter(m => !rowOfCard(m)).sort((a, b) => ShareDraw.ladderCmp(a, b) || a.name.localeCompare(b.name));
