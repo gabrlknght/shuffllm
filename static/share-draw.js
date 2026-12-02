@@ -835,13 +835,13 @@
         const longest = fs => { c.font = `600 ${Math.round(fs)}px ${SANS}`; return Math.max(0, ...rows.flatMap(r => r.list.map(m => c.measureText(m.name).width))); };
         const fits = (ch, per) => { const lines = Math.max(1, ...rows.map(r => Math.ceil(r.list.length / per))); return lines * ch + (lines - 1) * lineGap + 2 * pad <= rowH; };
         const layouts = [
-          { kind: 'under', min: 44 * u, max: Math.min(rowH * 0.62, 104 * u) },
+          { kind: 'under', min: 60 * u, max: Math.min(rowH * 0.62, 104 * u) }, // below this, names under logos get too small to read
           { kind: 'side', min: 30 * u, max: Math.min(rowH - 2 * pad, 64 * u) },
           { kind: 'logos', min: 26 * u, max: Math.min(rowH - 2 * pad, 104 * u) },
         ];
         for (const L of layouts) {
           for (let d = L.max; d >= L.min; d -= 2 * u) {
-            const fs = L.kind === 'under' ? Math.max(15 * u, d * 0.27) : L.kind === 'side' ? Math.max(16 * u, Math.min(d * 0.46, 26 * u)) : 0;
+            const fs = L.kind === 'under' ? Math.max(17 * u, d * 0.27) : L.kind === 'side' ? Math.max(16 * u, Math.min(d * 0.46, 26 * u)) : 0;
             const gap = L.kind === 'logos' ? 10 * u : L.kind === 'side' ? 14 * u : 8 * u;
             const minW = L.kind === 'under' ? Math.max(d * 1.6, 70 * u) : L.kind === 'side' ? d + 10 * u + 80 * u : d;
             const ch = L.kind === 'under' ? d + fs * 1.55 : d;
@@ -890,7 +890,7 @@
         // Neo Skyline: the rows end above the dense part of the city, so the F row
         // never sits on the buildings (they fade in over their top 40%)
         if (P.neon && box.H && !opts.fit) bottom = Math.min(bottom, box.H - Math.round(Math.min(box.H * 0.3, Math.max(box.H * 0.22, box.W * 0.34))) * 0.72 - noteH);
-        const rowH = Math.min(190 * u, (bottom - box.y - gap * (n - 1)) / n);
+        const rowH = opts.fit ? TIER_FIT_ROW * u : Math.min(190 * u, (bottom - box.y - gap * (n - 1)) / n); // fitted: the height fitBody planned
         const lw = Math.max(84 * u, Math.min(rowH * 0.95, 150 * u)), cx0 = box.x + lw + 14 * u, cellW = box.x + box.w - cx0;
         const f = tierChipFit(c, rows, cellW, rowH, u);
         let shown = 0;
@@ -1308,7 +1308,10 @@
         if (opts.mode === 'stats') return statsFit(w, null);
         if (opts.mode === 'trends') return trendsFit(w, null);
         if (opts.mode === 'card') return w >= 1100 ? 640 : Math.min(w, 560) / 0.7;
-        if (opts.mode === 'tiers') { const d = tierRowsData(), n = d.rows.length; return n * TIER_FIT_ROW + (n - 1) * 12 + (d.loose ? 44 : 0); }
+        if (opts.mode === 'tiers') { // Neo Skyline: room at the bottom, so the city sits under the rows, not behind the F row
+          const d = tierRowsData(), n = d.rows.length;
+          return n * TIER_FIT_ROW + (n - 1) * 12 + (d.loose ? 44 : 0) + (palette().neon ? Math.round(w * 0.22) : 0);
+        }
         if (opts.mode === 'board') {
           const secs = [ranked(true).slice(0, opts.top)];
           if (opts.losers) secs.push(ranked(false).slice(0, opts.top));
