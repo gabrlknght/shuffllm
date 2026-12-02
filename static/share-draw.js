@@ -186,6 +186,7 @@
 
       function defaultTitle() {
         if (opts.mode === 'board') return t('share.titleBoard');
+        if (opts.mode === 'tiers') return t('share.titleTiers');
         if (opts.mode === 'card') return t('share.titleCard'); // the card itself shows the name
         if (opts.mode === 'stats') return t('share.titleStats');
         if (opts.mode === 'trends') return t('share.titleTrends');
@@ -540,13 +541,17 @@
       function rowGeom(c, w, h) {
         const k = Math.min(h / 120, w / 620), th = Math.min(68 * k, h * 0.62), tw = th * 0.7; // narrow columns: smaller text, whole names
         c.font = scoreFont(k);
-        const scoreW = Math.max(c.measureText('100').width, (c.font = ptsFont(k), c.measureText(t('share.pts')).width));
+        const badgeH = Math.min(h * 0.8, 96 * k), badgeW = badgeH * 38 / 44;
+        const scoreW = tiered() ? badgeW : Math.max(c.measureText('100').width, (c.font = ptsFont(k), c.measureText(t('share.pts')).width));
         const text = 18 * k + 2 * tw + tw * 0.12 + 22 * k + 76 * k;
         const right = w - 18 * k - scoreW - 18 * k;
         c.font = `400 ${Math.round(30 * k)}px ${SANS}`;
         const starW = c.measureText('★★★★★').width + 20 * k;
-        return { k, th, tw, scoreW, text, right, starW };
+        return { k, th, tw, scoreW, text, right, starW, badgeH, badgeW };
       }
+      // Tiers or both: board rows end in a rank badge, cards get a grade stamp
+      const tiered = () => ['tiers', 'both'].includes((grading() || {}).grading);
+      const starsShown = m => ((grading() || {}).grading === 'tiers' ? -1 : Math.round(gradeFor(m).stars)); // -1: no stars at all
       const scoreFont = k => `700 ${Math.round(30 * k)}px ${SANS}`;
       const ptsFont = k => `600 ${Math.round(16 * k)}px ${SANS}`;
       // Stars go beside the names only if every name in the column fits.
@@ -569,18 +574,22 @@
         else c.fillText(emojiOf(m), cx - 46 * k, y + h / 2 + 2 * k);
         c.textAlign = 'center'; c.fillStyle = P.dim;
         const sx = x + w - 18 * k - g.scoreW / 2;
-        c.font = scoreFont(k); c.fillText(String(scoreOf(m)), sx, y + h / 2 - 8 * k);
-        c.font = ptsFont(k); c.fillText(t('share.pts'), sx, y + h / 2 + 17 * k);
+        if (tiered()) rankBadge(c, sx - g.badgeW / 2, y + (h - g.badgeH) / 2, g.badgeW, g.badgeH, m, P);
+        else {
+          c.font = scoreFont(k); c.fillText(String(scoreOf(m)), sx, y + h / 2 - 8 * k);
+          c.font = ptsFont(k); c.fillText(t('share.pts'), sx, y + h / 2 + 17 * k);
+        }
+        const sn = starsShown(m);
         const right = x + g.right, starSize = Math.round(30 * k), starW = g.starW;
         const max = besideStars ? right - starW - cx : right - cx;
-        if (besideStars) stars(c, right, y + h / 2, starSize, m.rating, P, 'right');
+        if (besideStars && sn >= 0) stars(c, right, y + h / 2, starSize, sn, P, 'right');
         const meta = opts.meta ? metaOf(m).join(' · ') : '';
         const twoLines = meta || !besideStars;
         c.textAlign = 'left'; c.fillStyle = P.text; c.font = `700 ${Math.round(34 * k)}px ${SANS}`;
         c.fillText(fit(c, m.name, max), cx, y + h / 2 - (twoLines ? 16 * k : 0));
         if (twoLines) {
           let mx = cx;
-          if (!besideStars) mx += stars(c, cx, y + h / 2 + 22 * k, Math.round(24 * k), m.rating, P) + 14 * k;
+          if (!besideStars && sn >= 0) mx += stars(c, cx, y + h / 2 + 22 * k, Math.round(24 * k), sn, P) + 14 * k;
           if (meta) {
             c.fillStyle = P.dim; c.font = `500 ${Math.round(23 * k)}px ${SANS}`; c.textAlign = 'left';
             c.fillText(fit(c, meta, (besideStars ? right - starW : right) - mx), mx, y + h / 2 + 22 * k); // never under the stars
@@ -604,9 +613,9 @@
         c.fillText(fit(c, m.name, right - nx), nx, cy + 1);
         const ly = y + h - 28;
         c.font = `700 22px ${SANS}`; c.textAlign = 'right'; c.fillStyle = P.dim;
-        const score = `${scoreOf(m)} ${t('share.pts')}`; c.fillText(score, right, ly);
+        const score = tiered() ? `${gradeFor(m).tier || '–'} · ${scoreOf(m)}` : `${scoreOf(m)} ${t('share.pts')}`; c.fillText(score, right, ly);
         const sw = c.measureText(score).width;
-        let lx = x + 16 + stars(c, x + 16, ly, 22, m.rating, P) + 14;
+        let lx = x + 16 + (starsShown(m) >= 0 ? stars(c, x + 16, ly, 22, starsShown(m), P) + 14 : 0);
         const meta = opts.meta ? metaOf(m).join(' · ') : '';
         if (meta) { c.fillStyle = P.dim; c.font = `500 20px ${SANS}`; c.textAlign = 'left'; c.fillText(fit(c, meta, right - sw - 14 - lx), lx, ly); }
       }
@@ -667,6 +676,10 @@
           rr(c, x + 12 * k, y + 12 * k, lw, 30 * k, 15 * k); c.fillStyle = kept ? '#047857' : '#b91c1c'; c.fill();
           c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(label, x + 23 * k, y + 28 * k);
         }
+        if (tiered()) { // the grade stamp: the rank badge, top right of the art
+          const sh = Math.min(artH * 0.42, 74 * k), sw = sh * 38 / 44;
+          rankBadge(c, x + w - 12 * k - sw, y + 12 * k, sw, sh, m, P, true);
+        }
         // body
         const bx = x + 18 * k, bw = w - 36 * k;
         let by = y + artH + 30 * k;
@@ -687,7 +700,7 @@
           });
           if (m.quant || m.size_gb) by += 36 * k;
         }
-        stars(c, bx, by, Math.round(24 * k), m.rating, P); by += 34 * k;
+        if (starsShown(m) >= 0) { stars(c, bx, by, Math.round(24 * k), starsShown(m), P); by += 34 * k; }
         if (opts.notes && m.notes) {
           c.fillStyle = P.dim; c.font = `italic 400 ${Math.round(16 * k)}px ${SANS}`;
           const room = Math.max(1, Math.floor((y + h - 44 * k - by) / (22 * k)));
@@ -740,7 +753,7 @@
         sized(c, 700, DISPLAY, Math.round(54 * u), m.name, w, Math.round(30 * u));
         wrap(c, m.name, w, 2).forEach(l => { c.fillText(l, x, y + 40 * u); y += 64 * u; });
         y += 20 * u;
-        stars(c, x, y + 20 * u, Math.round(44 * u), m.rating, P); y += 80 * u;
+        if (starsShown(m) >= 0) { stars(c, x, y + 20 * u, Math.round(44 * u), starsShown(m), P); y += 80 * u; }
         c.textBaseline = 'middle';
         const facts = [];
         if (m.approved !== null && m.approved !== undefined) {
@@ -757,6 +770,175 @@
         }
         return { shown: 1, wanted: 1 };
       }
+
+      // ── Tiers ──
+      // A rank badge: the Tiers view's notched tab, tier letter over the score.
+      // Fixed rank colours; a translated grade (from stars) fades its fill, never its text.
+      function rankBadge(c, x, y, w, h, m, P, lift) {
+        const g = gradeFor(m), col = g.tier ? TIER_COLORS[g.tier] : TIER_COLORS.F, light = theme() === 'light';
+        const path = () => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h * 0.89); c.lineTo(x + w / 2, y + h); c.lineTo(x, y + h * 0.89); c.closePath(); };
+        c.save();
+        if (!g.tier) c.globalAlpha = 0.6;
+        const surf = P.surface, derived = g.tier && !g.ownTier;
+        // an opaque base in the badge's own shape (with a soft shadow when it sits on art)
+        c.save(); if (lift) { c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = h * 0.14; c.shadowOffsetY = h * 0.04; }
+        path(); c.fillStyle = surf; c.fill(); c.restore();
+        path(); c.fillStyle = col + (derived ? '38' : '73'); c.fill(); // the rim: 22% / 45%
+        const i = Math.max(1.5, w * 0.04);
+        c.save(); c.translate(x + w / 2, y + h / 2); c.scale((w - 2 * i) / w, (h - 2 * i) / h); c.translate(-x - w / 2, -y - h / 2);
+        const gr = c.createLinearGradient(x, y, x + w * 0.2, y + h);
+        gr.addColorStop(0, mix(col, surf, 38)); gr.addColorStop(1, mix(col, surf, 22));
+        path(); c.globalAlpha *= derived ? 0.45 : 1; c.fillStyle = gr; c.fill();
+        c.restore();
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = mix(col, P.text, light ? 40 : 55); c.font = `900 ${Math.round(h * 0.41)}px ${DISPLAY}`;
+        c.fillText(g.tier || '–', x + w / 2, y + h * 0.33);
+        c.fillStyle = col + '80'; c.fillRect(x + w / 2 - w * 0.32, y + h * 0.56, w * 0.64, Math.max(1, h * 0.022));
+        c.fillStyle = P.text; c.font = `900 ${Math.round(h * 0.24)}px ${DISPLAY}`;
+        c.fillText(String(scoreOf(m)), x + w / 2, y + h * 0.72);
+        c.restore();
+      }
+      const tierSetOf = () => ((grading() || {}).grading === 'tiers' || (grading() || {}).grading === 'both' ? 'tiers' : 'stars');
+      // The Tiers view's rows, top to bottom, each with its cards in ladder order
+      function tierRowsData() {
+        const set = tierSetOf(), names = set === 'stars' ? ['5', '4', '3', '2', '1'] : TIERS;
+        const rowOf = m => (set === 'stars' ? (m.rating > 0 ? String(m.rating) : '') : (tierStep(m.tier) ? m.tier : ''));
+        const rows = names.map(r => {
+          const own = ((grading() || {}).row_colors || {})[set] || {};
+          return { r, set, own: !!own[r], color: rowColor(grading(), set, r), list: models.filter(m => rowOf(m) === r).sort((a, b) => ladderCmp(a, b) || scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name)) };
+        });
+        return { set, rows, loose: models.filter(m => !rowOf(m)).length };
+      }
+      // How the chips fit. Three layouts, tried in order: names under the logos
+      // (tall rows), names beside them (short rows, e.g. square pictures), logos
+      // only. Each takes the biggest logo for which every row's cards fit its
+      // height, wrapping onto more lines; chips widen into free room for long names.
+      function tierChipFit(c, rows, cellW, rowH, u) {
+        const pad = 10 * u, room = cellW - 2 * pad, lineGap = 6 * u;
+        const most = per => Math.max(1, ...rows.map(r => Math.min(per, r.list.length)));
+        const longest = fs => { c.font = `600 ${Math.round(fs)}px ${SANS}`; return Math.max(0, ...rows.flatMap(r => r.list.map(m => c.measureText(m.name).width))); };
+        const fits = (ch, per) => { const lines = Math.max(1, ...rows.map(r => Math.ceil(r.list.length / per))); return lines * ch + (lines - 1) * lineGap + 2 * pad <= rowH; };
+        const layouts = [
+          { kind: 'under', min: 44 * u, max: Math.min(rowH * 0.62, 104 * u) },
+          { kind: 'side', min: 30 * u, max: Math.min(rowH - 2 * pad, 64 * u) },
+          { kind: 'logos', min: 26 * u, max: Math.min(rowH - 2 * pad, 104 * u) },
+        ];
+        for (const L of layouts) {
+          for (let d = L.max; d >= L.min; d -= 2 * u) {
+            const fs = L.kind === 'under' ? Math.max(15 * u, d * 0.27) : L.kind === 'side' ? Math.max(16 * u, Math.min(d * 0.46, 26 * u)) : 0;
+            const gap = L.kind === 'logos' ? 10 * u : L.kind === 'side' ? 14 * u : 8 * u;
+            const minW = L.kind === 'under' ? Math.max(d * 1.6, 70 * u) : L.kind === 'side' ? d + 10 * u + 80 * u : d;
+            const ch = L.kind === 'under' ? d + fs * 1.55 : d;
+            let per = Math.max(1, Math.floor((room + gap) / (minW + gap)));
+            if (!fits(ch, per)) continue;
+            let cw = minW;
+            if (L.kind !== 'logos') { // widen into the free room, up to the longest name
+              const share = (room + gap) / most(per) - gap, text = longest(fs) + 6 * u;
+              cw = Math.max(minW, Math.min(share, L.kind === 'side' ? d + 10 * u + text : text, 340 * u));
+              per = Math.max(1, Math.floor((room + gap) / (cw + gap)));
+            }
+            return { kind: L.kind, d, fs, cw, ch, gap, pad, per, names: L.kind !== 'logos' };
+          }
+        }
+        const d = 26 * u; // too many: one line each, the rest counted
+        return { kind: 'logos', d, fs: 0, cw: d, ch: d, gap: 8 * u, pad, per: Math.max(1, Math.floor((room + 8 * u) / (d + 8 * u))), names: false, clip: true };
+      }
+      function tierLabel(c, x, y, w, h, row, P, u) {
+        const col = row.color, txt = row.set === 'stars' ? row.r + '★' : row.r;
+        const size = Math.round(Math.min(h * 0.5, w * (row.set === 'stars' ? 0.38 : 0.52)));
+        c.save();
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        const neonOK = P.neon && contrast(col, P.bg) >= 3; // a neon outline needs a colour that shows on the night
+        if (neonOK) { // Neo Skyline: a neon sign in the row's colour, on an opaque dark plate
+          rr(c, x, y, w, h, 14 * u); c.fillStyle = P.bg; c.fill();
+          c.fillStyle = col + '1f'; c.fill();
+          c.shadowColor = col; c.shadowBlur = 18 * u;
+          c.strokeStyle = col; c.lineWidth = 3.5 * u; c.stroke();
+          c.font = `italic 800 ${Math.round(size * 1.12)}px ${SANS}`; c.fillStyle = col;
+          c.fillText(txt, x + w / 2, y + h / 2 + 2 * u);
+        } else {
+          rr(c, x, y, w, h, 14 * u); c.fillStyle = col; c.fill();
+          c.strokeStyle = (P.text.length === 7 ? P.text : '#ffffff') + '24'; c.lineWidth = 1.5 * u; c.stroke(); // an edge for near-black or near-white rows
+          c.font = `900 ${size}px ${DISPLAY}`; c.fillStyle = bestInk(col);
+          c.fillText(txt, x + w / 2, y + h / 2 + 2 * u);
+        }
+        c.restore();
+      }
+      // The tier list: one row per tier (5★–1★ when the deck grades in stars),
+      // in the person's row colours. Names under the logos get dark or light ink by
+      // WCAG contrast with the tint right behind them.
+      function drawTierList(c, box, P, u) {
+        const data = tierRowsData(), rows = data.rows, n = rows.length;
+        const noteH = data.loose ? 44 * u : 0, gap = 12 * u;
+        let bottom = box.y + box.h - noteH;
+        // Neo Skyline: the rows end above the dense part of the city, so the F row
+        // never sits on the buildings (they fade in over their top 40%)
+        if (P.neon && box.H && !opts.fit) bottom = Math.min(bottom, box.H - Math.round(Math.min(box.H * 0.3, Math.max(box.H * 0.22, box.W * 0.34))) * 0.72 - noteH);
+        const rowH = Math.min(190 * u, (bottom - box.y - gap * (n - 1)) / n);
+        const lw = Math.max(84 * u, Math.min(rowH * 0.95, 150 * u)), cx0 = box.x + lw + 14 * u, cellW = box.x + box.w - cx0;
+        const f = tierChipFit(c, rows, cellW, rowH, u);
+        let shown = 0;
+        rows.forEach((row, i) => {
+          const y = box.y + i * (rowH + gap), col = row.color;
+          tierLabel(c, box.x, y, lw, rowH, row, P, u);
+          // the cells: opaque, tinted when the row has its own colour (fading left to right)
+          rr(c, cx0, y, cellW, rowH, 14 * u);
+          c.fillStyle = P.surface; c.fill();
+          const tintAt = fx => (row.own ? mix(col, P.surface, 32 - 22 * fx) : P.surface); // fx: 0 at the left edge, 1 at the right
+          if (row.own) {
+            const g = c.createLinearGradient(cx0, 0, cx0 + cellW, 0);
+            g.addColorStop(0, tintAt(0)); g.addColorStop(1, tintAt(1));
+            c.fillStyle = g; c.fill();
+            if (P.neon) { c.save(); c.shadowColor = col; c.shadowBlur = 14 * u; c.strokeStyle = col + 'aa'; c.lineWidth = 2 * u; c.stroke(); c.restore(); }
+            else { c.strokeStyle = contrast(col, P.surface) < 1.4 ? P.border : col + '8c'; c.lineWidth = 2 * u; c.stroke(); } // white rows on white keep an edge
+          } else { c.strokeStyle = P.border; c.lineWidth = 2 * u; c.stroke(); }
+          const per = f.per, lines = f.clip ? 1 : Math.max(1, Math.ceil(row.list.length / per));
+          const blockH = lines * f.ch + (lines - 1) * 6 * u, top = y + (rowH - blockH) / 2;
+          const list = f.clip ? row.list.slice(0, per - (row.list.length > per ? 1 : 0)) : row.list;
+          list.forEach((m, j) => {
+            const li = Math.floor(j / per), x = cx0 + f.pad + (j % per) * (f.cw + f.gap), mx = f.kind === 'side' ? x + f.d / 2 : x + f.cw / 2, my = top + li * (f.ch + 6 * u) + f.d / 2;
+            const logo = makerImg(m);
+            if (logo) logoDisc(c, mx, my, f.d / 2, logo, frontierOf(m));
+            else {
+              c.beginPath(); c.arc(mx, my, f.d / 2, 0, Math.PI * 2); c.fillStyle = P.surface2; c.fill();
+              c.font = `400 ${Math.round(f.d * 0.56)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = P.text; c.fillText(emojiOf(m), mx, my + f.d * 0.04);
+            }
+            if (f.kind === 'side') {
+              const nx = x + f.d + 10 * u, bg = tintAt((nx - cx0) / cellW);
+              c.font = `600 ${Math.round(f.fs)}px ${SANS}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+              c.fillStyle = row.own ? bestInk(bg) : P.text;
+              c.fillText(fit(c, m.name, f.cw - f.d - 10 * u), nx, my + 1 * u);
+            } else if (f.names) {
+              const bg = tintAt((mx - cx0) / cellW);
+              c.font = `600 ${Math.round(f.fs)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+              c.fillStyle = row.own ? bestInk(bg) : P.text;
+              c.fillText(fit(c, m.name, f.cw - 2 * u), mx, my + f.d / 2 + f.fs * 0.85);
+            }
+            shown++;
+          });
+          if (f.clip && row.list.length > list.length) {
+            const x = cx0 + f.pad + list.length * (f.cw + f.gap) + f.cw / 2;
+            c.font = `700 ${Math.round(f.d * 0.42)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillStyle = row.own ? bestInk(tintAt((x - cx0) / cellW)) : P.text;
+            c.fillText('+' + (row.list.length - list.length), x, top + f.d / 2);
+          }
+          if (!row.list.length) {
+            c.font = `500 ${Math.round(Math.min(22 * u, rowH * 0.3))}px ${SANS}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+            c.fillStyle = row.own ? bestInk(tintAt(0.05)) : P.dim;
+            c.globalAlpha = row.own ? 0.8 : 1; c.fillText('—', cx0 + 20 * u, y + rowH / 2); c.globalAlpha = 1;
+          }
+        });
+        if (data.loose) {
+          const y = box.y + n * rowH + (n - 1) * gap + noteH / 2 + 6 * u;
+          c.font = `500 ${Math.round(22 * u)}px ${SANS}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = P.dim;
+          if (P.neon) { c.save(); c.shadowColor = P.bg; c.shadowBlur = 8 * u; }
+          c.fillText(fit(c, t(data.set === 'stars' ? 'share.tiersUnrated' : 'share.tiersLoose', { n: data.loose }), box.w), box.x, y);
+          if (P.neon) c.restore();
+        }
+        const wanted = rows.reduce((a, r) => a + r.list.length, 0);
+        return { shown, wanted };
+      }
+      const TIER_FIT_ROW = 112; // a tier row's height when the picture is as tall as its content (HA)
 
       // ── Stats: the app's 📊 view, laid out for the image's shape ──
       // History comes from env.history() (the scoreboard's "history"); without
@@ -1104,11 +1286,12 @@
         const cw = Math.min((w - gap * (cols - 1)) / cols, 560);
         return { ch: cw / 0.7, rows: Math.ceil(n / cols) };
       }
-      const ownNumbers = () => opts.mode === 'stats' || opts.mode === 'trends';
+      const ownNumbers = () => opts.mode === 'stats' || opts.mode === 'trends' || opts.mode === 'tiers'; // no Kept/Dropped strip on these
       function fitBody(w) { // the content's height at width w
         if (opts.mode === 'stats') return statsFit(w, null);
         if (opts.mode === 'trends') return trendsFit(w, null);
         if (opts.mode === 'card') return w >= 1100 ? 640 : Math.min(w, 560) / 0.7;
+        if (opts.mode === 'tiers') { const d = tierRowsData(), n = d.rows.length; return n * TIER_FIT_ROW + (n - 1) * 12 + (d.loose ? 44 : 0); }
         if (opts.mode === 'board') {
           const secs = [ranked(true).slice(0, opts.top)];
           if (opts.losers) secs.push(ranked(false).slice(0, opts.top));
@@ -1160,12 +1343,13 @@
         drawBackground(c, W, H, P, u, img.city);
         let y = drawHeader(c, W, P, u, pad, img);
         if (opts.stats && !ownNumbers()) y = drawStats(c, pad, y, W - pad * 2, P, u); // Stats and Trends have their own numbers
-        const box = { x: pad, y, w: W - pad * 2, h: H - y - pad - brandHeight(u) };
+        const box = { x: pad, y, w: W - pad * 2, h: H - y - pad - brandHeight(u), W, H };
         if (opts.brand === 'large') box.h -= 10 * u;
         const res = opts.mode === 'trends' ? (opts.fit ? (trendsFit(box.w, { c, x: box.x, y: box.y, P }), { shown: 1, wanted: 1 }) : drawTrendsView(c, box, P, u))
           : opts.mode === 'stats' && opts.fit ? (statsFit(box.w, { c, x: box.x, y: box.y, P }), { shown: models.length, wanted: models.length })
           : opts.mode === 'stats' ? drawStatsView(c, box, P, u) || { shown: models.length, wanted: models.length }
           : opts.mode === 'board' ? drawBoard(c, box, P, u)
+          : opts.mode === 'tiers' ? drawTierList(c, box, P, u)
           : opts.mode === 'card' ? drawSingle(c, box, P, u)
           : drawDeck(c, box, P, u, picks());
         const mark = drawBrand(c, W, H, P, u, pad, img);
@@ -1179,10 +1363,12 @@
         const row = (m, place) => {
           const meta = opts.meta ? metaOf(m).join(' · ') : '';
           const name = md ? `**${m.name}**` : m.name;
-          return `${place ? place + '. ' : md ? '- ' : '• '}${emojiOf(m)} ${name}${meta ? ' · ' + meta : ''} · ${starText(m.rating)}${m.approved != null ? ' · ' + scoreOf(m) : ''}`;
+          const gm = (grading() || {}).grading, g = gradeFor(m);
+          const grade = gm === 'tiers' ? (g.tier || '–') : gm === 'both' ? `${g.tier || '–'} · ${starText(Math.round(g.stars))}` : starText(m.rating);
+          return `${place ? place + '. ' : md ? '- ' : '• '}${emojiOf(m)} ${name}${meta ? ' · ' + meta : ''} · ${grade}${m.approved != null ? ' · ' + scoreOf(m) : ''}`;
         };
         const note = m => { if (opts.notes && m.notes) lines.push(md ? `   > ${m.notes}` : `   “${m.notes}”`); };
-        lines.push(md ? `# ${dated()}` : `${opts.mode === 'board' ? '🏆' : opts.mode === 'stats' ? '📊' : opts.mode === 'trends' ? '📈' : '🃏'} ${dated()}`, '');
+        lines.push(md ? `# ${dated()}` : `${opts.mode === 'board' ? '🏆' : opts.mode === 'tiers' ? '🪜' : opts.mode === 'stats' ? '📊' : opts.mode === 'trends' ? '📈' : '🃏'} ${dated()}`, '');
         if (opts.mode === 'trends') {
           const ins = trendInsights(), bullet = md ? '- ' : '• ';
           lines.push(t('trends.window'), '');
@@ -1205,6 +1391,10 @@
             lines.push(''); head(t('stats.mind'));
             h.mind.slice(0, 3).forEach((r, i) => lines.push(`${i + 1}. ${(byId(r.id) || r).name} · ${t('rec.flips', { n: r.flips })}`));
           }
+        } else if (opts.mode === 'tiers') {
+          const d = tierRowsData();
+          d.rows.forEach(r => lines.push(`${md ? '**' : ''}${d.set === 'stars' ? r.r + '★' : r.r}${md ? '**' : ''} · ${r.list.map(m => m.name).join(', ') || '—'}`));
+          if (d.loose) lines.push('', t(d.set === 'stars' ? 'share.tiersUnrated' : 'share.tiersLoose', { n: d.loose }));
         } else if (opts.mode === 'board') {
           const sections = [['lb.winners', ranked(true)]];
           if (opts.losers) sections.push(['lb.losers', ranked(false)]);
@@ -1249,6 +1439,12 @@
           const s = deckStats(), best = makerRows().filter(r => r.mk && r.kept).sort((a, b) => b.kept - a.kept)[0];
           const body = [`${t('stats.cards')} ${models.length} · ${t('stats.kept')} ${s.kept} · ${t('stats.dropped')} ${s.dropped}`];
           if (best) body.push(t('stats.top', { name: best.mk.name, k: best.kept, n: best.n }));
+          const tail = postTail();
+          for (let n = body.length; n >= 0; n--) { const text = [dated(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
+          return dated().slice(0, limit);
+        }
+        if (opts.mode === 'tiers') { // the top rows, as many as fit
+          const d = tierRowsData(), body = d.rows.filter(r => r.list.length).map(r => `${d.set === 'stars' ? r.r + '★' : r.r}: ${r.list.map(m => m.name).join(', ')}`);
           const tail = postTail();
           for (let n = body.length; n >= 0; n--) { const text = [dated(), '', ...body.slice(0, n), '', ...tail].join('\n'); if ([...text].length <= limit) return text; }
           return dated().slice(0, limit);

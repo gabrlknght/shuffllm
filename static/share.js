@@ -20,7 +20,7 @@
   const R = ShareDraw.renderer({
     models: () => models, history: () => shareHistory, t, lang: () => i18n.lang(), makers, theme: pageTheme,
     frontier: m => (typeof window.isFrontier === 'function' ? window.isFrontier(m) : m.reach === 'frontier'),
-    asset: p => p, fontsReady: () => Promise.resolve(), neoCity: window.neoCity,
+    asset: p => p, fontsReady: () => Promise.resolve(), neoCity: window.neoCity, grading: () => grading,
   });
   const { SIZES, MAX_PICKS, REPO_URL } = ShareDraw;
 
@@ -93,7 +93,7 @@
     $('shareDeckOpts').hidden = opts.mode !== 'deck';
     $('shareTrendOpts').hidden = opts.mode !== 'trends';
     $('shareCardOpts').hidden = opts.mode !== 'card';
-    $('shareChecks').hidden = opts.mode === 'stats' || opts.mode === 'trends'; // these have their own numbers, and no details or notes
+    $('shareChecks').hidden = opts.mode === 'stats' || opts.mode === 'trends' || opts.mode === 'tiers'; // these have their own numbers, and no details or notes
     // card picker
     const sel = $('shareCard'), cm = cardModel();
     sel.innerHTML = sortedForPicking().map(m => `<option value="${m.id}">${esc(emojiOf(m) + ' ' + m.name)}</option>`).join('');

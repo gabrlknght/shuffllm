@@ -775,5 +775,8 @@
  "lb.noteTiers": "Score: 50 for a keep, plus the tier's points (S 50 … F 7). Unreviewed models aren't ranked.",
  "lb.noteBoth": "Score: 50 for a keep, plus 10 per star or the tier's points (S 50 … F 7), blended when a card has both. Unreviewed models aren't ranked.",
  "rec.ev.tiered": "Graded {from} → {to}",
- "rec.ev.tieredFirst": "Graded {to}"
+ "rec.ev.tieredFirst": "Graded {to}",
+ "share.titleTiers": "My LLM tier list",
+ "share.tiersLoose": "+{n} not graded yet",
+ "share.tiersUnrated": "+{n} not rated yet"
 }
