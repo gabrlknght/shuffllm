@@ -777,6 +777,6 @@
  "rec.ev.tiered": "Graded {from} → {to}",
  "rec.ev.tieredFirst": "Graded {to}",
  "share.titleTiers": "My LLM tier list",
- "share.tiersLoose": "+{n} not graded yet",
+ "share.tiersLoose": "+{n} not in a tier yet",
  "share.tiersUnrated": "+{n} not rated yet"
 }
