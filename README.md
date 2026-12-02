@@ -10,9 +10,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/gabrlknght/shuffllm/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/gabrlknght/shuffllm?label=release&color=5b9cff"></a>
+  <a href="#what-the-09-beta-is-and-where-it-falls-short"><img alt="Status: beta" src="https://img.shields.io/badge/status-beta-ffb347"></a>
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/license-GPLv3-5b9cff"></a>
   <img alt="Go 1.26+" src="https://img.shields.io/badge/go-1.26%2B-00add8">
-  <img alt="Platforms: Linux, macOS, Windows, Home Assistant" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Home%20Assistant-8a96a8">
+  <br>
+  <img alt="Platforms: Linux, macOS, Windows, Docker, Home Assistant" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Docker%20%7C%20Home%20Assistant-8a96a8">
+  <img alt="CPU: x86-64 and ARM64" src="https://img.shields.io/badge/cpu-x86--64%20%7C%20ARM64-8a96a8">
+  <img alt="7 languages" src="https://img.shields.io/badge/languages-7-8a96a8">
   <img alt="Your data stays on your machine" src="https://img.shields.io/badge/data-stays%20on%20your%20machine-34d399">
   <a href="#privacy--security"><img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-34d399"></a>
 </p>
@@ -332,7 +337,7 @@ Each release includes a `SHA256SUMS` file. Run this in the download folder:
 |---|---|
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/linux-dark.svg"><img src="docs/icons/linux-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Linux | `sha256sum -c SHA256SUMS --ignore-missing` |
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/apple-dark.svg"><img src="docs/icons/apple-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;macOS | `shasum -a 256 -c SHA256SUMS --ignore-missing` |
-| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows (PowerShell) | `(Get-FileHash .\shuffllm-v1.0.0-windows-amd64.zip).Hash`, then compare with `SHA256SUMS` |
+| <picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/windows-dark.svg"><img src="docs/icons/windows-white.svg" width="16" height="16" alt="" align="top"></picture>&nbsp;Windows (PowerShell) | `(Get-FileHash .\shuffllm-v0.9.1-windows-amd64.zip).Hash`, then compare with `SHA256SUMS` |
 </details>
 
 ### Updating
@@ -827,8 +832,8 @@ Testing, from unit tests to real cleanups, is described in [TESTING.md](TESTING.
 ```bash
 go run .                            # run from source
 go test ./...                       # unit tests
-make release VERSION=v1.0.0-rc1     # all six archives into dist/
-make smoke VERSION=v1.0.0-rc1       # run this machine's archive end to end
+make release VERSION=v0.9.2-rc1     # all six archives into dist/
+make smoke VERSION=v0.9.2-rc1       # run this machine's archive end to end
 python3 scripts/check-arch.py dist  # check every archive's CPU, layout, signature and icon
 make icons                          # redo app icons from static/icon.svg (needs Inkscape, Pillow)
 ```
@@ -862,7 +867,7 @@ Coding tools and browsers change. A monthly workflow (`.github/workflows/agent-d
 
 Re-check what's listed and update `static/agents.json` or `window.go`/`browsers.go`. Then run `scripts/check-agent-docs.py --update` and commit, so the fix ships in the next release. `--add-new` records only entries that haven't been saved yet.
 
-To release, push a tag such as `v1.0.0`. A tag with a hyphen, such as `v1.1.0-rc1`, becomes a pre-release. CI runs vet, tests and `govulncheck`, checks every archive, and smoke-tests the real archive on Linux x86-64 and ARM64, macOS Apple silicon and Intel, and Windows. It publishes only if everything passes. **Actions → Release → Run workflow** runs the same checks without publishing.
+To release, push a tag such as `v0.9.2`. A tag with a hyphen, such as `v1.0.0-rc1`, becomes a pre-release. CI runs vet, tests and `govulncheck`, checks every archive, and smoke-tests the real archive on Linux x86-64 and ARM64, macOS Apple silicon and Intel, and Windows. It publishes only if everything passes. **Actions → Release → Run workflow** runs the same checks without publishing.
 
 </details>
 
