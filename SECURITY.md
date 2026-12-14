@@ -74,7 +74,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 `gh attestation` needs GitHub CLI 2.49 or newer. Some Linux distributions package an older one; get a current one from [cli.github.com](https://cli.github.com). `verify` exits 0 when the check passes, and prints nothing when its output isn't a terminal.
 
-The release workflow runs `go vet`, every test above and `govulncheck` before it builds anything.
+The release workflow runs `go vet`, every test above and `govulncheck` before it builds anything. A weekly workflow runs `govulncheck` on the pinned Go version as well, and opens an issue when it finds something or a newer Go patch is out.
 
 ## Suggested settings
 

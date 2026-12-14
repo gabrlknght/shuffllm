@@ -1,0 +1,64 @@
+# Weekly check that the Go toolchain releases are built with is still safe:
+# govulncheck on the version pinned in go.mod, and whether a newer patch of
+# it is out (scripts/check-go-upstream.sh, which also runs locally).
+# If something needs doing, open one "maintenance" issue saying what; later
+# runs comment only when the findings change, and close the issue once the
+# check is clean again. It never changes the code itself.
+name: Go toolchain check
+
+on:
+  schedule:
+    - cron: "23 6 * * 1" # Mondays 06:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Check the pinned toolchain
+        id: check
+        run: |
+          set +e
+          scripts/check-go-upstream.sh | tee report.txt
+          st=${PIPESTATUS[0]}
+          [ $st = 2 ] && exit 1 # the check itself broke: fail the run, no issue
+          echo "todo=$([ $st = 1 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - name: Open, update or close the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TODO: ${{ steps.check.outputs.todo }}
+        run: |
+          title="Go toolchain: security update needed before the next release"
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ "$TODO" != yes ]; then
+            [ -n "$num" ] && gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "The weekly check is clean now: closing."
+            exit 0
+          fi
+          digest=$(sha256sum report.txt | cut -c1-16)
+          {
+            echo "The weekly Go toolchain check found something to fix. Until it's fixed, a tagged release stops at govulncheck."
+            echo
+            echo '```'
+            cat report.txt
+            echo '```'
+            echo
+            echo "To fix: \`go mod edit -toolchain=go<newest>\` (or update the dependency named above), then"
+            echo "\`go vet ./... && go test ./... && scripts/check-go-upstream.sh\`, and commit."
+            echo "This issue closes itself on the first clean weekly run after that lands on main."
+            echo
+            echo "<!-- report:$digest -->"
+          } > body.md
+          if [ -z "$num" ]; then
+            gh label create maintenance --repo "$GITHUB_REPOSITORY" --color fbca04 --description "fixes, patches, updates" 2>/dev/null || true
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label maintenance --body-file body.md
+          elif ! gh issue view "$num" --repo "$GITHUB_REPOSITORY" --json body,comments -q '[.body, .comments[].body] | join("\n")' | grep -q "report:$digest"; then
+            gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          fi

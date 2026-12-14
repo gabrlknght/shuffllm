@@ -867,6 +867,8 @@ Coding tools and browsers change. A monthly workflow (`.github/workflows/agent-d
 
 Re-check what's listed and update `static/agents.json` or `window.go`/`browsers.go`. Then run `scripts/check-agent-docs.py --update` and commit, so the fix ships in the next release. `--add-new` records only entries that haven't been saved yet.
 
+Go changes too. A weekly workflow (`.github/workflows/go-upstream.yml`) runs `scripts/check-go-upstream.sh`: `govulncheck` on the Go version pinned in `go.mod`, plus a check for a newer patch of it. If either finds something, it opens one `maintenance` issue, and closes it once the check is clean again. Run the script before tagging too: a release stops at `govulncheck`.
+
 To release, push a tag such as `v0.9.2`. A tag with a hyphen, such as `v1.0.0-rc1`, becomes a pre-release. CI runs vet, tests and `govulncheck`, checks every archive, and smoke-tests the real archive on Linux x86-64 and ARM64, macOS Apple silicon and Intel, and Windows. It publishes only if everything passes. **Actions → Release → Run workflow** runs the same checks without publishing.
 
 </details>
