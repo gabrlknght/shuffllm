@@ -56,14 +56,21 @@ try {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'page error');
     return r.result?.value;
   };
+  // Run fn in the page with args passed as values, never spliced into code.
+  const call = async (fn, ...args) => {
+    const g = (await send('Runtime.evaluate', { expression: 'globalThis' })).result.result.objectId;
+    const r = (await send('Runtime.callFunctionOn', { objectId: g, functionDeclaration: fn.toString(), arguments: args.map(value => ({ value })), returnByValue: true, awaitPromise: true })).result;
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'page error');
+    return r.result?.value;
+  };
   await send('Runtime.enable');
   const ids = tools.split(',').map(s => s.trim()).filter(Boolean);
   await send('Page.navigate', { url: base + '/about.html' }); await sleep(800);
-  await ev(`localStorage.clear(); localStorage.setItem('tourSeen','1'); localStorage.setItem('instrTools', ${JSON.stringify(JSON.stringify(ids))}); 1`);
+  await call(ids => { localStorage.clear(); localStorage.setItem('tourSeen', '1'); localStorage.setItem('instrTools', JSON.stringify(ids)); return 1; }, ids);
   await send('Page.navigate', { url: base + '/' });
   for (let i = 0; i < 60; i++) { await sleep(250); try { if (await ev(`typeof buildInstructions === 'function' && typeof models !== 'undefined' && models.length > 0`)) break; } catch (e) {} }
   await ev(`openInstructions().then(() => 1)`); await sleep(800);
-  if (process.env.MODE) await ev(`(() => { const r = document.querySelector('input[name="instrMode"][value=${JSON.stringify(process.env.MODE)}]'); if (!r) throw new Error('no mode ' + ${JSON.stringify(process.env.MODE)}); r.checked = true; return 1; })()`);
+  if (process.env.MODE) await call(mode => { const r = [...document.querySelectorAll('input[name="instrMode"]')].find(i => i.value === mode); if (!r) throw new Error('no mode ' + mode); r.checked = true; return 1; }, process.env.MODE);
   const text = await ev(`buildInstructions().text`);
   writeFileSync(out, text);
   console.log(`saved ${out}: ${text.split('\n').length} lines; ${await ev(`models.filter(m => m.approved === false).length`)} to remove, ${await ev(`models.filter(m => m.approved === true).length`)} to keep`);
