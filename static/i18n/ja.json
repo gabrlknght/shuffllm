@@ -161,6 +161,7 @@
  "edit.deleteConfirm": "もう一度押すと削除",
  "toast.deleteFailed": "削除できませんでした：{error}",
  "toast.deleted": "🗑 {name} を削除しました（Ctrl+Z で元に戻す）",
+ "toast.dupFailed": "複製できませんでした：{error}",
  "toast.saveFailed": "保存できませんでした：{error}",
  "toast.updated": "モデルを更新しました",
  "toast.added": "モデルを追加しました",
@@ -317,7 +318,7 @@
  "card.editTip": "編集（カードをダブルクリックでも可）",
  "card.holdDelete": "長押しでこのカードを削除",
  "grid.select": "選択",
- "grid.selectTip": "カードを選んでまとめて削除（またはカードを Ctrl/⌘+クリック）",
+ "grid.selectTip": "カードを選んでまとめて複製または削除（またはカードを Ctrl/⌘+クリック）",
  "grid.selected": {
   "other": "{n} 枚を選択中"
  },
@@ -329,6 +330,14 @@
  "grid.deleted": {
   "other": "🗑 {n} 枚のカードを削除しました。Ctrl+Z ですべて戻せます"
  },
+ "grid.dup": "複製",
+ "grid.duplicate": {
+  "other": "{n} 枚を複製"
+ },
+ "grid.duped": {
+  "other": "⧉ {n} 枚のカードを複製しました。Ctrl+Z ですべて戻せます"
+ },
+ "grid.dupedOne": "⧉ {name} を複製しました。Ctrl+Z で元に戻せます",
  "instr.tools": "これらのコーディングツールも片付ける",
  "instr.runner": "実行に使うもの（任意）",
  "instr.runnerTool": "アプリ",
@@ -466,7 +475,7 @@
  "help.flowT": "全体の流れ",
  "help.flow": "上部を左から右へ進みます。<strong>⚙ ソース</strong>でほかのマシンのモデルサーバーを追加し、<strong>⟳ インポート</strong>でモデルを取り込んで評価します。<strong>✦ 手順</strong>はドロップしたものの片付けを手助けし、<strong>⤴ 共有</strong>でキープしたものを披露します。<strong>＋ モデルを追加</strong>で手動追加もできます。",
  "help.reviewT": "評価",
- "help.review": "<strong>デッキ</strong>：一番上のカードを右へスワイプでキープ、左でドロップ。✓ と ✕ でも操作できます。🎲 でランダムなカードを出します。<strong>フロー</strong>はデッキ全体を眺め、<strong>グリッド</strong>は全カードを表示し、<strong>🏆 ランキング</strong>はベストとワーストを順位付けします（キープで 50 点、星 1 つにつき 10 点）。キープ・ドロップ・新規で絞り込み、名前・量子化・メモ・機能で検索できます。 <strong>グリッド</strong>では、カードの ✕ を長押しすると削除できます。☑ 選択（または Ctrl/⌘+クリック）で複数選んでまとめて削除することもできます。Ctrl+Z で元に戻せます。",
+ "help.review": "<strong>デッキ</strong>：一番上のカードを右へスワイプでキープ、左でドロップ。✓ と ✕ でも操作できます。🎲 でランダムなカードを出します。<strong>フロー</strong>はデッキ全体を眺め、<strong>グリッド</strong>は全カードを表示し、<strong>🏆 ランキング</strong>はベストとワーストを順位付けします（キープで 50 点、星 1 つにつき 10 点）。キープ・ドロップ・新規で絞り込み、名前・量子化・メモ・機能で検索できます。 <strong>グリッド</strong>では、カードの ✕ を長押しすると削除できます。☑ 選択（または Ctrl/⌘+クリック）で複数選んで、まとめて削除したり、⧉ 複製で編集できる新しいカードにすることもできます。Ctrl+Z で元に戻せます。",
  "help.cardsT": "カード",
  "help.cards": "カードをダブルクリックするか ✎ を押すと裏返ります。裏面で名前、状態、星、メモ、カテゴリー、絵文字、機能（ビジョン、思考、コーディング、推論）を変えたり、削除したりできます。↶ と ↷ でこのセッションの変更を取り消し・やり直しできます。",
  "help.tiersT": "ティア",
