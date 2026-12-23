@@ -162,6 +162,7 @@
  "edit.deleteConfirm": "Appuyez encore pour supprimer",
  "toast.deleteFailed": "Échec de la suppression : {error}",
  "toast.deleted": "🗑 Supprimé : {name}. Annulez avec Ctrl+Z",
+ "toast.dupFailed": "Échec de la duplication : {error}",
  "toast.saveFailed": "Échec de l’enregistrement : {error}",
  "toast.updated": "Modèle mis à jour",
  "toast.added": "Modèle ajouté",
@@ -334,7 +335,7 @@
  "card.editTip": "Modifier (ou double-cliquez sur la carte)",
  "card.holdDelete": "Maintiens pour supprimer cette carte",
  "grid.select": "Sélectionner",
- "grid.selectTip": "Choisis des cartes pour en supprimer plusieurs à la fois (ou Ctrl/⌘+clic sur une carte)",
+ "grid.selectTip": "Choisis des cartes pour en dupliquer ou supprimer plusieurs à la fois (ou Ctrl/⌘+clic sur une carte)",
  "grid.selected": {
   "one": "{n} sélectionnée",
   "other": "{n} sélectionnées"
@@ -349,6 +350,16 @@
   "one": "🗑 {n} carte supprimée. Ctrl+Z pour annuler",
   "other": "🗑 {n} cartes supprimées. Ctrl+Z les ramène toutes"
  },
+ "grid.dup": "Dupliquer",
+ "grid.duplicate": {
+  "one": "Dupliquer {n} carte",
+  "other": "Dupliquer {n} cartes"
+ },
+ "grid.duped": {
+  "one": "⧉ {n} carte dupliquée. Ctrl+Z pour annuler",
+  "other": "⧉ {n} cartes dupliquées. Ctrl+Z pour annuler"
+ },
+ "grid.dupedOne": "⧉ {name} dupliquée. Ctrl+Z pour annuler",
  "instr.tools": "Nettoyer aussi ces outils de code",
  "instr.runner": "Exécuté avec (facultatif)",
  "instr.runnerTool": "App",
@@ -487,7 +498,7 @@
  "help.flowT": "Le parcours",
  "help.flow": "Travaillez de gauche à droite en haut. <strong>⚙ Sources</strong> ajoute des serveurs de modèles sur d'autres machines, <strong>⟳ Importer</strong> récupère vos modèles, puis vous les évaluez. <strong>✦ Instructions</strong> vous aide à nettoyer ce que vous avez écarté et <strong>⤴ Partager</strong> met en valeur ce que vous gardez. <strong>＋ Ajouter un modèle</strong> en ajoute un à la main.",
  "help.reviewT": "Évaluer",
- "help.review": "<strong>Deck</strong> : glissez la carte du dessus à droite pour la garder, à gauche pour l'écarter, ou utilisez ✓ et ✕. 🎲 tire une carte au hasard. <strong>Flux</strong> parcourt tout le deck, <strong>Grille</strong> montre toutes les cartes et <strong>🏆 Classement</strong> classe vos meilleurs et pires (50 points pour un modèle gardé, plus 10 par étoile). Filtrez par Gardés, Écartés ou Non vus, et cherchez noms, quantifications, notes et capacités. Dans la <strong>Grille</strong>, maintiens le ✕ d'une carte pour la supprimer, ou utilise ☑ Sélectionner (ou Ctrl/⌘+clic) pour en choisir plusieurs et les supprimer ensemble. Ctrl+Z les ramène.",
+ "help.review": "<strong>Deck</strong> : glissez la carte du dessus à droite pour la garder, à gauche pour l'écarter, ou utilisez ✓ et ✕. 🎲 tire une carte au hasard. <strong>Flux</strong> parcourt tout le deck, <strong>Grille</strong> montre toutes les cartes et <strong>🏆 Classement</strong> classe vos meilleurs et pires (50 points pour un modèle gardé, plus 10 par étoile). Filtrez par Gardés, Écartés ou Non vus, et cherchez noms, quantifications, notes et capacités. Dans la <strong>Grille</strong>, maintiens le ✕ d'une carte pour la supprimer, ou utilise ☑ Sélectionner (ou Ctrl/⌘+clic) pour en choisir plusieurs et les supprimer ensemble, ou les dupliquer avec ⧉ en nouvelles cartes que tu peux modifier. Ctrl+Z annule l'une ou l'autre action.",
  "help.cardsT": "Cartes",
  "help.cards": "Double-cliquez sur une carte, ou cliquez sur son ✎, pour la retourner. Au dos, vous pouvez changer son nom, son statut, ses étoiles, ses notes, sa catégorie, son emoji et ses capacités (vision, réflexion, code, raisonnement), ou la supprimer. ↶ et ↷ annulent et rétablissent chaque changement de la session.",
  "help.tiersT": "Niveaux",
@@ -704,6 +715,9 @@
  "cmd.manual": "Non couvert par les commandes. À faire vous-même :",
  "cmd.unsafe": "Son nom ou son chemin contient des caractères dangereux dans une commande, il n'en a donc aucune. Vérifiez-le et supprimez-le à la main.",
  "cmd.clash": "Un modèle conservé porte un nom que le nettoyage trouverait aussi, donc les entrées de réglages de celui-ci en sont exclues. Retirez-les à la main.",
+ "cmd.copyWarn": "⚠ Vous avez gardé une autre carte du même modèle : {list}. Le nettoyage supprime le modèle pour les deux. Pour le conserver, marquez d'abord la carte écartée comme gardée.",
+ "cmd.copyWarnFiles": "⚠ Vous avez gardé une autre carte du même modèle : {list}. Le nettoyage supprime les entrées de configuration du modèle pour les deux ; ses fichiers restent. Pour conserver ces entrées, marquez d'abord la carte écartée comme gardée.",
+ "cmd.copyPair": "écartée : {dropped}, gardée : {kept}",
  "cmd.findIt": "Trouvez où il est installé et supprimez-le là.",
  "cmd.ackHint": "Cochez la case ci-dessus pour voir les commandes.",
  "cmd.later": "Un nettoyage guidé, où un assistant IA le fait avec vous, est encore en test et arrivera dans une version ultérieure.",

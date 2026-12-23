@@ -1741,7 +1741,8 @@ body.tiers-idle .drop-hint { opacity: 0.5; transition: opacity 1.2s; }
 .runner-row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 6px; }
 .runner-row .form-group { margin: 0; }
 .runner-row label { font-size: 0.72rem; color: var(--text-dim); }
-#instrRunNote.warn { color: var(--red); font-weight: 600; }
+#instrRunNote.warn, #instrCopyWarn { color: var(--red); font-weight: 600; }
+#instrCopyWarn { margin-bottom: 0.9rem; }
 @media (max-width: 560px) { .runner-row { grid-template-columns: 1fr; } }
 .tool-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin-top: 6px; }
 .tool-chip {
@@ -2116,6 +2117,7 @@ body.tiers-idle .drop-hint { opacity: 0.5; transition: opacity 1.2s; }
   <div class="modal instr-modal" role="dialog" aria-modal="true" aria-labelledby="instrTitle">
     <h2 id="instrTitle" data-i18n="instr.title">Cleanup instructions</h2>
     <p class="src-intro" id="instrIntro"></p>
+    <p class="tool-note warn" id="instrCopyWarn" role="status" hidden></p>
     <div class="instr-options instr-machine" id="instrMachineWrap" hidden>
       <fieldset>
         <legend data-i18n="instr.machine">Which computer to clean up</legend>
@@ -3473,12 +3475,13 @@ function renderGrid(container, opts = {}) {
   [...gridSel].forEach(id => { if (!shown.has(id)) gridSel.delete(id); }); // only cards on screen stay picked
   // Select all and Delete sit beside Select as well as on the floating bar,
   // so they're found without entering select mode first.
-  container.innerHTML = `<div class="grid-tools" role="toolbar" aria-label="${esc(t('grid.select'))}">${gridSelecting ? `<span class="sel-count" aria-live="polite"></span>` : ''}<button type="button" class="btn" onclick="selectAllGrid()">${esc(t('grid.selectAll'))}</button><button type="button" class="btn danger sel-delete" onclick="deleteSelected()"></button><button type="button" class="btn${gridSelecting ? ' active' : ''}" id="gridSelectBtn" aria-pressed="${gridSelecting}" onclick="setGridSelecting(!gridSelecting)" title="${esc(t('grid.selectTip'))}">☑ ${esc(t('grid.select'))}</button></div>
+  container.innerHTML = `<div class="grid-tools" role="toolbar" aria-label="${esc(t('grid.select'))}">${gridSelecting ? `<span class="sel-count" aria-live="polite"></span>` : ''}<button type="button" class="btn" onclick="selectAllGrid()">${esc(t('grid.selectAll'))}</button><button type="button" class="btn sel-dup" onclick="duplicateSelected()"></button><button type="button" class="btn danger sel-delete" onclick="deleteSelected()"></button><button type="button" class="btn${gridSelecting ? ' active' : ''}" id="gridSelectBtn" aria-pressed="${gridSelecting}" onclick="setGridSelecting(!gridSelecting)" title="${esc(t('grid.selectTip'))}">☑ ${esc(t('grid.select'))}</button></div>
   <div class="deck-grid${gridSelecting ? ' selecting' : ''} ${opts.shuffle && !reducedMotion.matches ? 'shuffle-in' : ''}">${filteredModels.map((m, i) =>
     `<div class="model-card cat-${safeCat(m.category)}${gridSel.has(m.id) ? ' selected' : ''}" data-id="${m.id}"${gridSelecting ? ` aria-selected="${gridSel.has(m.id)}"` : ''} style="--delay:${Math.min(i, 12) * 40}ms" onkeydown="cardKey(event, ${m.id})" tabindex="0" role="button" aria-label="${esc(t('card.gridLabel', { name: m.name, status: t(m.approved === true ? 'status.kept' : m.approved === false ? 'status.dropped' : 'status.unseen') }))}">${buildCardHTML(m, false)}</div>`
   ).join('')}</div>${gridSelecting ? `<div class="select-bar" role="toolbar" aria-label="${esc(t('grid.select'))}">
     <span class="sel-count"></span>
     <button type="button" class="btn" onclick="selectAllGrid()">${esc(t('grid.selectAll'))}</button>
+    <button type="button" class="btn sel-dup" onclick="duplicateSelected()"></button>
     <button type="button" class="btn danger sel-delete" onclick="deleteSelected()"></button>
     <button type="button" class="btn" onclick="setGridSelecting(false)">${esc(t('grid.cancel'))}</button>
   </div>` : ''}`;
@@ -3500,6 +3503,8 @@ function updateSelectBar() {
   // Nothing picked yet: plain "Delete" rather than "Delete 0 cards"
   const label = n ? t('grid.delete', { n }) : t('edit.delete').replace(/^🗑\s*/, '');
   document.querySelectorAll('.sel-delete').forEach(d => { d.innerHTML = `<span class="sel-ico" aria-hidden="true">🗑</span> ${esc(label)}`; d.disabled = !n; });
+  const dupLabel = n ? t('grid.duplicate', { n }) : t('grid.dup');
+  document.querySelectorAll('.sel-dup').forEach(d => { d.innerHTML = `<span class="sel-ico" aria-hidden="true">⧉</span> ${esc(dupLabel)}`; d.disabled = !n; });
 }
 function markSelected(id) {
   const card = document.querySelector(`.deck-grid .model-card[data-id="${id}"]`);
@@ -3527,6 +3532,50 @@ function selectAllGrid() {
   updateSelectBar();
 }
 function deleteSelected() { if (gridSel.size) deleteCards([...gridSel]); }
+function duplicateSelected() { if (gridSel.size) duplicateCards([...gridSel]); }
+// Copies become hand-added cards: no seed_key/model_path, so Import leaves them
+// alone, and start as New: a verdict is about a model, not a copy of its card.
+// One history step (createMany): ↶ removes every copy, ↷ brings them back.
+let duplicating = false; // a second click while copying would copy them again
+async function duplicateCards(ids) {
+  if (duplicating) return;
+  duplicating = true;
+  try { await makeCopies(ids); } finally { duplicating = false; }
+}
+async function makeCopies(ids) {
+  const taken = new Set(models.map(m => m.name));
+  const items = [];
+  for (const id of ids) {
+    const m = models.find(x => x.id === id);
+    if (!m) continue;
+    let name = `${m.name} (copy)`, i = 2;
+    while (taken.has(name)) name = `${m.name} (copy ${i++})`;
+    taken.add(name);
+    const data = {
+      name, provider: m.provider || '', quant: m.quant || '', size_gb: m.size_gb || 0,
+      rating: m.rating || 0, approved: null, notes: m.notes || '',
+      category: m.category || 'general', emoji: m.emoji || '', caps: m.caps || [],
+      maker: m.maker || '', art: m.art || '', tier: m.tier || '',
+      // An import link means local (autoFrontier); the copy has none, so say so
+      reach: m.reach || (m.seed_key || m.model_path ? 'local' : ''),
+      copy_of: modelOf(m),
+    };
+    try {
+      const res = await fetch(`${API}/models`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+      const created = await res.json();
+      items.push({ id: created.id, snap: fullCopy(created) });
+    } catch (e) { showToast(t('toast.dupFailed', { error: e.message })); }
+  }
+  if (!items.length) return;
+  record(items.length === 1 ? { kind: 'create', id: items[0].id, name: items[0].snap.name, snap: items[0].snap }
+    : { kind: 'createMany', items, name: items.map(i => i.snap.name).join(', ') });
+  sfx.play('add');
+  gridSel.clear(); gridAnchor = null; gridSelecting = false;
+  await fetchModels();
+  render();
+  showToast(items.length === 1 ? t('grid.dupedOne', { name: items[0].snap.name }) : t('grid.duped', { n: items.length }), 4000);
+}
 // Deletes cards as one step: ↶ brings them all back. Like a single delete,
 // Import won't bring them back by itself (it asks).
 async function deleteCards(ids) {
@@ -5031,6 +5080,7 @@ document.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
   if (currentView === 'grid' && gridSelecting) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAllGrid(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && gridSel.size) { e.preventDefault(); deleteSelected(); return; }
     const card = e.target.closest && e.target.closest('.deck-grid .model-card');
     if (card && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); pickGridCard(+card.dataset.id, e.shiftKey); return; }
@@ -5797,8 +5847,27 @@ if (!AI_CLEANUP) {
   if (window.i18n) i18n.ready.then(() => i18n.apply(modal));
 }
 
+// Which model a card stands for: a copy and its original share one
+function modelOf(m) { return m.copy_of || m.seed_key || 'name:' + m.name; }
+// Dropped cards on this computer whose model another card, a copy or the
+// original, still keeps: cleaning up would take it from both.
+function keptElsewhere() {
+  const kept = new Map();
+  models.filter(m => m.approved === true).forEach(m => kept.set(modelOf(m), [...(kept.get(modelOf(m)) || []), m]));
+  return models.filter(m => m.approved === false && !isFrontier(m) && machineOf(m) === instrMachine)
+    .map(m => ({ dropped: m, kept: (kept.get(modelOf(m)) || []).filter(k => k.copy_of || m.copy_of) }))
+    .filter(x => x.kept.length);
+}
+function renderCopyWarning() {
+  const pairs = keptElsewhere(), el = document.getElementById('instrCopyWarn');
+  el.hidden = !pairs.length;
+  const del = document.querySelector('input[name="instrFiles"]:checked').value === 'delete';
+  el.textContent = pairs.length ? t(del ? 'cmd.copyWarn' : 'cmd.copyWarnFiles', { list: pairs.map(x =>
+    t('cmd.copyPair', { dropped: x.dropped.name, kept: x.kept.map(k => k.name).join(', ') })).join('; ') }) : '';
+}
 function renderInstructions() {
   renderMachines();
+  renderCopyWarning();
   if (!AI_CLEANUP) return renderCommands();
   const { text, dropped } = buildInstructions();
   const kept = models.filter(m => m.approved === true).length;
@@ -5876,7 +5945,7 @@ function record(entry) {
   updateHistoryButtons();
 }
 function verbFor(e) {
-  const k = { review: e.after && e.after.approved ? 'keep' : 'drop', edit: 'edit', delete: 'delete', deleteMany: 'delete', create: 'add' }[e.kind];
+  const k = { review: e.after && e.after.approved ? 'keep' : 'drop', edit: 'edit', delete: 'delete', deleteMany: 'delete', create: 'add', createMany: 'add' }[e.kind];
   return t('hist.' + k, { name: e.name });
 }
 function updateHistoryButtons() {
@@ -5889,6 +5958,10 @@ function remapId(from, to) {
   [...hist.past, ...hist.future].forEach(e => {
     if (e.id === from) e.id = to;
     if (e.snap && e.snap.id === from) e.snap.id = to;
+    (e.items || []).forEach(it => { // deleteMany, createMany
+      if (it.id === from) it.id = to;
+      if (it.snap.id === from) it.snap.id = to;
+    });
   });
 }
 async function putCard(id, data) {
@@ -5924,6 +5997,11 @@ async function stepHistory(dir, tries = 0) {
       for (const it of e.items) {
         if (dir === 'undo') { it.id = await restoreCard(it.snap); it.snap.id = it.id; }
         else await deleteCard(it.id, !!e.gone); // gone-model cleanups skip Import's memory, like the first time
+      }
+    } else if (e.kind === 'createMany') {
+      for (const it of e.items) {
+        if (dir === 'undo') await deleteCard(it.id);
+        else { it.id = await restoreCard(it.snap); it.snap.id = it.id; }
       }
     } else if ((e.kind === 'delete' && dir === 'undo') || (e.kind === 'create' && dir === 'redo')) {
       focusId = await restoreCard(e.snap);

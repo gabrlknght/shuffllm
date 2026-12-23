@@ -161,6 +161,7 @@
  "edit.deleteConfirm": "再按一次删除",
  "toast.deleteFailed": "删除失败：{error}",
  "toast.deleted": "🗑 已删除 {name}（按 Ctrl+Z 撤销）",
+ "toast.dupFailed": "复制失败：{error}",
  "toast.saveFailed": "保存失败：{error}",
  "toast.updated": "模型已更新",
  "toast.added": "模型已添加",
@@ -317,7 +318,7 @@
  "card.editTip": "编辑（或双击卡片）",
  "card.holdDelete": "按住以删除这张卡牌",
  "grid.select": "选择",
- "grid.selectTip": "选择卡牌一次删除多张（或 Ctrl/⌘+点击卡牌）",
+ "grid.selectTip": "选择卡牌一次复制或删除多张（或 Ctrl/⌘+点击卡牌）",
  "grid.selected": {
   "other": "已选 {n} 张"
  },
@@ -329,6 +330,14 @@
  "grid.deleted": {
   "other": "🗑 已删除 {n} 张卡牌。Ctrl+Z 可全部恢复"
  },
+ "grid.dup": "复制",
+ "grid.duplicate": {
+  "other": "复制 {n} 张卡牌"
+ },
+ "grid.duped": {
+  "other": "⧉ 已复制 {n} 张卡牌。按 Ctrl+Z 撤销"
+ },
+ "grid.dupedOne": "⧉ 已复制 {name}。按 Ctrl+Z 撤销",
  "instr.tools": "同时清理这些编程工具",
  "instr.runner": "运行方式（可选）",
  "instr.runnerTool": "应用",
@@ -466,7 +475,7 @@
  "help.flowT": "使用流程",
  "help.flow": "沿顶部从左到右进行。<strong>⚙ 来源</strong>添加其他机器上的模型服务器，<strong>⟳ 导入</strong>把模型拉进来，然后逐一评审。<strong>✦ 清理说明</strong>帮你清理被淘汰的模型，<strong>⤴ 分享</strong>展示你保留的模型。<strong>＋ 添加模型</strong>可手动添加。",
  "help.reviewT": "评审",
- "help.review": "<strong>卡组</strong>：把最上面的卡片向右滑保留，向左滑淘汰，也可以点 ✓ 和 ✕。🎲 随机抽一张。<strong>浏览</strong>翻看整副卡组，<strong>网格</strong>显示全部卡片，<strong>🏆 排行榜</strong>列出最好和最差的模型（保留得 50 分，每颗星加 10 分）。可按已保留、已淘汰、未看过筛选，并搜索名称、量化、备注和能力。 在<strong>网格</strong>中，按住卡牌的 ✕ 即可删除；或用 ☑ 选择（或 Ctrl/⌘+点击）选中多张一起删除。Ctrl+Z 可恢复。",
+ "help.review": "<strong>卡组</strong>：把最上面的卡片向右滑保留，向左滑淘汰，也可以点 ✓ 和 ✕。🎲 随机抽一张。<strong>浏览</strong>翻看整副卡组，<strong>网格</strong>显示全部卡片，<strong>🏆 排行榜</strong>列出最好和最差的模型（保留得 50 分，每颗星加 10 分）。可按已保留、已淘汰、未看过筛选，并搜索名称、量化、备注和能力。 在<strong>网格</strong>中，按住卡牌的 ✕ 即可删除；或用 ☑ 选择（或 Ctrl/⌘+点击）选中多张一起删除，或用 ⧉ 复制成可编辑的新卡牌。两种操作都可按 Ctrl+Z 撤销。",
  "help.cardsT": "卡片",
  "help.cards": "双击卡片或点它的 ✎ 即可翻面。在背面可以修改名称、状态、星级、备注、类别、表情和能力（视觉、思考、编程、推理），或删除它。↶ 和 ↷ 撤销和重做本次会话中的每次修改。",
  "help.tiersT": "等级",
@@ -683,6 +692,9 @@
  "cmd.manual": "命令未涵盖，请手动处理：",
  "cmd.unsafe": "它的名称或路径包含在命令中不安全的字符，因此没有命令。请手动检查并删除。",
  "cmd.clash": "你保留的某个模型名称也会被清理匹配到，因此此模型的设置条目未包含在内。请手动删除。",
+ "cmd.copyWarn": "⚠ 你保留了同一模型的另一张卡片：{list}。清理会移除这两张卡片共用的模型。如果想留下它，请先把已淘汰的卡片改为保留。",
+ "cmd.copyWarnFiles": "⚠ 你保留了同一模型的另一张卡片：{list}。清理会移除这两张卡片共用的模型配置条目，模型文件会保留。如果想留下这些条目，请先把已淘汰的卡片改为保留。",
+ "cmd.copyPair": "已淘汰：{dropped}，已保留：{kept}",
  "cmd.findIt": "找到它的安装位置，并在那里删除。",
  "cmd.ackHint": "勾选上方的复选框即可查看命令。",
  "cmd.later": "由 AI 助手陪你完成的引导式清理仍在测试中，将在以后的版本中提供。",

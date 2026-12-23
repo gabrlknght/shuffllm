@@ -162,6 +162,7 @@
  "edit.deleteConfirm": "Toque de novo para excluir",
  "toast.deleteFailed": "Falha ao excluir: {error}",
  "toast.deleted": "🗑 {name} excluído. Ctrl+Z para desfazer",
+ "toast.dupFailed": "Falha ao duplicar: {error}",
  "toast.saveFailed": "Falha ao salvar: {error}",
  "toast.updated": "Modelo atualizado",
  "toast.added": "Modelo adicionado",
@@ -334,7 +335,7 @@
  "card.editTip": "Editar (ou clique duas vezes na carta)",
  "card.holdDelete": "Segure para excluir esta carta",
  "grid.select": "Selecionar",
- "grid.selectTip": "Escolha cartas para excluir várias de uma vez (ou Ctrl/⌘+clique numa carta)",
+ "grid.selectTip": "Escolha cartas para duplicar ou excluir várias de uma vez (ou Ctrl/⌘+clique numa carta)",
  "grid.selected": {
   "one": "{n} selecionada",
   "other": "{n} selecionadas"
@@ -349,6 +350,16 @@
   "one": "🗑 {n} carta excluída. Ctrl+Z para desfazer",
   "other": "🗑 {n} cartas excluídas. Ctrl+Z traz todas de volta"
  },
+ "grid.dup": "Duplicar",
+ "grid.duplicate": {
+  "one": "Duplicar {n} carta",
+  "other": "Duplicar {n} cartas"
+ },
+ "grid.duped": {
+  "one": "⧉ {n} carta duplicada. Ctrl+Z para desfazer",
+  "other": "⧉ {n} cartas duplicadas. Ctrl+Z para desfazer"
+ },
+ "grid.dupedOne": "⧉ {name} duplicada. Ctrl+Z para desfazer",
  "instr.tools": "Limpar também estas ferramentas de programação",
  "instr.runner": "Executado com (opcional)",
  "instr.runnerTool": "App",
@@ -487,7 +498,7 @@
  "help.flowT": "O fluxo",
  "help.flow": "Trabalhe da esquerda para a direita no topo. <strong>⚙ Fontes</strong> adiciona servidores de modelos em outras máquinas, <strong>⟳ Importar</strong> traz seus modelos, e então você os avalia. <strong>✦ Instruções</strong> ajuda a limpar o que você descartou e <strong>⤴ Compartilhar</strong> mostra o que você manteve. <strong>＋ Adicionar modelo</strong> adiciona um à mão.",
  "help.reviewT": "Avaliar",
- "help.review": "<strong>Baralho</strong>: deslize a carta de cima para a direita para manter ou para a esquerda para descartar, ou use ✓ e ✕. 🎲 traz uma carta aleatória. <strong>Fluxo</strong> percorre o baralho todo, <strong>Grade</strong> mostra todas as cartas e <strong>🏆 Ranking</strong> ordena os melhores e piores (50 pontos por manter, mais 10 por estrela). Filtre por Mantidos, Descartados ou Novos, e busque nomes, quantizações, notas e capacidades. Na <strong>Grade</strong>, segure o ✕ de uma carta para excluí-la, ou use ☑ Selecionar (ou Ctrl/⌘+clique) para escolher várias e excluí-las juntas. Ctrl+Z traz de volta.",
+ "help.review": "<strong>Baralho</strong>: deslize a carta de cima para a direita para manter ou para a esquerda para descartar, ou use ✓ e ✕. 🎲 traz uma carta aleatória. <strong>Fluxo</strong> percorre o baralho todo, <strong>Grade</strong> mostra todas as cartas e <strong>🏆 Ranking</strong> ordena os melhores e piores (50 pontos por manter, mais 10 por estrela). Filtre por Mantidos, Descartados ou Novos, e busque nomes, quantizações, notas e capacidades. Na <strong>Grade</strong>, segure o ✕ de uma carta para excluí-la, ou use ☑ Selecionar (ou Ctrl/⌘+clique) para escolher várias e excluí-las juntas, ou duplicá-las com ⧉ em cartas novas que você pode editar. Ctrl+Z desfaz as duas ações.",
  "help.cardsT": "Cartas",
  "help.cards": "Clique duas vezes em uma carta, ou no ✎ dela, para virá-la. No verso você muda nome, status, estrelas, notas, categoria, emoji e capacidades (visão, raciocínio estendido, código, raciocínio), ou a exclui. ↶ e ↷ desfazem e refazem cada mudança desta sessão.",
  "help.tiersT": "Tiers",
@@ -704,6 +715,9 @@
  "cmd.manual": "Não coberto pelos comandos. Faça você mesmo:",
  "cmd.unsafe": "O nome ou caminho tem caracteres que não são seguros em um comando, então ele não recebe nenhum. Verifique e remova à mão.",
  "cmd.clash": "Um modelo que você manteve tem um nome que a limpeza também encontraria, então as entradas de configuração deste ficam de fora. Remova-as à mão.",
+ "cmd.copyWarn": "⚠ Você manteve outra carta do mesmo modelo: {list}. A limpeza remove o modelo das duas. Para mantê-lo, marque antes a carta descartada como mantida.",
+ "cmd.copyWarnFiles": "⚠ Você manteve outra carta do mesmo modelo: {list}. A limpeza remove as entradas de configuração do modelo das duas; os arquivos ficam. Para manter as entradas, marque antes a carta descartada como mantida.",
+ "cmd.copyPair": "descartada: {dropped}, mantida: {kept}",
  "cmd.findIt": "Descubra onde ele está instalado e remova-o lá.",
  "cmd.ackHint": "Marque a caixa acima para ver os comandos.",
  "cmd.later": "Uma limpeza guiada, em que um assistente de IA faz isso com você, ainda está em teste e virá em uma versão futura.",

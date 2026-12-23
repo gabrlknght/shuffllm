@@ -162,6 +162,7 @@
  "edit.deleteConfirm": "Tap again to delete",
  "toast.deleteFailed": "Delete failed: {error}",
  "toast.deleted": "🗑 Deleted {name}. Ctrl+Z to undo",
+ "toast.dupFailed": "Duplicate failed: {error}",
  "toast.saveFailed": "Save failed: {error}",
  "toast.updated": "Model updated",
  "toast.added": "Model added",
@@ -334,7 +335,7 @@
  "card.editTip": "Edit (or double-click the card)",
  "card.holdDelete": "Hold to delete this card",
  "grid.select": "Select",
- "grid.selectTip": "Pick cards to delete several at once (or Ctrl/⌘+click a card)",
+ "grid.selectTip": "Pick cards to delete or duplicate several at once (or Ctrl/⌘+click a card)",
  "grid.selected": {
   "one": "{n} selected",
   "other": "{n} selected"
@@ -349,6 +350,16 @@
   "one": "🗑 Deleted {n} card. Ctrl+Z to undo",
   "other": "🗑 Deleted {n} cards. Ctrl+Z brings them all back"
  },
+ "grid.dup": "Duplicate",
+ "grid.duplicate": {
+  "one": "Duplicate {n} card",
+  "other": "Duplicate {n} cards"
+ },
+ "grid.duped": {
+  "one": "⧉ Duplicated {n} card. Ctrl+Z to undo",
+  "other": "⧉ Duplicated {n} cards. Ctrl+Z to undo"
+ },
+ "grid.dupedOne": "⧉ Duplicated {name}. Ctrl+Z to undo",
  "instr.tools": "Also clean up these coding tools",
  "instr.runner": "Running this with (optional)",
  "instr.runnerTool": "App",
@@ -487,7 +498,7 @@
  "help.flowT": "The flow",
  "help.flow": "Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> helps you clean up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.",
  "help.reviewT": "Reviewing",
- "help.review": "<strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or New, and search names, quants, notes and capabilities. In <strong>Grid</strong>, hold a card's ✕ to delete it, or use ☑ Select (or Ctrl/⌘+click) to pick several and delete them together. Ctrl+Z brings them back.",
+ "help.review": "<strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or New, and search names, quants, notes and capabilities. In <strong>Grid</strong>, hold a card's ✕ to delete it, or use ☑ Select (or Ctrl/⌘+click) to pick several and delete them together, or ⧉ Duplicate them into new cards you can edit. Ctrl+Z undoes either.",
  "help.cardsT": "Cards",
  "help.cards": "Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.",
  "help.tiersT": "Tiers",
@@ -704,6 +715,9 @@
  "cmd.manual": "Not covered by the commands. Do these yourself:",
  "cmd.unsafe": "Its name or path has characters that aren't safe in a command, so it gets none. Check it and remove it by hand.",
  "cmd.clash": "A model you kept has a name the clean-up would also match, so this one's settings entries are left out of it. Remove them by hand.",
+ "cmd.copyWarn": "⚠ You kept another card for the same model: {list}. Cleaning up removes the model for both. To keep it, change the dropped card to Kept first.",
+ "cmd.copyWarnFiles": "⚠ You kept another card for the same model: {list}. Cleaning up removes the model's config entries for both; its files stay. To keep the entries, change the dropped card to Kept first.",
+ "cmd.copyPair": "{dropped} is dropped, {kept} is kept",
  "cmd.findIt": "Find where it's installed and remove it there.",
  "cmd.ackHint": "Tick the box above to see the commands.",
  "cmd.later": "A guided cleanup, where an AI assistant does this with you, is still being tested and will come in a later version.",
