@@ -357,7 +357,7 @@
  },
  "grid.duped": {
   "one": "⧉ Duplicated {n} card. Ctrl+Z to undo",
-  "other": "⧉ Duplicated {n} cards. Ctrl+Z brings them back"
+  "other": "⧉ Duplicated {n} cards. Ctrl+Z to undo"
  },
  "grid.dupedOne": "⧉ Duplicated {name}. Ctrl+Z to undo",
  "instr.tools": "Also clean up these coding tools",
@@ -498,7 +498,7 @@
  "help.flowT": "The flow",
  "help.flow": "Work left to right along the top. <strong>⚙ Sources</strong> adds model servers on other machines, <strong>⟳ Import</strong> brings your models in, then you review them. <strong>✦ Instructions</strong> helps you clean up what you dropped, and <strong>⤴ Share</strong> shows off what you kept. <strong>＋ Add model</strong> adds one by hand.",
  "help.reviewT": "Reviewing",
- "help.review": "<strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or New, and search names, quants, notes and capabilities. In <strong>Grid</strong>, hold a card's ✕ to delete it, or use ☑ Select (or Ctrl/⌘+click) to pick several, delete them together, or ⧉ Duplicate them into new cards you can edit. Ctrl+Z brings them back.",
+ "help.review": "<strong>Deck</strong>: swipe the top card right to keep it or left to drop it, or use ✓ and ✕. 🎲 brings up a random card. <strong>Flow</strong> browses the whole deck, <strong>Grid</strong> shows every card at once, and <strong>🏆 Ranks</strong> ranks your best and worst (50 points for a keep, plus 10 per star). Filter by Kept, Dropped or New, and search names, quants, notes and capabilities. In <strong>Grid</strong>, hold a card's ✕ to delete it, or use ☑ Select (or Ctrl/⌘+click) to pick several and delete them together, or ⧉ Duplicate them into new cards you can edit. Ctrl+Z undoes either.",
  "help.cardsT": "Cards",
  "help.cards": "Double-click a card, or click its ✎, to flip it over. On the back you can change its name, status, stars, notes, category, emoji and capabilities (vision, thinking, coding, reasoning), or delete it. ↶ and ↷ undo and redo every change in this session.",
  "help.tiersT": "Tiers",

@@ -357,7 +357,7 @@
  },
  "grid.duped": {
   "one": "⧉ {n} carte dupliquée. Ctrl+Z pour annuler",
-  "other": "⧉ {n} cartes dupliquées. Ctrl+Z les ramène toutes"
+  "other": "⧉ {n} cartes dupliquées. Ctrl+Z pour annuler"
  },
  "grid.dupedOne": "⧉ {name} dupliquée. Ctrl+Z pour annuler",
  "instr.tools": "Nettoyer aussi ces outils de code",
@@ -498,7 +498,7 @@
  "help.flowT": "Le parcours",
  "help.flow": "Travaillez de gauche à droite en haut. <strong>⚙ Sources</strong> ajoute des serveurs de modèles sur d'autres machines, <strong>⟳ Importer</strong> récupère vos modèles, puis vous les évaluez. <strong>✦ Instructions</strong> vous aide à nettoyer ce que vous avez écarté et <strong>⤴ Partager</strong> met en valeur ce que vous gardez. <strong>＋ Ajouter un modèle</strong> en ajoute un à la main.",
  "help.reviewT": "Évaluer",
- "help.review": "<strong>Deck</strong> : glissez la carte du dessus à droite pour la garder, à gauche pour l'écarter, ou utilisez ✓ et ✕. 🎲 tire une carte au hasard. <strong>Flux</strong> parcourt tout le deck, <strong>Grille</strong> montre toutes les cartes et <strong>🏆 Classement</strong> classe vos meilleurs et pires (50 points pour un modèle gardé, plus 10 par étoile). Filtrez par Gardés, Écartés ou Non vus, et cherchez noms, quantifications, notes et capacités. Dans la <strong>Grille</strong>, maintiens le ✕ d'une carte pour la supprimer, ou utilise ☑ Sélectionner (ou Ctrl/⌘+clic) pour en choisir plusieurs et les supprimer ensemble, ou les dupliquer avec ⧉ en cartes nouvelles que tu peux modifier. Ctrl+Z les ramène.",
+ "help.review": "<strong>Deck</strong> : glissez la carte du dessus à droite pour la garder, à gauche pour l'écarter, ou utilisez ✓ et ✕. 🎲 tire une carte au hasard. <strong>Flux</strong> parcourt tout le deck, <strong>Grille</strong> montre toutes les cartes et <strong>🏆 Classement</strong> classe vos meilleurs et pires (50 points pour un modèle gardé, plus 10 par étoile). Filtrez par Gardés, Écartés ou Non vus, et cherchez noms, quantifications, notes et capacités. Dans la <strong>Grille</strong>, maintiens le ✕ d'une carte pour la supprimer, ou utilise ☑ Sélectionner (ou Ctrl/⌘+clic) pour en choisir plusieurs et les supprimer ensemble, ou les dupliquer avec ⧉ en nouvelles cartes que tu peux modifier. Ctrl+Z annule l'une ou l'autre action.",
  "help.cardsT": "Cartes",
  "help.cards": "Double-cliquez sur une carte, ou cliquez sur son ✎, pour la retourner. Au dos, vous pouvez changer son nom, son statut, ses étoiles, ses notes, sa catégorie, son emoji et ses capacités (vision, réflexion, code, raisonnement), ou la supprimer. ↶ et ↷ annulent et rétablissent chaque changement de la session.",
  "help.tiersT": "Niveaux",

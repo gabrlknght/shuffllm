@@ -357,7 +357,7 @@
  },
  "grid.duped": {
   "one": "⧉ {n} Karte dupliziert. Strg+Z macht es rückgängig",
-  "other": "⧉ {n} Karten dupliziert. Strg+Z holt alle zurück"
+  "other": "⧉ {n} Karten dupliziert. Strg+Z macht es rückgängig"
  },
  "grid.dupedOne": "⧉ {name} dupliziert. Strg+Z macht es rückgängig",
  "instr.tools": "Auch diese Coding-Tools bereinigen",
@@ -498,7 +498,7 @@
  "help.flowT": "Der Ablauf",
  "help.flow": "Arbeite oben von links nach rechts. <strong>⚙ Quellen</strong> fügt Modellserver auf anderen Rechnern hinzu, <strong>⟳ Importieren</strong> holt deine Modelle, dann bewertest du sie. <strong>✦ Anleitung</strong> hilft beim Aufräumen von Verworfenem und <strong>⤴ Teilen</strong> zeigt, was du behalten hast. <strong>＋ Modell hinzufügen</strong> legt eins von Hand an.",
  "help.reviewT": "Bewerten",
- "help.review": "<strong>Deck</strong>: Wisch die oberste Karte nach rechts zum Behalten, nach links zum Verwerfen, oder nutze ✓ und ✕. 🎲 holt eine zufällige Karte. <strong>Flow</strong> blättert durchs ganze Deck, <strong>Raster</strong> zeigt alle Karten und <strong>🏆 Bestenliste</strong> reiht deine besten und schlechtesten (50 Punkte fürs Behalten, plus 10 pro Stern). Filtere nach Behalten, Verworfen oder Ungesehen und suche nach Namen, Quantisierung, Notizen und Fähigkeiten. Im <strong>Raster</strong> löschst du eine Karte, indem du ihr ✕ gedrückt hältst. Mit ☑ Auswählen (oder Strg/⌘+Klick) wählst du mehrere aus, löschst sie zusammen oder duplizierst sie mit ⧉ als neue Karten, die du danach bearbeiten kannst. Strg+Z holt sie zurück.",
+ "help.review": "<strong>Deck</strong>: Wisch die oberste Karte nach rechts zum Behalten, nach links zum Verwerfen, oder nutze ✓ und ✕. 🎲 holt eine zufällige Karte. <strong>Flow</strong> blättert durchs ganze Deck, <strong>Raster</strong> zeigt alle Karten und <strong>🏆 Bestenliste</strong> reiht deine besten und schlechtesten (50 Punkte fürs Behalten, plus 10 pro Stern). Filtere nach Behalten, Verworfen oder Ungesehen und suche nach Namen, Quantisierung, Notizen und Fähigkeiten. Im <strong>Raster</strong> löschst du eine Karte, indem du ihr ✕ gedrückt hältst. Mit ☑ Auswählen (oder Strg/⌘+Klick) wählst du mehrere aus, löschst sie zusammen oder duplizierst sie mit ⧉ als neue Karten, die du danach bearbeiten kannst. Strg+Z macht beides rückgängig.",
  "help.cardsT": "Karten",
  "help.cards": "Doppelklick auf eine Karte oder ihr ✎ dreht sie um. Auf der Rückseite änderst du Name, Status, Sterne, Notizen, Kategorie, Emoji und Fähigkeiten (Vision, Denken, Coding, Reasoning) oder löschst sie. ↶ und ↷ machen jede Änderung dieser Sitzung rückgängig oder wieder.",
  "help.tiersT": "Tiers",

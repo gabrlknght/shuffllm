@@ -3532,8 +3532,15 @@ function selectAllGrid() {
 function deleteSelected() { if (gridSel.size) deleteCards([...gridSel]); }
 function duplicateSelected() { if (gridSel.size) duplicateCards([...gridSel]); }
 // Copies become hand-added cards: no seed_key/model_path, so Import leaves them
-// alone. One history step (createMany): ↶ removes every copy, ↷ brings them back.
+// alone, and start as New: a verdict is about a model, not a copy of its card.
+// One history step (createMany): ↶ removes every copy, ↷ brings them back.
+let duplicating = false; // a second click while copying would copy them again
 async function duplicateCards(ids) {
+  if (duplicating) return;
+  duplicating = true;
+  try { await makeCopies(ids); } finally { duplicating = false; }
+}
+async function makeCopies(ids) {
   const taken = new Set(models.map(m => m.name));
   const items = [];
   for (const id of ids) {
@@ -3544,9 +3551,11 @@ async function duplicateCards(ids) {
     taken.add(name);
     const data = {
       name, provider: m.provider || '', quant: m.quant || '', size_gb: m.size_gb || 0,
-      rating: m.rating || 0, approved: m.approved ?? null, notes: m.notes || '',
+      rating: m.rating || 0, approved: null, notes: m.notes || '',
       category: m.category || 'general', emoji: m.emoji || '', caps: m.caps || [],
-      maker: m.maker || '', art: m.art || '', reach: m.reach || '', tier: m.tier || '',
+      maker: m.maker || '', art: m.art || '', tier: m.tier || '',
+      // An import link means local (autoFrontier); the copy has none, so say so
+      reach: m.reach || (m.seed_key || m.model_path ? 'local' : ''),
     };
     try {
       const res = await fetch(`${API}/models`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
@@ -5927,6 +5936,10 @@ function remapId(from, to) {
   [...hist.past, ...hist.future].forEach(e => {
     if (e.id === from) e.id = to;
     if (e.snap && e.snap.id === from) e.snap.id = to;
+    (e.items || []).forEach(it => { // deleteMany, createMany
+      if (it.id === from) it.id = to;
+      if (it.snap.id === from) it.snap.id = to;
+    });
   });
 }
 async function putCard(id, data) {
@@ -5966,7 +5979,7 @@ async function stepHistory(dir, tries = 0) {
     } else if (e.kind === 'createMany') {
       for (const it of e.items) {
         if (dir === 'undo') await deleteCard(it.id);
-        else it.id = await restoreCard(it.snap);
+        else { it.id = await restoreCard(it.snap); it.snap.id = it.id; }
       }
     } else if ((e.kind === 'delete' && dir === 'undo') || (e.kind === 'create' && dir === 'redo')) {
       focusId = await restoreCard(e.snap);

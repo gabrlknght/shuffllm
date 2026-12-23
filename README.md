@@ -115,7 +115,7 @@ The whole app is open source under the GPLv3, so you can read every line and jud
       <h3>Filter and search</h3>
       <p>Show all, kept, dropped or new cards, and the deck reshuffles. Search covers names, quants, providers and notes.</p>
       <h3>Browse the whole deck</h3>
-      <p>Flow scrolls through every card. Grid shows them all at once: hold a card's ✕ to delete it, or ☑ Select several and delete them together.</p>
+      <p>Flow scrolls through every card. Grid shows them all at once: hold a card's ✕ to delete it, or ☑ Select several to delete or duplicate them together.</p>
     </td>
   </tr>
   <tr>
@@ -483,7 +483,7 @@ Each server's **Name** shows on its cards ("Ollama @ rig") and in the cleanup di
 |---|---|
 | <img src="static/favicon.svg" width="18" alt="" align="top"> **Deck** | Judging new models one at a time |
 | 🌀 **Flow** | Scrolling through everything, with ✕ and ✓ on each card |
-| 📋 **Grid** | Comparing, editing and tidying up: hold ✕ to delete a card, or ☑ Select several (Shift+click for a range, Ctrl/⌘+A for all) |
+| 📋 **Grid** | Comparing, editing and tidying up: hold ✕ to delete a card, or ☑ Select several (Shift+click for a range, Ctrl/⌘+A for all) to delete or ⧉ duplicate (Ctrl/⌘+D) |
 | 🏆 **Ranks** | Your 10 best and 10 worst |
 | 🪜 **Tiers** | Dragging cards into rows S to F, and ordering them within a row |
 | 📊 **Stats** | Your deck by maker, your choices week by week, and the models you changed your mind on |
