@@ -716,6 +716,7 @@
  "cmd.unsafe": "Son nom ou son chemin contient des caractères dangereux dans une commande, il n'en a donc aucune. Vérifiez-le et supprimez-le à la main.",
  "cmd.clash": "Un modèle conservé porte un nom que le nettoyage trouverait aussi, donc les entrées de réglages de celui-ci en sont exclues. Retirez-les à la main.",
  "cmd.copyWarn": "⚠ Vous avez gardé une autre carte du même modèle : {list}. Le nettoyage supprime le modèle pour les deux. Pour le conserver, marquez d'abord la carte écartée comme gardée.",
+ "cmd.copyWarnFiles": "⚠ Vous avez gardé une autre carte du même modèle : {list}. Le nettoyage supprime les entrées de configuration du modèle pour les deux ; ses fichiers restent. Pour conserver ces entrées, marquez d'abord la carte écartée comme gardée.",
  "cmd.copyPair": "écartée : {dropped}, gardée : {kept}",
  "cmd.findIt": "Trouvez où il est installé et supprimez-le là.",
  "cmd.ackHint": "Cochez la case ci-dessus pour voir les commandes.",

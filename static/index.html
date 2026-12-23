@@ -5861,7 +5861,8 @@ function keptElsewhere() {
 function renderCopyWarning() {
   const pairs = keptElsewhere(), el = document.getElementById('instrCopyWarn');
   el.hidden = !pairs.length;
-  el.textContent = pairs.length ? t('cmd.copyWarn', { list: pairs.map(x =>
+  const del = document.querySelector('input[name="instrFiles"]:checked').value === 'delete';
+  el.textContent = pairs.length ? t(del ? 'cmd.copyWarn' : 'cmd.copyWarnFiles', { list: pairs.map(x =>
     t('cmd.copyPair', { dropped: x.dropped.name, kept: x.kept.map(k => k.name).join(', ') })).join('; ') }) : '';
 }
 function renderInstructions() {

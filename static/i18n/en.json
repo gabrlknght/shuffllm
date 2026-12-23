@@ -716,6 +716,7 @@
  "cmd.unsafe": "Its name or path has characters that aren't safe in a command, so it gets none. Check it and remove it by hand.",
  "cmd.clash": "A model you kept has a name the clean-up would also match, so this one's settings entries are left out of it. Remove them by hand.",
  "cmd.copyWarn": "⚠ You kept another card for the same model: {list}. Cleaning up removes the model for both. To keep it, change the dropped card to Kept first.",
+ "cmd.copyWarnFiles": "⚠ You kept another card for the same model: {list}. Cleaning up removes the model's config entries for both; its files stay. To keep the entries, change the dropped card to Kept first.",
  "cmd.copyPair": "{dropped} is dropped, {kept} is kept",
  "cmd.findIt": "Find where it's installed and remove it there.",
  "cmd.ackHint": "Tick the box above to see the commands.",

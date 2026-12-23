@@ -716,6 +716,7 @@
  "cmd.unsafe": "O nome ou caminho tem caracteres que não são seguros em um comando, então ele não recebe nenhum. Verifique e remova à mão.",
  "cmd.clash": "Um modelo que você manteve tem um nome que a limpeza também encontraria, então as entradas de configuração deste ficam de fora. Remova-as à mão.",
  "cmd.copyWarn": "⚠ Você manteve outra carta do mesmo modelo: {list}. A limpeza remove o modelo das duas. Para mantê-lo, marque antes a carta descartada como mantida.",
+ "cmd.copyWarnFiles": "⚠ Você manteve outra carta do mesmo modelo: {list}. A limpeza remove as entradas de configuração do modelo das duas; os arquivos ficam. Para manter as entradas, marque antes a carta descartada como mantida.",
  "cmd.copyPair": "descartada: {dropped}, mantida: {kept}",
  "cmd.findIt": "Descubra onde ele está instalado e remova-o lá.",
  "cmd.ackHint": "Marque a caixa acima para ver os comandos.",
