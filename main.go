@@ -111,12 +111,13 @@ type Model struct {
 	Reach     string    `json:"reach"`      // "frontier" (a cloud model), "local", or "" = decide from the card (hand-added Claude, GPT, Gemini are frontier)
 	Tier      string    `json:"tier"`       // S A B C D E F, or "" for none (grading.go)
 	LadderPos int       `json:"ladder_pos"` // its place within its row on the Tiers view, left to right; 0 = not placed by hand
+	CopyOf    string    `json:"copy_of"`    // a duplicated card: which model it stands for (its original's seed_key, or "name:" + its name); set once
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // modelColumns and scanTargets keep every card query reading the same fields.
-const modelColumns = "id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(caps,''),COALESCE(seed_key,''),COALESCE(model_path,''),COALESCE(maker,''),COALESCE(art,''),COALESCE(reach,''),COALESCE(tier,''),COALESCE(ladder_pos,0),created_at,updated_at"
+const modelColumns = "id,name,provider,quant,size_gb,rating,approved,notes,category,COALESCE(emoji,''),COALESCE(caps,''),COALESCE(seed_key,''),COALESCE(model_path,''),COALESCE(maker,''),COALESCE(art,''),COALESCE(reach,''),COALESCE(tier,''),COALESCE(ladder_pos,0),COALESCE(copy_of,''),created_at,updated_at"
 
 // capsScanner reads the comma-separated caps column into a slice.
 type capsScanner struct{ dst *[]string }
@@ -134,7 +135,7 @@ func (c capsScanner) Scan(v interface{}) error {
 }
 
 func (m *Model) scanTargets() []interface{} {
-	return []interface{}{&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, capsScanner{&m.Caps}, &m.SeedKey, &m.ModelPath, &m.Maker, &m.Art, &m.Reach, &m.Tier, &m.LadderPos, &m.CreatedAt, &m.UpdatedAt}
+	return []interface{}{&m.ID, &m.Name, &m.Provider, &m.Quant, &m.SizeGB, &m.Rating, &m.Approved, &m.Notes, &m.Category, &m.Emoji, capsScanner{&m.Caps}, &m.SeedKey, &m.ModelPath, &m.Maker, &m.Art, &m.Reach, &m.Tier, &m.LadderPos, &m.CopyOf, &m.CreatedAt, &m.UpdatedAt}
 }
 
 type ReviewRequest struct {
@@ -148,10 +149,11 @@ type ReviewRequest struct {
 	Category string   `json:"category"`
 	Emoji    string   `json:"emoji"`
 	Caps     []string `json:"caps"`
-	Maker    *string  `json:"maker"` // nil: leave as it is
-	Art      *string  `json:"art"`   // nil: leave as it is
-	Reach    *string  `json:"reach"` // nil: leave as it is
-	Tier     *string  `json:"tier"`  // nil: leave as it is; "" clears it
+	Maker    *string  `json:"maker"`   // nil: leave as it is
+	Art      *string  `json:"art"`     // nil: leave as it is
+	Reach    *string  `json:"reach"`   // nil: leave as it is
+	Tier     *string  `json:"tier"`    // nil: leave as it is; "" clears it
+	CopyOf   string   `json:"copy_of"` // only read when a card is created
 }
 
 // cleanMaker keeps a maker id to the form makers.js uses (or "none").
@@ -238,7 +240,7 @@ func openDB() *sql.DB {
 		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	)`)
 	// Migrate: add columns introduced after the first release (no-op if present)
-	for _, col := range []string{"emoji TEXT DEFAULT ''", "seed_key TEXT DEFAULT NULL", "model_path TEXT DEFAULT NULL", "caps TEXT DEFAULT NULL", "maker TEXT DEFAULT NULL", "art TEXT DEFAULT NULL", "reach TEXT DEFAULT NULL", "tier TEXT DEFAULT NULL", "ladder_pos INTEGER DEFAULT NULL"} {
+	for _, col := range []string{"emoji TEXT DEFAULT ''", "seed_key TEXT DEFAULT NULL", "model_path TEXT DEFAULT NULL", "caps TEXT DEFAULT NULL", "maker TEXT DEFAULT NULL", "art TEXT DEFAULT NULL", "reach TEXT DEFAULT NULL", "tier TEXT DEFAULT NULL", "ladder_pos INTEGER DEFAULT NULL", "copy_of TEXT DEFAULT NULL"} {
 		if _, err := db.Exec("ALTER TABLE models ADD COLUMN " + col); err != nil && !strings.Contains(err.Error(), "duplicate column") {
 			log.Println("column migration:", err)
 		}
@@ -313,8 +315,8 @@ func handleModels(db *sql.DB) http.HandlerFunc {
 				}
 				approved = &v
 			}
-			res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,maker,art,reach,tier) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, joinCaps(req.Caps), cleanMaker(req.Maker), cleanArt(req.Art), cleanReach(req.Reach), nullTier(req.Tier))
+			res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,maker,art,reach,tier,copy_of) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+				req.Name, req.Provider, req.Quant, req.SizeGB, req.Rating, approved, req.Notes, cleanCategory(req.Category), req.Emoji, joinCaps(req.Caps), cleanMaker(req.Maker), cleanArt(req.Art), cleanReach(req.Reach), nullTier(req.Tier), req.CopyOf)
 			if err != nil {
 				writeJSON(w, 500, map[string]string{"error": err.Error()})
 				return
@@ -447,10 +449,10 @@ func handleRestore(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	if m.LadderPos > 0 {
 		ladderPos = m.LadderPos
 	}
-	res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,seed_key,model_path,maker,art,reach,tier,ladder_pos,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	res, err := db.Exec(`INSERT INTO models(name,provider,quant,size_gb,rating,approved,notes,category,emoji,caps,seed_key,model_path,maker,art,reach,tier,ladder_pos,copy_of,created_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		m.Name, m.Provider, m.Quant, m.SizeGB, m.Rating, approved, m.Notes, cleanCategory(m.Category), m.Emoji, joinCaps(m.Caps),
-		nullable(m.SeedKey), nullable(m.ModelPath), cleanMaker(&m.Maker), cleanArt(&m.Art), cleanReach(&m.Reach), nullTier(&m.Tier), ladderPos, created)
+		nullable(m.SeedKey), nullable(m.ModelPath), cleanMaker(&m.Maker), cleanArt(&m.Art), cleanReach(&m.Reach), nullTier(&m.Tier), ladderPos, m.CopyOf, created)
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
@@ -834,6 +836,7 @@ func handleMiddleware(db *sql.DB) http.Handler {
 func forViewer(m Model) Model {
 	m.Provider = publicProvider(m.Provider)
 	m.ModelPath = ""
+	m.CopyOf = "" // can name a server's address, like seed_key
 	if i := strings.Index(m.SeedKey, ":"); i >= 0 {
 		m.SeedKey = m.SeedKey[:i+1]
 	}

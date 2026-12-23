@@ -715,6 +715,8 @@
  "cmd.manual": "Non couvert par les commandes. À faire vous-même :",
  "cmd.unsafe": "Son nom ou son chemin contient des caractères dangereux dans une commande, il n'en a donc aucune. Vérifiez-le et supprimez-le à la main.",
  "cmd.clash": "Un modèle conservé porte un nom que le nettoyage trouverait aussi, donc les entrées de réglages de celui-ci en sont exclues. Retirez-les à la main.",
+ "cmd.copyWarn": "⚠ Vous avez gardé une autre carte du même modèle : {list}. Le nettoyage supprime le modèle pour les deux. Pour le conserver, marquez d'abord la carte écartée comme gardée.",
+ "cmd.copyPair": "écartée : {dropped}, gardée : {kept}",
  "cmd.findIt": "Trouvez où il est installé et supprimez-le là.",
  "cmd.ackHint": "Cochez la case ci-dessus pour voir les commandes.",
  "cmd.later": "Un nettoyage guidé, où un assistant IA le fait avec vous, est encore en test et arrivera dans une version ultérieure.",

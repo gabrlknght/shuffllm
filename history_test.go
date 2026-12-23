@@ -117,6 +117,30 @@ func TestReachKeptUnlessSent(t *testing.T) {
 	}
 }
 
+// A copy remembers its original through edits and undo (the cleanup's warning
+// depends on it), and a view-only visitor never sees it.
+func TestCopyOfKept(t *testing.T) {
+	const from = "remote:10.0.0.9:11434:qwen3:8b"
+	db := testDB(t)
+	var m, back Model
+	json.Unmarshal(api(t, db, "POST", "/api/models", `{"name":"qwen3:8b (copy)","copy_of":"`+from+`"}`).Body.Bytes(), &m)
+	path := fmt.Sprintf("/api/models/%d", m.ID)
+	api(t, db, "PUT", path, `{"name":"my variant","approved":true,"copy_of":"changed"}`)
+	json.Unmarshal(api(t, db, "GET", path, "").Body.Bytes(), &m)
+	if m.Name != "my variant" || m.CopyOf != from {
+		t.Errorf("after a rename: %q copy of %q", m.Name, m.CopyOf)
+	}
+	b, _ := json.Marshal(m)
+	api(t, db, "DELETE", path, "")
+	json.Unmarshal(api(t, db, "POST", "/api/models/restore", string(b)).Body.Bytes(), &back)
+	if back.CopyOf != from {
+		t.Errorf("after undo: copy of %q", back.CopyOf)
+	}
+	if v := forViewer(back); v.CopyOf != "" {
+		t.Errorf("a viewer sees %q", v.CopyOf)
+	}
+}
+
 func TestHistoryBackfill(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("DB_DIR", dir)

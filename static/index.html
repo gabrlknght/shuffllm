@@ -1741,7 +1741,8 @@ body.tiers-idle .drop-hint { opacity: 0.5; transition: opacity 1.2s; }
 .runner-row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 6px; }
 .runner-row .form-group { margin: 0; }
 .runner-row label { font-size: 0.72rem; color: var(--text-dim); }
-#instrRunNote.warn { color: var(--red); font-weight: 600; }
+#instrRunNote.warn, #instrCopyWarn { color: var(--red); font-weight: 600; }
+#instrCopyWarn { margin-bottom: 0.9rem; }
 @media (max-width: 560px) { .runner-row { grid-template-columns: 1fr; } }
 .tool-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin-top: 6px; }
 .tool-chip {
@@ -2116,6 +2117,7 @@ body.tiers-idle .drop-hint { opacity: 0.5; transition: opacity 1.2s; }
   <div class="modal instr-modal" role="dialog" aria-modal="true" aria-labelledby="instrTitle">
     <h2 id="instrTitle" data-i18n="instr.title">Cleanup instructions</h2>
     <p class="src-intro" id="instrIntro"></p>
+    <p class="tool-note warn" id="instrCopyWarn" role="status" hidden></p>
     <div class="instr-options instr-machine" id="instrMachineWrap" hidden>
       <fieldset>
         <legend data-i18n="instr.machine">Which computer to clean up</legend>
@@ -3556,6 +3558,7 @@ async function makeCopies(ids) {
       maker: m.maker || '', art: m.art || '', tier: m.tier || '',
       // An import link means local (autoFrontier); the copy has none, so say so
       reach: m.reach || (m.seed_key || m.model_path ? 'local' : ''),
+      copy_of: modelOf(m),
     };
     try {
       const res = await fetch(`${API}/models`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
@@ -5844,8 +5847,26 @@ if (!AI_CLEANUP) {
   if (window.i18n) i18n.ready.then(() => i18n.apply(modal));
 }
 
+// Which model a card stands for: a copy and its original share one
+function modelOf(m) { return m.copy_of || m.seed_key || 'name:' + m.name; }
+// Dropped cards on this computer whose model another card, a copy or the
+// original, still keeps: cleaning up would take it from both.
+function keptElsewhere() {
+  const kept = new Map();
+  models.filter(m => m.approved === true).forEach(m => kept.set(modelOf(m), [...(kept.get(modelOf(m)) || []), m]));
+  return models.filter(m => m.approved === false && !isFrontier(m) && machineOf(m) === instrMachine)
+    .map(m => ({ dropped: m, kept: (kept.get(modelOf(m)) || []).filter(k => k.copy_of || m.copy_of) }))
+    .filter(x => x.kept.length);
+}
+function renderCopyWarning() {
+  const pairs = keptElsewhere(), el = document.getElementById('instrCopyWarn');
+  el.hidden = !pairs.length;
+  el.textContent = pairs.length ? t('cmd.copyWarn', { list: pairs.map(x =>
+    t('cmd.copyPair', { dropped: x.dropped.name, kept: x.kept.map(k => k.name).join(', ') })).join('; ') }) : '';
+}
 function renderInstructions() {
   renderMachines();
+  renderCopyWarning();
   if (!AI_CLEANUP) return renderCommands();
   const { text, dropped } = buildInstructions();
   const kept = models.filter(m => m.approved === true).length;

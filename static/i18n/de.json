@@ -715,6 +715,8 @@
  "cmd.manual": "Nicht durch die Befehle abgedeckt. Erledige das selbst:",
  "cmd.unsafe": "Sein Name oder Pfad enthält Zeichen, die in einem Befehl nicht sicher sind, daher gibt es keinen. Prüfe und entferne es von Hand.",
  "cmd.clash": "Ein behaltenes Modell hat einen Namen, den das Aufräumen ebenfalls treffen würde, daher bleiben die Einstellungseinträge dieses Modells außen vor. Entferne sie von Hand.",
+ "cmd.copyWarn": "⚠ Du hast eine andere Karte für dasselbe Modell behalten: {list}. Das Aufräumen entfernt das Modell für beide. Wenn du es behalten willst, setze die verworfene Karte vorher auf Behalten.",
+ "cmd.copyPair": "{dropped} ist verworfen, {kept} ist behalten",
  "cmd.findIt": "Finde heraus, wo es installiert ist, und entferne es dort.",
  "cmd.ackHint": "Setze oben das Häkchen, um die Befehle zu sehen.",
  "cmd.later": "Ein geführtes Aufräumen, bei dem ein KI-Assistent das mit dir erledigt, wird noch getestet und kommt in einer späteren Version.",
